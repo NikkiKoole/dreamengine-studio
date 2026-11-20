@@ -156,12 +156,12 @@ static GPost gp[GP_MAX]; static int ngp;
 // building=* value, height in the feature's h; untyped = a plain house; "farm" also dots the map). islandstudio decides where they stand;
 // backroads only gives them walls and a roof. Ridge along the long side; g = the lowest corner.
 typedef struct { float x, y, g, ang, hu, hv; unsigned char st, type; signed char fs; } House;   // type = a BK_* row; fs: road side (±v)
-#define HS_MAX 40000
+#define HS_MAX 160000          // = islandstudio MAXHOUSE (a fully maxed island has ~70k)
 // roadside (item 3): hedge / wall pieces (<= 16 m) and trees; grounded lazily (g < -1e8 = not yet)
 typedef struct { float x0, y0, x1, y1, g0, g1; unsigned char wall; } HgPiece;
 typedef struct { float x, y, g, h; } TreeP;
 #define HG_MAX 200000
-#define TR_MAX 80000
+#define TR_MAX 120000
 #define HG_FAR 600.0f
 #define TR_FAR 900.0f
 static HgPiece hg[HG_MAX]; static int nhg;

@@ -1598,7 +1598,7 @@ static void upland_tracks(void) {
 // houses further out and in villages, a sparse few in hamlets; one church per town and village near
 // the centre; a farmhouse + one or two barns at every farm. Never on a road (every corner keeps
 // clear of every road's edge), in water, on steep ground, or on another building.
-#define MAXHOUSE 24000
+#define MAXHOUSE 160000                           // every slider maxed tops out near 70k (seeds 1-6, 1024 grid)
 typedef struct { float x, y, ux, uy, w, d; unsigned char h, t; } House;   // centre, frontage dir, frontage w, depth d, h storeys, t = BK_* row
 static House hs[MAXHOUSE]; static int nhs, st_htype[BK_N];
 #define RSG 625                                   // road-segment buckets (64 m) for clearance tests
@@ -1633,7 +1633,6 @@ static int buildable(float x, float y) {
     return is_dry(c) && H_bilinear(x, y) > 0.5f && !river_cell(c) && slope_at(c % N, c / N) < hs_slope_max;
 }
 static int try_house(House q) {
-    if (nhs >= MAXHOUSE) { st_overflow++; return 0; }
     float cx[4], cy[4]; hs_corners(&q, cx, cy);
     if (!buildable(q.x, q.y) || road_clear(q.x, q.y) < 2.0f) return 0;
     for (int k = 0; k < 4; k++) if (!buildable(cx[k], cy[k]) || road_clear(cx[k], cy[k]) < 1.5f) return 0;
@@ -1651,6 +1650,7 @@ static int try_house(House q) {
             if (dx * dx + dy * dy < (r + r2) * 0.85f * (r + r2) * 0.85f) return 0;
         }
     }
+    if (nhs >= MAXHOUSE) { st_overflow++; return 0; }   // counted only once it would have stood: the warning is the real shortfall
     hs[nhs] = q; hs_next[nhs] = hs_head[by * RSG + bx]; hs_head[by * RSG + bx] = nhs; nhs++;
     st_htype[q.t]++;
     return 1;
@@ -2090,7 +2090,7 @@ static void build_road_z(void) {
 // building.
 #define MAXHGPT 400000
 #define MAXHG   60000
-#define MAXTREE 60000
+#define MAXTREE 120000
 static float hgx[MAXHGPT], hgy[MAXHGPT]; static int nhgpt;
 static int hg_start[MAXHG], hg_n[MAXHG]; static unsigned char hg_wall[MAXHG]; static int nhg;
 static float trx[MAXTREE], try_[MAXTREE], trh[MAXTREE]; static int ntree, st_tree_dropped;
@@ -3325,7 +3325,7 @@ void draw(void) {
     y += 8;
     print("isle of man       0.92   0.83   1.03", px, y, CLR_MEDIUM_GREY); y += 8;
     print("sado              0.69   1.91   1.65", px, y, CLR_MEDIUM_GREY); y += 9;
-    if (st_overflow) print(str("! %d items dropped: raise MAX* limits", st_overflow), px, y, CLR_RED);
+    if (st_overflow || st_tree_dropped) print(str("! %d items + %d trees dropped: raise MAX* limits", st_overflow, st_tree_dropped), px, y, CLR_RED);
     else print(export_msg_t > 0 ? export_msg : "R roll  V view  TAB zoom  X export", px, y, export_msg_t > 0 ? CLR_LIGHT_PEACH : CLR_DARK_GREY);
     font(FONT_NORMAL);
 }

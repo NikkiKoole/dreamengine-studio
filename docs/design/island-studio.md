@@ -636,3 +636,40 @@ kilometre. Each open hedge now has its own buffer.
 
 Seed 3 @1024: ~1,075 km of hedge, ~306 km of wall (16,222 lines), 56,819 trees; 0 roadside points within 1.4 m of a
 road edge; road sides lined: lanes 50 %, secondary 60 %, main 38 %. File 2.44 → 5.4 MB.
+
+## Work sites: every dead end goes somewhere (2026-11-20, greybox)
+
+The maker, looking at the map: "a lot of road that basically goes nowhere". Measured first: a new
+oracle, `count_dead_ends()` (trace `deadends`, `de_cover`), counts every road end that meets nothing
+else and has no building within 50 m and no shore (a slipway). Seed 3 @1024 had **1,007** such bare
+ends, almost all tracks: ~540 on farmland (the farms' field tracks and the villages' tracks into their
+fields), ~330 in forest (forestry tracks), ~130 on scrub and moor (upland tracks). The count of dead
+ends was already realistic (18-23 %, Sado 20 %); what was wrong is that they ended at nothing.
+
+Now every one of those tracks is laid TO something: its end cell is recorded when it is routed
+(`add_site`), and after the roads the building goes beside the track's end (`place_work_sites`, the
+landmarks' placer):
+
+- **field barn** (`farm_auxiliary`, small stone barn) at the end of every field track;
+- **forestry hut** (`hut;landuse=forestry`) at the end of every forestry track;
+- **sheepfold** (`farm_auxiliary;animal=sheep`) at the end of every upland track.
+
+And the **works** the goods will come from (roadmap item 4), each chosen before the roads are final
+and given its own lane (`work_sites()`):
+
+- **sawmill** just outside a big forest (most forest within 1.5 km), one per ~40 km² of forest, 6 km
+  apart, max 4;
+- **quarry** on steep high ground (rock, moor or scrub) within 6 km of a village or town, 1-3;
+- **harbour** (`warehouse;harbour=yes`) on the flattest shore nearest every town within 2.5 km of the
+  sea and every village within 1 km;
+- **distillery** (`industrial;craft=distillery`) on a valley floor beside a river among farmland,
+  within 3 km of a village, 1-2, 10 km apart.
+
+All are plain catalog rows in `buildingkit.h` (appended), drawn grey in the zoom view; backroads draws
+them from the rows like any building. The OSM tags are our best match, not all of them common in
+real data. What each site makes and needs is still item 4.
+
+Seeds 1-9 @1024: bare dead ends **4-36** (was ~1,000 on seed 3); what's left is mostly lanes and a
+few secondaries that end where routing gave up (seeds 3 and 8 have ~15 bare secondary ends: worth a
+look). Seed 3: 971 field barns, 197 huts, 32 sheepfolds, 4 sawmills, 2 quarries, 11 harbours,
+2 distilleries; 9,994 buildings exported, all loaded by backroads.

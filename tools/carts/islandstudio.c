@@ -923,6 +923,12 @@ static void build_polys(void) {
 // fill up and the hills stay empty. Each one is joined to the NEAREST road by a short
 // least-cost search (Dijkstra until it touches the network): short = a farm track, long = a lane.
 #define MAXFARM 6000
+// WORK SITES: every dead-end track is laid TO something (a field barn, a forestry hut, a sheepfold),
+// and the works (sawmill, quarry, harbour, distillery) get their own access road. The cell is
+// recorded when the road is routed; the building goes there after the roads (place_work_sites).
+#define MAXWS 12000
+static int ws_cell[MAXWS], ws_type[MAXWS], nws, st_ws_placed[BK_N];
+static void add_site(int cell, int t) { if (nws >= MAXWS) { st_overflow++; return; } ws_cell[nws] = cell; ws_type[nws] = t; nws++; }
 static int farm[MAXFARM], nfarm;
 static unsigned hsh(unsigned a) { a ^= a >> 16; a *= 0x7feb352dU; a ^= a >> 15; a *= 0x846ca68bU; a ^= a >> 16; return a; }
 // ── PLACE NAMES: every settlement gets a name, and the island one too. Each island picks a naming
@@ -1083,7 +1089,7 @@ static void farms(void) {
             if (sc > bs) { bs = sc; best = i; }
         }
         int n;
-        if (best >= 0 && bs > 0.1f && astar(farm[f], best, RM_TRACK, pbuf, &n, 2000) >= 0) mark(pbuf, n, RC_TRACK, 0, 0, 1);
+        if (best >= 0 && bs > 0.1f && astar(farm[f], best, RM_TRACK, pbuf, &n, 2000) >= 0) { mark(pbuf, n, RC_TRACK, 0, 0, 1); add_site(best, BK_FIELD_BARN); }
     }
 }
 
@@ -1584,7 +1590,7 @@ static void upland_tracks(void) {
             if ((h >> 20 & 1023) > (pass == 0 ? 660u : 560u)) continue;
             int n;
             if (connect_to_network(i, pbuf, &n, pass == 0 ? 5000 : 14000) < 0) continue;   // the hill is far and steep: a long budget
-            mark(pbuf, n, RC_TRACK, 0, 0, 1);
+            mark(pbuf, n, RC_TRACK, 0, 0, 1); add_site(i, pass == 0 ? BK_HUT : BK_SHEEPFOLD);
             if (pass == 0) nforest++; else nupland++;
         }
     }
@@ -1797,6 +1803,102 @@ static void landmark_sites(void) {
         }
     }
 }
+// ── WORKS: the places the goods will come from (greybox: a plain building + its access lane; what they
+// make and need is roadmap item 4, still to be agreed). Chosen before the roads are final, like the
+// landmarks, so each gets a lane to the nearest road.
+//   SAWMILL    the edge of a big forest (most forest within 1.5 km), one per ~40 km2 of forest, 6 km apart, max 4
+//   QUARRY     steep high ground (rock / moor / scrub) within 6 km of a village or town, 1-3, 8 km apart
+//   HARBOUR    every town within 2.5 km of the sea, every village within 1 km: the flattest shore cell nearest it
+//   DISTILLERY a valley floor beside a river, among farmland, within 3 km of a village, 1-2, 10 km apart
+static int st_works;
+static int ws_pick(int t, int *cand, int nc, float *sc, float spacing, int count) {
+    hs_sort_key = sc; qsort(cand, nc, sizeof(int), hs_cmp);
+    int got = 0, at[8];
+    for (int k = 0; k < nc && got < count && got < 8; k++) {
+        int c = cand[k], ok = 1;
+        for (int j = 0; j < got && ok; j++) if (hypotf((float)(at[j] % N - c % N), (float)(at[j] / N - c / N)) * CELL < spacing) ok = 0;
+        if (!ok) continue;
+        int n; cn_away = -1;
+        if (connect_to_network(c, pbuf, &n, 15000) < 0) continue;
+        mark(pbuf, n, RC_LANE, 0, 0, 1);
+        add_site(c, t); at[got++] = c; st_works++;
+    }
+    return got;
+}
+static float frac_around(int x, int y, float r, int cv) {   // share of 24 samples on two rings that are cover cv
+    int hit = 0, tot = 0;
+    for (int ring = 1; ring <= 2; ring++) for (int k = 0; k < 12; k++) {
+        int xx = x + (int)(cosf(k * 0.5236f) * r * ring * 0.5f / CELL), yy = y + (int)(sinf(k * 0.5236f) * r * ring * 0.5f / CELL);
+        tot++; if (xx >= 0 && yy >= 0 && xx < N && yy < N && CV[yy * N + xx] == cv) hit++;
+    }
+    return (float)hit / tot;
+}
+static float near_place(int x, int y, int minrank) {        // metres to the nearest settlement of at least minrank
+    float best = 1e9f;
+    for (int s = 0; s < nset; s++) if (set[s].rank >= minrank) best = fminf(best, hypotf((float)(set[s].x - x), (float)(set[s].y - y)) * CELL);
+    return best;
+}
+static void work_sites(void) {
+    static int cand[MAXN * 8]; static float sc[MAXN * MAXN]; int nc;
+    int step = (int)fmaxf(1, 300.0f / CELL);                  // candidates on a ~300 m lattice: plenty, cheap
+    st_works = 0;
+    // SAWMILL
+    nc = 0; float forest_km2 = st_land * st_cov[CV_FOREST] / 100.0f;
+    for (int y = 0; y < N; y += step) for (int x = 0; x < N; x += step) {
+        int i = y * N + x;
+        if (!is_dry(i) || river_cell(i) || CV[i] == CV_FOREST || slope_at(x, y) > 0.12f || nc >= MAXN * 8) continue;
+        float f = frac_around(x, y, 1500.0f, CV_FOREST);      // just outside the trees, a lot of forest around
+        if (f < 0.35f) continue;
+        sc[i] = f; cand[nc++] = i;
+    }
+    { int cnt = (int)(forest_km2 / 40.0f) + 1; ws_pick(BK_SAWMILL, cand, nc, sc, 6000.0f, cnt > 4 ? 4 : cnt); }
+    // QUARRY
+    nc = 0;
+    for (int y = 0; y < N; y += step) for (int x = 0; x < N; x += step) {
+        int i = y * N + x, c = CV[i];
+        if (!is_dry(i) || river_cell(i) || !(c == CV_ROCK || c == CV_MOOR || c == CV_SCRUB) || nc >= MAXN * 8) continue;
+        float sl = slope_at(x, y), d = near_place(x, y, ST_VILLAGE);
+        if (sl < 0.15f || sl > 0.45f || d > 6000.0f) continue;
+        sc[i] = sl + (c == CV_ROCK ? 0.2f : 0) - d / 30000.0f; cand[nc++] = i;
+    }
+    { int cnt = 1 + (int)(st_land / 500.0f); ws_pick(BK_QUARRY, cand, nc, sc, 8000.0f, cnt > 3 ? 3 : cnt); }
+    // HARBOUR: per coastal town
+    for (int s = 0; s < nset; s++) {
+        if (set[s].rank == ST_HAMLET) continue;
+        float reach = set[s].rank == ST_TOWN ? 2500.0f : 1000.0f;     // a town reaches further for its quay
+        int tx = set[s].x, ty = set[s].y, r = (int)(reach / CELL) + 1, best = -1; float bs = -1e9f;
+        for (int y = ty - r; y <= ty + r; y++) for (int x = tx - r; x <= tx + r; x++) {
+            if (x < 0 || y < 0 || x >= N || y >= N) continue;
+            int i = y * N + x; float d = hypotf((float)(x - tx), (float)(y - ty)) * CELL;
+            if (d > reach || !is_dry(i) || river_cell(i) || DS[i] > fmaxf(150.0f, CELL * 1.5f) || H[i] > 25.0f) continue;
+            float v = -d / 400.0f - slope_at(x, y) * 10.0f;
+            if (v > bs) { bs = v; best = i; }
+        }
+        if (best < 0) continue;
+        int n; cn_away = -1;
+        if (connect_to_network(best, pbuf, &n, 8000) < 0) continue;
+        mark(pbuf, n, RC_LANE, 0, 0, 1); add_site(best, BK_HARBOUR); st_works++;
+    }
+    // DISTILLERY
+    nc = 0;
+    for (int y = 0; y < N; y += step) for (int x = 0; x < N; x += step) {
+        int i = y * N + x;
+        if (!is_dry(i) || river_cell(i) || CV[i] != CV_GRASS || slope_at(x, y) > 0.08f || nc >= MAXN * 8) continue;
+        int by_river = 0, rr = (int)fmaxf(1, 200.0f / CELL);
+        for (int yy = y - rr; yy <= y + rr && !by_river; yy++) for (int xx = x - rr; xx <= x + rr; xx++)
+            if (xx >= 0 && yy >= 0 && xx < N && yy < N && river_cell(yy * N + xx)) { by_river = 1; break; }
+        if (!by_river || near_place(x, y, ST_VILLAGE) > 3000.0f) continue;
+        float valley = hs_ring_h(x, y, 800.0f) - H[i];          // lower than the land around it
+        if (valley < 10.0f) continue;
+        sc[i] = valley + frac_around(x, y, 1500.0f, CV_GRASS) * 40.0f; cand[nc++] = i;
+    }
+    { int cnt = 1 + (int)(st_land / 600.0f); ws_pick(BK_DISTILLERY, cand, nc, sc, 10000.0f, cnt > 2 ? 2 : cnt); }
+}
+// the buildings, after the roads: each at its site, beside the road's end (as the landmarks)
+static void place_work_sites(void) {
+    for (int t = 0; t < BK_N; t++) st_ws_placed[t] = 0;
+    for (int k = 0; k < nws; k++) if (hs_landmark(ws_type[k], &ws_cell[k], 1, 0, 1)) st_ws_placed[ws_type[k]]++;
+}
 static void place_services_landmarks(void) {
     static int pts[8192];
     // PUBS: every town (by the centre), ~80 % of villages
@@ -1834,6 +1936,7 @@ static void place_services_landmarks(void) {
     }
     // LANDMARKS at the sites landmark_sites() chose before the roads (each already has an access track)
     for (int t = 0; t < BK_N; t++) if (lm_n[t]) hs_landmark(t, lm_site[t], lm_n[t], 0, lm_n[t]);
+    place_work_sites();
 }
 static void build_houses(void) {
     nhs = 0; for (int k = 0; k < BK_N; k++) st_htype[k] = 0;
@@ -2214,6 +2317,36 @@ static void build_roadside(void) {
         hg_start[h] = s1; hg_n[h] = w - s1;
     }
     nhgpt = w;
+}
+
+// ── DEAD ENDS WITH A PURPOSE (oracle): every road end that meets nothing else (degree 1) should end AT
+// something: a building within 50 m, or the shore (a slipway). The rest go nowhere (the maker's "a lot of
+// road that goes nowhere"). Counted per class; st_de_where keeps a few for the trace.
+static int st_de_total, st_de_bare, st_de_bare_cls[NRC], st_de_bare_cv[NCV], st_de_where_n; static float st_de_where[8][2];
+static void count_dead_ends(void) {
+    #define DE_H 65536
+    static int hk[DE_H], hc[DE_H];                       // key = quantised (x,y) + 1, count
+    for (int i = 0; i < DE_H; i++) hk[i] = 0;
+    st_de_total = st_de_bare = st_de_where_n = 0; for (int c = 0; c < NRC; c++) st_de_bare_cls[c] = 0; for (int c = 0; c < NCV; c++) st_de_bare_cv[c] = 0;
+    for (int pass = 0; pass < 2; pass++)
+        for (int p = 0; p < npl; p++) {
+            if (pl[p].cls < RC_TRACK || pl[p].n < 2) continue;
+            for (int e = 0; e < 2; e++) {
+                int i = e ? pl[p].start + pl[p].n - 1 : pl[p].start;
+                int qx = (int)lroundf(plx[i]), qy = (int)lroundf(ply[i]), key = qy * 40961 + qx + 1;
+                unsigned h = hsh((unsigned)key) & (DE_H - 1);
+                while (hk[h] && hk[h] != key) h = (h + 1) & (DE_H - 1);
+                if (pass == 0) { if (!hk[h]) { hk[h] = key; hc[h] = 0; } hc[h]++; continue; }
+                if (hc[h] != 1) continue;
+                st_de_total++;
+                float x = plx[i], y = ply[i]; int shore = 0;
+                for (int k = 0; k < 8 && !shore; k++) if (water_at(x + cosf(k * 0.785f) * 50, y + sinf(k * 0.785f) * 50)) shore = 1;
+                if (shore || near_building(x, y, 50.0f)) continue;
+                st_de_bare++; st_de_bare_cls[pl[p].cls]++;
+                { int c = (int)(y / CELL) * N + (int)(x / CELL); if (c >= 0 && c < N * N) st_de_bare_cv[CV[c]]++; }
+                if (st_de_where_n < 8) { st_de_where[st_de_where_n][0] = x; st_de_where[st_de_where_n][1] = WORLD_M - y; st_de_where_n++; }
+            }
+        }
 }
 
 // ── ROUTE NUMBERS + SIGNPOSTS (roadmap item 1, for backroads' way-finding) ───────────────────────
@@ -2731,7 +2864,7 @@ static void export_island(void) {
 
 static void build_roads(void) {
     clock_t t0 = clock();
-    st_overflow = 0; st_switchbacks = 0; st_sb_skip_wet = 0; st_sb_skip_short = 0;
+    st_overflow = 0; st_switchbacks = 0; st_sb_skip_wet = 0; st_sb_skip_short = 0; nws = 0;
     for (int i = 0; i < N * N; i++) { TR[i] = 0; RING[i] = 0; IS_SET[i] = 0; JN[i] = 0; for (int k = 0; k < 8; k++) ER[i][k] = 0; }
     for (int s = 0; s < nset; s++) IS_SET[set[s].y * N + set[s].x] = 1;
     int n; float maxw = 1e-6f;
@@ -2858,7 +2991,7 @@ static void build_roads(void) {
             }
             if (best < 0 || bs < 0.15f) continue;
             if (astar(set[s].y * N + set[s].x, best, RM_TRACK, pbuf, &n, 2600 * 2.5f) >= 0)
-                mark(pbuf, n, RC_TRACK, 0, 0, 1);
+                { mark(pbuf, n, RC_TRACK, 0, 0, 1); add_site(best, BK_FIELD_BARN); }
         }
     }
     settle_radii();
@@ -2866,6 +2999,7 @@ static void build_roads(void) {
     farms();
     upland_tracks();
     landmark_sites();
+    work_sites();
     fix_diagonal_crossings();
     cut_corners();
     consolidate_junctions();
@@ -2880,6 +3014,7 @@ static void build_roads(void) {
     build_routes_signs();
     build_road_z();
     build_roadside();
+    count_dead_ends();
 #ifdef DE_TRACE
     if (getenv("GRADE_DEBUG")) {                         // road grade over 50 m on the FINE terrain (routing's view)
         int n = 0, o12 = 0; float mx = 0, mxx = 0, mxy = 0;
@@ -3015,7 +3150,7 @@ void init(void) { rebuild(); build_roads(); }
 
 void update(void) {
 #ifdef DE_TRACE
-    watch("seed", "%d", seed); watch("overflow", "%d", st_overflow); watch("roadside", "hedges %d trees %d dropped %d", nhg, ntree, st_tree_dropped);   // first: the trace keeps 40 values watch("nset", "%d", nset); watch("coastal", "%d", st_coastal);
+    watch("deadends", "%d bare %d (track %d lane %d sec+ %d)", st_de_total, st_de_bare, st_de_bare_cls[RC_TRACK], st_de_bare_cls[RC_LANE], st_de_bare_cls[RC_SEC] + st_de_bare_cls[RC_MAIN] + st_de_bare_cls[RC_EXPRESS]); watch("de_cover", "gr %d fo %d mo %d sc %d ma %d ro %d", st_de_bare_cv[CV_GRASS], st_de_bare_cv[CV_FOREST], st_de_bare_cv[CV_MOOR], st_de_bare_cv[CV_SCRUB], st_de_bare_cv[CV_MARSH], st_de_bare_cv[CV_ROCK]); for (int t = BK_SAWMILL; t <= BK_DISTILLERY; t++) for (int k = 0; k < nhs; k++) if (hs[k].t == t) { watch(str("at_%s", BK[t].tag), "%.0f,%.0f", hs[k].x, hs[k].y); break; } watch("sites", "%d: barn %d hut %d fold %d", nws, st_ws_placed[BK_FIELD_BARN], st_ws_placed[BK_HUT], st_ws_placed[BK_SHEEPFOLD]); watch("works", "saw %d quarry %d harbour %d distil %d", st_ws_placed[BK_SAWMILL], st_ws_placed[BK_QUARRY], st_ws_placed[BK_HARBOUR], st_ws_placed[BK_DISTILLERY]); watch("seed", "%d", seed); watch("overflow", "%d", st_overflow); watch("roadside", "hedges %d trees %d dropped %d", nhg, ntree, st_tree_dropped);   // first: the trace keeps 40 values watch("nset", "%d", nset); watch("coastal", "%d", st_coastal);
     watch("moor", "%d", (int)st_cov[CV_MOOR]); watch("forest", "%d", (int)st_cov[CV_FOREST]);
     watch("land", "%d", (int)st_land); watch("npl", "%d", npl); watch("express", "%d", st_express);
     watch("ringgaps", "%d", st_ringgaps); watch("bridges", "%d", nbr); watch("lakes", "%d", st_lakes); watch("N", "%d", N); watch("diagx", "%d", st_diagx); watch("cuts", "%d", st_cuts); watch("consol", "%d", st_consol); watch("streets", "%d", st_streets); watch("switchbacks", "%d", st_switchbacks); watch("rz", "cut %.0f fill %.0f maxg %.3f over %d", st_rz_cut, st_rz_fill, st_rz_maxg, st_rz_over); watch("routes", "M %d A %d B %d", st_routes[0], st_routes[1], st_routes[2]); watch("guideposts", "%d", st_guideposts); watch("lm_roads", "%d", st_lm_roads); watch("houses", "%d", nhs); for (int t = 0; t < BK_N; t++) if (st_htype[t]) watch(str("b_%s%s%s", BK[t].building, BK[t].tag ? "_" : "", BK[t].tag ? strchr(BK[t].tag, '=') + 1 : ""), "%d", st_htype[t]); watch("waterbr", "%d", st_waterbr); watch("waterbr_max", "%.0f", st_waterbr_max); watch("flyovers", "%d", st_flyovers); watch("interchanges", "%d", st_interchanges); watch("rebuild_ms", "%.0f", st_rebuild_ms); watch("overflow", "%d", st_overflow); watch("links", "lane %d/%d sec %d/%d main %d/%d", st_link_ok[0], st_link_try[0], st_link_ok[1], st_link_try[1], st_link_ok[2], st_link_try[2]); { int bb = -1; for (int b = 0; b < nbr; b++) if (bb < 0 || br[b].len > br[bb].len) bb = b;
@@ -3028,6 +3163,11 @@ void update(void) {
         int mx = mouse_x() - MAP_X, my = mouse_y() - MAP_Y;
         if (zoom_on && mx >= 0 && my >= 0 && mx < MAP_PX && my < MAP_PX) { zx = (mx + 0.5f) * MAPCELL; zy = (my + 0.5f) * MAPCELL; zdirty = 1; }
     }
+#ifdef DE_TRACE
+    { static int done, fr; const char *za = getenv("ZOOM_AT");  // ZOOM_AT=x,y,m_per_px,frame (world m): open the zoom view there at that frame (harness look)
+      float a, b, c, f0 = 0; fr++;
+      if (za && !done && !roads_dirty && sscanf(za, "%f,%f,%f,%f", &a, &b, &c, &f0) >= 3 && fr >= (int)f0) { zoom_on = 1; zx = a; zy = b; zm = c; zdirty = 1; done = 1; } }
+#endif
     if (zoom_on) { zoom_input(); return; }
     if (keyp('X') && !roads_dirty) export_island();
     if (export_msg_t > 0) export_msg_t -= dt();
@@ -3167,7 +3307,7 @@ static void zoom_draw(void) {
         const House *q = &hs[k];
         if (q->x < x0w || q->x > x1w || q->y < y0w || q->y > y1w) continue;
         float cx[4], cy[4]; hs_corners(q, cx, cy);
-        int hc = BK[q->t].landmark ? CLR_WHITE : BK[q->t].sign ? CLR_PINK : q->t == BK_TERRACE ? CLR_PEACH
+        int hc = q->t >= BK_FIELD_BARN ? CLR_LIGHT_GREY : BK[q->t].landmark ? CLR_WHITE : BK[q->t].sign ? CLR_PINK : q->t == BK_TERRACE ? CLR_PEACH
                : BK[q->t].wall == BK_WALL_TIMBER ? CLR_BROWN : CLR_LIGHT_PEACH;
         trifill(zsx(cx[0]), zsy(cy[0]), zsx(cx[1]), zsy(cy[1]), zsx(cx[2]), zsy(cy[2]), hc);
         trifill(zsx(cx[0]), zsy(cy[0]), zsx(cx[2]), zsy(cy[2]), zsx(cx[3]), zsy(cy[3]), hc);

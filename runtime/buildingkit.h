@@ -24,6 +24,7 @@ enum {                       // APPEND ONLY
     BK_SUPERMARKET, BK_LIGHTHOUSE, BK_WINDMILL, BK_MAST, BK_CASTLE, BK_WATER_TOWER, BK_MONUMENT,
     BK_CHAPEL, BK_COWSHED, BK_STABLE, BK_SILO, BK_INDUSTRIAL, BK_WAREHOUSE, BK_HOTEL, BK_RUINS,
     BK_GARAGE, BK_SHED,
+    BK_FIELD_BARN, BK_HUT, BK_SHEEPFOLD, BK_SAWMILL, BK_QUARRY, BK_HARBOUR, BK_DISTILLERY,   // work sites (greybox, 2026-11-20)
     BK_N
 };
 enum { BK_ROOF_GABLE, BK_ROOF_HIP, BK_ROOF_FLAT, BK_ROOF_NONE };                  // NONE: towers, masts
@@ -33,7 +34,8 @@ enum { BK_CAP_NONE, BK_CAP_SPIRE, BK_CAP_BATTLEMENT, BK_CAP_SAILS, BK_CAP_LAMP, 
 // siting (islandstudio's side): where a type goes
 enum { BK_SITE_FRONTAGE, BK_SITE_HIGH_STREET, BK_SITE_CENTRE, BK_SITE_EDGE_MAIN_ROAD, BK_SITE_COAST,
        BK_SITE_HARBOUR, BK_SITE_HILLTOP, BK_SITE_HEADLAND, BK_SITE_SUMMIT, BK_SITE_MOOR,
-       BK_SITE_RIVER, BK_SITE_FARMYARD, BK_SITE_NONE };
+       BK_SITE_RIVER, BK_SITE_FARMYARD, BK_SITE_NONE,
+       BK_SITE_TRACK_END, BK_SITE_FOREST_EDGE, BK_SITE_ROCK };   // TRACK_END: where a field / forestry / upland track ends
 // who gets one (islandstudio's side)
 enum { BK_WHO_ANY, BK_WHO_TOWN, BK_WHO_VILLAGE_UP, BK_WHO_BIGGEST_TOWN, BK_WHO_FARM, BK_WHO_ISLAND, BK_WHO_NONE };
 enum { BK_STATUS_LATER, BK_STATUS_PLACED };     // does islandstudio place it yet?
@@ -92,6 +94,15 @@ static const BkType BK[BK_N] = {
     [BK_RUINS]       = { "ruins",        "historic=ruins",      20, 20, 40, 40, 1, 1, BK_ROOF_NONE,  BK_WALL_STONE,     BK_RMAT_SLATE,  1, { -0.5f, 6, 12, BK_CAP_NONE },      NULL,     BK_SITE_RIVER,          BK_WHO_ISLAND,      BK_STATUS_LATER },
     [BK_GARAGE]      = { "garage",       NULL,                 3.5f, 6,  6,  7, 1, 1, BK_ROOF_FLAT,  BK_WALL_BRICK,     BK_RMAT_METAL,  0, { 0, 0, 0, 0 },                     NULL,     BK_SITE_FRONTAGE,       BK_WHO_ANY,         BK_STATUS_PLACED, BK_VW(BRICK) | BK_VW(WHITEWASH), 0, 0 },
     [BK_SHED]        = { "shed",         NULL,                   3,  4,  4,  5, 1, 1, BK_ROOF_GABLE, BK_WALL_TIMBER,    BK_RMAT_METAL,  0, { 0, 0, 0, 0 },                     NULL,     BK_SITE_FRONTAGE,       BK_WHO_ANY,         BK_STATUS_PLACED, 0, BK_VR(METAL) | BK_VR(TILE), 0 },
+    // WORK SITES (greybox): what the dead-end tracks lead to, and the works the goods will come from
+    // (docs/design/island-studio.md "Work sites"). Plain looks on purpose until the goods are agreed.
+    [BK_FIELD_BARN]  = { "farm_auxiliary", NULL,                 6, 10,  5,  7, 1, 1, BK_ROOF_GABLE, BK_WALL_STONE,     BK_RMAT_SLATE,  0, { 0, 0, 0, 0 },                     NULL,     BK_SITE_TRACK_END,      BK_WHO_FARM,        BK_STATUS_PLACED },
+    [BK_HUT]         = { "hut",          "landuse=forestry",     4,  6,  3,  5, 1, 1, BK_ROOF_GABLE, BK_WALL_TIMBER,    BK_RMAT_METAL,  0, { 0, 0, 0, 0 },                     NULL,     BK_SITE_TRACK_END,      BK_WHO_ANY,         BK_STATUS_PLACED },
+    [BK_SHEEPFOLD]   = { "farm_auxiliary", "animal=sheep",       8, 14,  8, 14, 1, 1, BK_ROOF_FLAT,  BK_WALL_STONE,     BK_RMAT_SLATE,  0, { 0, 0, 0, 0 },                     NULL,     BK_SITE_TRACK_END,      BK_WHO_ANY,         BK_STATUS_PLACED },
+    [BK_SAWMILL]     = { "industrial",   "industrial=sawmill",  25, 40, 15, 25, 1, 1, BK_ROOF_GABLE, BK_WALL_TIMBER,    BK_RMAT_METAL,  0, { 0, 0, 0, 0 },                     "SAWMILL", BK_SITE_FOREST_EDGE,   BK_WHO_ISLAND,      BK_STATUS_PLACED },
+    [BK_QUARRY]      = { "industrial",   "landuse=quarry",      15, 25, 10, 15, 1, 1, BK_ROOF_FLAT,  BK_WALL_CONCRETE,  BK_RMAT_METAL,  0, { 0, 0, 0, 0 },                     "QUARRY", BK_SITE_ROCK,           BK_WHO_ISLAND,      BK_STATUS_PLACED },
+    [BK_HARBOUR]     = { "warehouse",    "harbour=yes",         20, 35, 12, 18, 1, 2, BK_ROOF_GABLE, BK_WALL_STONE,     BK_RMAT_SLATE,  0, { 0, 0, 0, 0 },                     "HARBOUR", BK_SITE_HARBOUR,       BK_WHO_TOWN,        BK_STATUS_PLACED },
+    [BK_DISTILLERY]  = { "industrial",   "craft=distillery",    20, 35, 12, 20, 2, 2, BK_ROOF_GABLE, BK_WALL_WHITEWASH, BK_RMAT_SLATE,  0, { 0, 0, 0, 0 },                     "DISTILLERY", BK_SITE_RIVER,      BK_WHO_ISLAND,      BK_STATUS_PLACED },
 };
 
 // the export sub for a type: "<building>" or "<building>;<tag>". Static strings, built once.

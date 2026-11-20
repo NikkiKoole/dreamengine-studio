@@ -87,6 +87,8 @@ status (**now** = placed today, **next** = this round, **later** = a row only).
 | `farm` (farmhouse) | 9-13 × 8-11 | 2 | every farm | the farm cell | now |
 | `barn` | 18-32 × 12-20 | 1 (tall) | 1-2 per farm | 22-40 m off the farmhouse | now |
 | `cowshed`, `stable`, `silo` | various | 1 | some farms (grass vs crops) | farmyard | later |
+| `farm_auxiliary` (field barn) | 6-10 × 5-7 | 1 | every farm and village field track | the track's end | now |
+| `farm_auxiliary;animal=sheep` (sheepfold) | 8-14 × 8-14 | 1 | upland tracks | the track's end | now |
 
 ### Landmarks (sited by the land, mostly one per island)
 
@@ -102,6 +104,19 @@ status (**now** = placed today, **next** = this round, **later** = a row only).
 | `yes;historic=archaeological_site` (stone circle) | 30 × 30, h 2 | 0-1 | moor | later |
 | `yes;man_made=watermill` | 10 × 12 | 0-2 | a river at a village | later |
 | quarry, dam, pier | areas / lines, not buildings | — | rock, lake outlets, harbours | later |
+
+### Work sites (greybox, 2026-11-20)
+
+What the dead-end tracks lead to and the works the goods will come from; siting in
+[island-studio.md](island-studio.md) "Work sites".
+
+| tags | footprint | who | siting | status |
+|---|---|---|---|---|
+| `hut;landuse=forestry` | 4-6 × 3-5 | forestry tracks | the track's end | now |
+| `industrial;industrial=sawmill` | 25-40 × 15-25 | big forests, max 4 | forest edge, own lane | now |
+| `industrial;landuse=quarry` | 15-25 × 10-15 | 1-3 per island | steep high ground near a village | now |
+| `warehouse;harbour=yes` | 20-35 × 12-18 | coastal towns and villages | the shore | now |
+| `industrial;craft=distillery` | 20-35 × 12-20 | 1-2 per island | valley floor by a river | now |
 
 ## Where the table lives (agreed with backroads, built 2026-11-20)
 

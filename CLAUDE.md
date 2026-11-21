@@ -176,6 +176,7 @@ runtime/   studio.h (public API), studio.c (Raylib impl + main()), sound.h (audi
            tenement/   NOT shelf: the tenement sim's frozen contract; design/tenement.md
            loficity/   NOT shelf: loficity's port of Lofi Cities' arranger (generated data)
            dreamatlas/ NOT shelf: GENERATED Mutable Dreams biomes (tools/gen-dreamatlas.js); design/mutable-dreams.md
+           nkdesign/   NOT shelf: the nk-* NavKit UI sketches' shared fake world + icons; design/navkit-ui-sketches.md
            isoroom/    GENERATED (voxel-bake.js --emit-c) rotation table; design/iso-rooms.md
 editor/    electron/ (main.cjs compiles+runs carts; preload.cjs), src/ (shell.js, main.js, navigate.js,
            outline.js, sprite/map editors, studioDocs.js = API docs source, settings.js, theme.js),

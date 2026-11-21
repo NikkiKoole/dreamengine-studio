@@ -65,6 +65,12 @@ const COLLECTIONS = [
     doc: "docs/design/bossa-rack.md",
     blurb: "the harmony-IS-the-instrument thread — one genre band brain behind three verbs: read (chordwise), play (chordblossom2), write (bandbox); band.h extraction pending.",
   },
+  {
+    slug: "navkit-design",
+    title: "NavKit UI sketches",
+    doc: "docs/design/navkit-ui-sketches.md",
+    blurb: "playable 320x200 mockups of UI ideas for the NavKit colony sim (draw mode, character-first, colony bars, pie menu) on one shared fake world.",
+  },
 ];
 
 const COLLECTION_SLUGS = new Set(COLLECTIONS.map(c => c.slug));

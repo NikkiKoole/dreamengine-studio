@@ -5321,6 +5321,20 @@
     "homage": "Joe Meek & the Blue Men — I Hear a New World (1959-60)"
   },
   {
+    "title": "NavKit sketch: sandbox draw",
+    "description": "Should NavKit's Draw mode be 'Aseprite for terrain', with the tool (shape) separate from the material? A paint-program take on NavKit's world editor, as a clickable mockup. Tool column (pencil, line, rect, fill, eraser, eyedropper), materials as swatches (ground, walls, floors, furniture, plants), brush size, a z-level slider and undo. Drawing is instant, no blueprints. A few fake people keep walking around and re-route around the walls you draw. FINDINGS: (1) the tool/material split fits 320x200 comfortably: 6 tools + 17 swatches + a 3-stop level slider take two thin side columns and leave a ~31x22-tile map. (2) Grouping swatches by the cell LAYER they write (ground/build/items/plants) answers 'what does this erase?' for free: erase = remove the top layer. (3) Fill has to mean 'what you see' (same top-most paint) or a water fill floods under the house. (4) Right-drag = erase with the same shape removes most tool switching. (5) Played by the maker 2026-11-21: fine as a direction; draw-vs-designate stays open (this sketch is option D, sandbox = instant). Click a tool and a swatch, then draw in the map. Right-drag = erase with the same tool. B pencil · L line · R rect (again: filled) · G fill · E eraser · I or Alt-click eyedropper · [ ] brush size · Z/X level down/up · Cmd/Ctrl+Z undo (+Shift redo) · wheel zoom · WASD/arrows or middle/space-drag pan",
+    "file": "nk-sandbox.cart.png",
+    "created": "2026-11-21",
+    "kind": [
+      "probe"
+    ],
+    "teaches": [],
+    "collection": [
+      "navkit-design"
+    ],
+    "lineage": "NavKit UI sketch 1 of 4 (docs/design/navkit-ui-sketches.md); shared fake world in runtime/nkdesign/world.h"
+  },
+  {
     "title": "glue probe",
     "description": "A drum loop that plays four bars sparse and four bars as a wall, with the bus compressor switchable in and out. The meter reads RMS, because RMS is the number that moves: a peak meter shows this stage doing nothing at all. Two facts about a self-keyed bus compressor that a peak meter hides. First, it is not a limiter: the transient outruns even a 1 ms attack and passes through, and the follower then squashes the BODY behind it, so the peak stays where it was and the crest factor goes UP. That is the mix breathing as one lump, which is what a bus comp is for, and it is why the meter here is RMS with a peak-hold tick. Second, its recovery is program-dependent, which needs two kinds of program to see: the sparse half is single hits with air between them and recovers at the release time you set, while the wall half builds a second, slower follower and takes about four times as long to let go. The makeup is automatic: the stage averages the gain it is applying over about a second and a half and puts exactly that back, so switching it in no longer costs you level and the A/B is a fair one. The rack runs at about -7 dBFS peak on purpose. Feed a mastering stage a mix that already peaks at 0 dBFS and the master soft-clip absorbs everything it does, which is how you conclude a working stage is inert. SPACE switches the comp in and out, LEFT/RIGHT step the ratio (which sets amount, attack and release together), W cycles the program (sparse-then-wall / wall only / sparse only / the release bench); it plays itself otherwise",
     "file": "obglue.cart.png",

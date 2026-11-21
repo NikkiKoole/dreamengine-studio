@@ -5363,6 +5363,20 @@
     "lineage": "NavKit UI sketch 2 of 4 (docs/design/navkit-ui-sketches.md); shared fake world in runtime/nkdesign/world.h"
   },
   {
+    "title": "NavKit sketch: survival (one settler, steered by designating)",
+    "description": "One settler, steered only by designating: keep marks the settler picks up nearest-first, or make them a visible plan you reorder? NavKit's Survival as a sketch: one settler wakes in the wild on the shared map (before anyone built the house), fog of war, needs that kill (hunger, thirst, energy, warmth with a time-to-danger), and no direct control: you place designations (pick berries, gather branches, knap stone, campfire, leaf bed) and Explore (walk straight into the dark). The plan strip on top lists what the settler will do, in order, with needs cutting in. M flips between NavKit's model today (nearest mark first, strip only shows it) and MY ORDER (drag the strip to reorder). Tools appear as you discover what they need. FINDINGS: (1) with one settler every designation is an order, and the plan strip shows that order for one icon row of height (22 px); without it 'nearest first' is invisible. (2) Needs cutting in belong IN the strip (a red-bordered icon), or the settler seems to ignore you. (3) A tool tray that grows with discovery (? slots with a hint) turns NavKit's HasRocks gating into a goal. (4) Survival pressure makes the plan matter: unplanned, the settler survives night 1 and starves on day 2. (5) Played by the maker 2026-11-21: fine; which model wins (NEAREST vs MY ORDER) is still open. Pick a tool in the tray (bottom right), click the map to mark · Explore: click into the dark · right-click a mark: remove it, right-click elsewhere: drop the tool · M: nearest-first / my order · drag strip icons to reorder (my order) · F follow the settler · WASD pan · 1 2 3 speed, Space pause · R restart after death",
+    "file": "nk-survival.cart.png",
+    "created": "2026-11-21",
+    "kind": [
+      "probe"
+    ],
+    "teaches": [],
+    "collection": [
+      "navkit-design"
+    ],
+    "lineage": "NavKit UI sketch 4 (docs/design/navkit-ui-sketches.md), modelled on NavKit's Survival game (src/core/games.c StartSurvival); shared fake world in runtime/nkdesign/world.h"
+  },
+  {
     "title": "glue probe",
     "description": "A drum loop that plays four bars sparse and four bars as a wall, with the bus compressor switchable in and out. The meter reads RMS, because RMS is the number that moves: a peak meter shows this stage doing nothing at all. Two facts about a self-keyed bus compressor that a peak meter hides. First, it is not a limiter: the transient outruns even a 1 ms attack and passes through, and the follower then squashes the BODY behind it, so the peak stays where it was and the crest factor goes UP. That is the mix breathing as one lump, which is what a bus comp is for, and it is why the meter here is RMS with a peak-hold tick. Second, its recovery is program-dependent, which needs two kinds of program to see: the sparse half is single hits with air between them and recovers at the release time you set, while the wall half builds a second, slower follower and takes about four times as long to let go. The makeup is automatic: the stage averages the gain it is applying over about a second and a half and puts exactly that back, so switching it in no longer costs you level and the A/B is a fair one. The rack runs at about -7 dBFS peak on purpose. Feed a mastering stage a mix that already peaks at 0 dBFS and the master soft-clip absorbs everything it does, which is how you conclude a working stage is inert. SPACE switches the comp in and out, LEFT/RIGHT step the ratio (which sets amount, attack and release together), W cycles the program (sparse-then-wall / wall only / sparse only / the release bench); it plays itself otherwise",
     "file": "obglue.cart.png",

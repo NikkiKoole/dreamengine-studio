@@ -1,6 +1,6 @@
 # NavKit UI sketches: playable design studies
 
-STATUS: BUILDING (2026-11-21). Carts 1-3 played and committed (`nk-sandbox`, `nk-sims`, `nk-colony`); next `nk-survival` (added 2026-11-21 at the maker's request), then `nk-pie`
+STATUS: BUILDING (2026-11-21). Carts 1-4 played and committed (`nk-sandbox`, `nk-sims`, `nk-colony`, `nk-survival` (added 2026-11-21 at the maker's request)); `nk-pie` next
 follow one at a time, each after the maker has played the previous one.
 
 NavKit (`~/Projects/navkit`, C + raylib) is a 3D-grid colony sim hosting three games: Survival
@@ -65,3 +65,14 @@ A-D, pie menu), `docs/todo/ui/pie-menu.md`, `docs/todo/ui/icon-list.md`,
 - 14 portraits at 18 px fill the top bar; 16 is the hard limit before the bar needs scrolling or grouping.
 - Gotcha hit in all three carts: a tooltip kept as `str()`'s pointer gets overwritten by the next
   `str()` call in draw. Format tooltips into the cart's own buffer (`TIP()` macro).
+
+## nk-survival: notes from building it
+
+- Modelled on NavKit's Survival (`src/core/games.c` StartSurvival, `docs/done/05a-explore-designation.md`,
+  `05-fog-of-war-exploration.md`): one settler, fog of war, steered only by designations + Explore.
+- The cart owns the settler's brain (needs first, then marks); the shared header's autonomy is held
+  off by keeping the idle timer up. Warmth reuses need slot 3 (comfort) with its own drain function.
+- Balance that makes the UI question bite: with no plans the settler drinks at known water, eats
+  carried berries, curls up at night and survives night 1 at ~0.2 warmth, then starves on day 2.
+  So every hour of the plan matters, which is when "nearest first" vs "my order" is felt.
+- The tool tray grows with discovery (NavKit's `HasRocks`/`HasLeaves` gating, made visible as `?` slots).

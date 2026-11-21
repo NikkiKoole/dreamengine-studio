@@ -15,6 +15,7 @@
   }
 }
 de:meta */
+#include <stdio.h>
 #include "studio.h"
 #include "cursor.h"
 #include "nkdesign/world.h"
@@ -72,10 +73,10 @@ static int   money = 1500;
 static bool  panning; static int panmx, panmy, pancx, pancy;
 
 // floating words ("+log", "can't reach") in world tile coords
-typedef struct { float x, y, t; const char *txt; int col; } Floater;
+typedef struct { float x, y, t; char txt[24]; int col; } Floater;
 static Floater fl[16];
 static void floater(float x, float y, const char *txt, int col) {
-    for (int k = 0; k < 16; k++) if (fl[k].t <= 0) { fl[k] = (Floater){x, y, 1.6f, txt, col}; return; }
+    for (int k = 0; k < 16; k++) if (fl[k].t <= 0) { fl[k] = (Floater){x, y, 1.6f, "", col}; snprintf(fl[k].txt, sizeof fl[k].txt, "%s", txt); return; }
 }
 
 // ---- the object menu ---------------------------------------------------------------------------
@@ -263,6 +264,9 @@ static int speed_x(int s) { return SCREEN_W - 46 + s * 11; }
 #define SPEEDY 3
 
 static const char *tip;
+// tooltips are formatted into their OWN buffer: str() is shared and later calls would overwrite it
+static char tipbuf[96];
+#define TIP(...) (snprintf(tipbuf, sizeof tipbuf, __VA_ARGS__), tip = tipbuf)
 
 void init(void) {
     colorkey(0);
@@ -332,17 +336,17 @@ void update(void) {
         // portraits
         for (int i = 0; i < nk_np; i++)
             if (point_in_box(mx, my, PORTX, portrait_y(i), 24, 16)) {
-                tip = str("%s: %s", nk_people[i].name, nk_person_doing(i));
+                TIP("%s: %s", nk_people[i].name, nk_person_doing(i));
                 if (click) { if (sel == i) center_on(i); sel = i; menu.open = false; return; }
             }
         // queue icons: click to cancel
         if (has_cur[sel] && point_in_box(mx, my, QX, QY, 20, 20)) {
-            tip = str("%s (click: cancel)", VERB[cur[sel].verb].label);
+            TIP("%s (click: cancel)", VERB[cur[sel].verb].label);
             if (click) { nk_person_stop(sel); has_cur[sel] = false; return; }
         }
         for (int k = 0; k < qn[sel]; k++)
             if (point_in_box(mx, my, qslot_x(k), QY + 2, 16, 16)) {
-                tip = str("then: %s (click: cancel)", VERB[q[sel][k].verb].label);
+                TIP("then: %s (click: cancel)", VERB[q[sel][k].verb].label);
                 if (click) { cancel_queued(sel, k); return; }
             }
         // the open menu
@@ -397,7 +401,7 @@ void update(void) {
     } else {  // M_BUY
         for (int k = 0; k < NCAT; k++)
             if (point_in_box(mx, my, 24 + k * 36, PANY + 6, 32, 30)) {
-                tip = str("%s  $%d", NK_PAINT[CAT[k]].name, CAT_PRICE[k]);
+                TIP("%s  $%d", NK_PAINT[CAT[k]].name, CAT_PRICE[k]);
                 if (click) { put_back(); if (money >= CAT_PRICE[k]) { held = CAT[k]; held_price = CAT_PRICE[k]; held_from_x = -1; } }
             }
         if (held && (keyp(KEY_BACKSPACE) || keyp(261))) {           // Delete / Backspace: sell it
@@ -424,32 +428,13 @@ void update(void) {
 }
 
 // ---- drawing pieces ------------------------------------------------------------------------------------
-static int mood_col(float m) { return m > 0.6f ? CLR_GREEN : m > 0.35f ? CLR_YELLOW : CLR_RED; }
 static int bar_col(float v)  { return v > 0.6f ? CLR_MEDIUM_GREEN : v > 0.3f ? CLR_ORANGE : CLR_RED; }
-
-// a face, s px square: background tinted by mood, mouth follows mood
-static void draw_face(int i, int x, int y, int s) {
-    NkPerson *p = &nk_people[i];
-    float m = nk_mood(i);
-    rectfill(x, y, s, s, CLR_DARKER_BLUE);
-    rectfill(x + s / 5, y + s * 3 / 4, s - 2 * (s / 5), s - s * 3 / 4, p->shirt);
-    int cx = x + s / 2, cy = y + s * 9 / 20, r = s * 7 / 25;
-    circfill(cx, cy, r, CLR_LIGHT_PEACH);
-    rectfill(cx - r, cy - r, 2 * r + 1, r * 2 / 3 + 1, p->hair);
-    int e = s >= 24 ? 2 : 1, ex = r / 2, ey = cy;
-    rectfill(cx - ex - e / 2, ey, e, e, CLR_BROWNISH_BLACK);
-    rectfill(cx + ex - e / 2, ey, e, e, CLR_BROWNISH_BLACK);
-    int my = cy + r / 2 + 1, mw = r / 2 + 1;
-    if (m > 0.6f) { line(cx - mw, my - 1, cx - mw + 1, my, CLR_DARK_RED); line(cx - mw + 1, my, cx + mw - 1, my, CLR_DARK_RED); line(cx + mw - 1, my, cx + mw, my - 1, CLR_DARK_RED); }
-    else if (m > 0.35f) line(cx - mw + 1, my, cx + mw - 1, my, CLR_DARK_RED);
-    else { line(cx - mw, my + 1, cx - mw + 1, my, CLR_DARK_RED); line(cx - mw + 1, my, cx + mw - 1, my, CLR_DARK_RED); line(cx + mw - 1, my, cx + mw, my + 1, CLR_DARK_RED); }
-}
 
 // the mood bubble over the selected person: a little face that bobs
 static void mood_bubble(int i, int ox, int oy) {
     NkPerson *p = &nk_people[i];
     int cx = ox + (int)(p->x * ts), cy = oy + (int)(p->y * ts) - ts - 4 - (int)(now() * 2) % 2;
-    int c = mood_col(nk_mood(i));
+    int c = nk_mood_col(nk_mood(i));
     circfill(cx, cy, 4, c); circ(cx, cy, 4, CLR_BROWNISH_BLACK);
     pset(cx - 1, cy - 1, CLR_BROWNISH_BLACK); pset(cx + 1, cy - 1, CLR_BROWNISH_BLACK);
     float m = nk_mood(i);
@@ -535,8 +520,8 @@ static void draw_live_panel(void) {
     int mx = mouse_x(), my = mouse_y();
     for (int i = 0; i < nk_np; i++) {
         int y = portrait_y(i);
-        draw_face(i, PORTX + 4, y, 16);
-        rectfill(PORTX, y, 3, 16, mood_col(nk_mood(i)));
+        nk_draw_face(i, PORTX + 4, y, 16);
+        rectfill(PORTX, y, 3, 16, nk_mood_col(nk_mood(i)));
         if (i == sel) rect(PORTX - 1, y - 1, 26, 18, CLR_WHITE);
         else if (point_in_box(mx, my, PORTX, y, 24, 16)) rect(PORTX - 1, y - 1, 26, 18, CLR_INDIGO);
         if (nk_people[i].need[nk_lowest_need(i)] < 0.2f && blink(20)) circfill(PORTX + 21, y + 2, 2, CLR_RED);
@@ -544,14 +529,14 @@ static void draw_live_panel(void) {
     // the selected person, big
     NkPerson *p = &nk_people[sel];
     int x0 = 50;
-    draw_face(sel, x0, PANY + 4, 32);
-    rect(x0 - 1, PANY + 3, 34, 34, mood_col(nk_mood(sel)));
+    nk_draw_face(sel, x0, PANY + 4, 32);
+    rect(x0 - 1, PANY + 3, 34, 34, nk_mood_col(nk_mood(sel)));
     print(p->name, x0 + 38, PANY + 4, CLR_WHITE);
     float m = nk_mood(sel);
     font(FONT_SMALL);
-    print(m > 0.6f ? "happy" : m > 0.35f ? "okay" : "unhappy", x0 + 38, PANY + 14, mood_col(m));
+    print(m > 0.6f ? "happy" : m > 0.35f ? "okay" : "unhappy", x0 + 38, PANY + 14, nk_mood_col(m));
     rectfill(x0 + 38, PANY + 21, 50, 3, CLR_DARKER_GREY);
-    rectfill(x0 + 38, PANY + 21, (int)(50 * m), 3, mood_col(m));
+    rectfill(x0 + 38, PANY + 21, (int)(50 * m), 3, nk_mood_col(m));
     print(nk_person_doing(sel), x0 + 38, PANY + 28, CLR_LIGHT_GREY);
     if (qn[sel]) print(str("then %d more", qn[sel]), x0 + 38, PANY + 36, CLR_INDIGO);
     font(FONT_NORMAL);
@@ -673,7 +658,7 @@ void draw(void) {
             rect(sx, sy, ts, ts, can_place(held, tx, ty) ? CLR_GREEN : CLR_RED);
         } else if (price_of(nk_top(0, tx, ty))) {
             rect(sx - 1, sy - 1, ts + 2, ts + 2, CLR_LIGHT_YELLOW);
-            tip = str("pick up %s (sells for $%d)", NK_PAINT[nk_top(0, tx, ty)].name, price_of(nk_top(0, tx, ty)));
+            TIP("pick up %s (sells for $%d)", NK_PAINT[nk_top(0, tx, ty)].name, price_of(nk_top(0, tx, ty)));
         }
     }
     font(FONT_SMALL);

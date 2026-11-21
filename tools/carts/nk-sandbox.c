@@ -15,6 +15,7 @@
   }
 }
 de:meta */
+#include <stdio.h>
 #include "studio.h"
 #include "cursor.h"
 #include "nkdesign/world.h"
@@ -62,6 +63,8 @@ static int  sx0, sy0, lastx, lasty;                 // stroke start cell + last 
 static bool panning, zdrag;
 static int  panmx, panmy, pancx, pancy;
 static const char *tip;                            // tooltip for the hovered UI element
+static char tipbuf[96];                             // own buffer: str() is shared, later calls overwrite it
+#define TIP(...) (snprintf(tipbuf, sizeof tipbuf, __VA_ARGS__), tip = tipbuf)
 
 // undo: whole-grid snapshots (the grid is ~13 KB)
 #define UNDO_MAX 32
@@ -227,23 +230,23 @@ void update(void) {
     // ---- left column: tools, brush, undo
     for (int t = 0; t < T_COUNT; t++)
         if (point_in_box(mx, my, 1, tool_y(t), 18, 17)) {
-            tip = str("%s (%c)%s", TOOL_NAME[t], TOOL_KEY[t], t == T_RECT ? "  click again: filled" : t == T_PICKER ? "  or Alt-click" : "");
+            TIP("%s (%c)%s", TOOL_NAME[t], TOOL_KEY[t], t == T_RECT ? "  click again: filled" : t == T_PICKER ? "  or Alt-click" : "");
             if (mouse_pressed(MOUSE_LEFT)) set_tool(t);
         }
     for (int b = 0; b < 3; b++)
         if (point_in_box(mx, my, 1, brush_y(b), 18, 10)) {
-            tip = str("brush %dx%d  ( [ ] )", b + 1, b + 1);
+            TIP("brush %dx%d  ( [ ] )", b + 1, b + 1);
             if (mouse_pressed(MOUSE_LEFT)) brush = b + 1;
         }
-    if (point_in_box(mx, my, 1, UNDO_Y, 18, 17))      { tip = str("undo (Cmd/Ctrl+Z)  %d steps", undo_n); if (mouse_pressed(MOUSE_LEFT)) undo(); }
-    if (point_in_box(mx, my, 1, UNDO_Y + 18, 18, 17)) { tip = str("redo (Cmd/Ctrl+Shift+Z)  %d steps", redo_n); if (mouse_pressed(MOUSE_LEFT)) redo(); }
+    if (point_in_box(mx, my, 1, UNDO_Y, 18, 17))      { TIP("undo (Cmd/Ctrl+Z)  %d steps", undo_n); if (mouse_pressed(MOUSE_LEFT)) undo(); }
+    if (point_in_box(mx, my, 1, UNDO_Y + 18, 18, 17)) { TIP("redo (Cmd/Ctrl+Shift+Z)  %d steps", redo_n); if (mouse_pressed(MOUSE_LEFT)) redo(); }
 
     // ---- right panel: swatches, z slider
     for (int g = 0; g < 4; g++)
         for (int k = 0; GROUP[g][k]; k++) {
             int x, y; swatch_pos(g, k, &x, &y);
             if (point_in_box(mx, my, x, y, SW, SW)) {
-                tip = str("%s  (%s layer)", NK_PAINT[GROUP[g][k]].name, (const char *[]){"ground", "build", "plant"}[NK_PAINT[GROUP[g][k]].layer]);
+                TIP("%s  (%s layer)", NK_PAINT[GROUP[g][k]].name, (const char *[]){"ground", "build", "plant"}[NK_PAINT[GROUP[g][k]].layer]);
                 if (mouse_pressed(MOUSE_LEFT)) { mat = GROUP[g][k]; if (tool == T_ERASER || tool == T_PICKER) tool = T_PENCIL; }
             }
         }

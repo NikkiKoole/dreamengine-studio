@@ -5321,6 +5321,20 @@
     "homage": "Joe Meek & the Blue Men — I Hear a New World (1959-60)"
   },
   {
+    "title": "NavKit sketch: colony (many people)",
+    "description": "Modern-RimWorld colony UI at 320x200: how much fits before it becomes a spreadsheet? Fourteen colonists on the shared fake world, and the UI is about the colony, not one person. Colonist bar on top (tiny portraits, mood underline, warning dot), an alert stack on the right (click: jump there), build categories as icon tabs at the bottom placing blueprints, drag-select, a selection panel with small tabs (needs / gear / log), and ONE role per colonist instead of a labour grid, set with one click in a small roles table. Roles do fake work: builders build blueprints with wood, cutters chop marked trees, haulers carry logs to the stockpile, cooks keep the meals up. FINDINGS: (1) it fits, just: 14 portraits fill the top bar (16 is the hard limit before scrolling or grouping), alerts take a 78 px column, the map keeps ~280x164 px at 6 px tiles. (2) The build tool row and the selection panel fight for the bottom-left corner, so opening a build tab clears the selection: at 320x200 you get the architect OR the inspector. (3) One role per colonist reads as a roster, not a spreadsheet, at 14 rows x 4 columns; a fifth column would tip it. (4) Roles only mean something when they visibly do work, and the alerts fall out of the economy (no wood, no builders, idle). (5) Played by the maker 2026-11-21: fine. Click a portrait or a colonist to select (Shift adds) · drag on the map to box-select · right-click: move the selection · bottom tabs: B build / F furnish / O orders / R roles · drag to place blueprints, right-click or Esc cancels · click an alert to jump there · Space or P pause, 1 2 3 speed · wheel zoom · WASD / middle-drag pan",
+    "file": "nk-colony.cart.png",
+    "created": "2026-11-21",
+    "kind": [
+      "probe"
+    ],
+    "teaches": [],
+    "collection": [
+      "navkit-design"
+    ],
+    "lineage": "NavKit UI sketch 3 of 4 (docs/design/navkit-ui-sketches.md); shared fake world in runtime/nkdesign/world.h"
+  },
+  {
     "title": "NavKit sketch: sandbox draw",
     "description": "Should NavKit's Draw mode be 'Aseprite for terrain', with the tool (shape) separate from the material? A paint-program take on NavKit's world editor, as a clickable mockup. Tool column (pencil, line, rect, fill, eraser, eyedropper), materials as swatches (ground, walls, floors, furniture, plants), brush size, a z-level slider and undo. Drawing is instant, no blueprints. A few fake people keep walking around and re-route around the walls you draw. FINDINGS: (1) the tool/material split fits 320x200 comfortably: 6 tools + 17 swatches + a 3-stop level slider take two thin side columns and leave a ~31x22-tile map. (2) Grouping swatches by the cell LAYER they write (ground/build/items/plants) answers 'what does this erase?' for free: erase = remove the top layer. (3) Fill has to mean 'what you see' (same top-most paint) or a water fill floods under the house. (4) Right-drag = erase with the same shape removes most tool switching. (5) Played by the maker 2026-11-21: fine as a direction; draw-vs-designate stays open (this sketch is option D, sandbox = instant). Click a tool and a swatch, then draw in the map. Right-drag = erase with the same tool. B pencil · L line · R rect (again: filled) · G fill · E eraser · I or Alt-click eyedropper · [ ] brush size · Z/X level down/up · Cmd/Ctrl+Z undo (+Shift redo) · wheel zoom · WASD/arrows or middle/space-drag pan",
     "file": "nk-sandbox.cart.png",

@@ -1,6 +1,6 @@
-# NavKit UI sketches: four playable design studies
+# NavKit UI sketches: playable design studies
 
-STATUS: BUILDING (2026-11-21). Carts 1-2 of 4 played and committed (`nk-sandbox`, `nk-sims`); `nk-colony`, `nk-pie`
+STATUS: BUILDING (2026-11-21). Carts 1-3 played and committed (`nk-sandbox`, `nk-sims`, `nk-colony`); next `nk-survival` (added 2026-11-21 at the maker's request), then `nk-pie`
 follow one at a time, each after the maker has played the previous one.
 
 NavKit (`~/Projects/navkit`, C + raylib) is a 3D-grid colony sim hosting three games: Survival
@@ -37,6 +37,7 @@ A-D, pie menu), `docs/todo/ui/pie-menu.md`, `docs/todo/ui/icon-list.md`,
 | `nk-sandbox` | Should NavKit's Draw mode be "Aseprite for terrain", with the tool (shape) separate from the material? |
 | `nk-sims` | Is character-first (portrait strip, big needs, action queue, click-object menus) right for Dollhouse? |
 | `nk-colony` | Modern RimWorld at 320x200: how much fits before it becomes a spreadsheet? |
+| `nk-survival` | One settler steered by designations: keep "marks picked up nearest-first", or make them a visible plan you reorder? |
 | `nk-pie` | Does the pie menu still "feel too big" once you can use it (mark-ahead, sub-rings, timed vs a list)? |
 
 ## nk-sandbox: notes from building it
@@ -54,3 +55,13 @@ A-D, pie menu), `docs/todo/ui/pie-menu.md`, `docs/todo/ui/icon-list.md`,
 - The queue shows the person's OWN idea too (greyed, "own idea") so you can see why they walked off.
 - Build and Buy pause time and cost money; Buy picks up existing objects to move them (Del sells).
 - Click on bare ground walks straight there, no menu: only things with verbs open a menu.
+
+## nk-colony: notes from building it
+
+- Roles do fake but visible work (builder/cutter/hauler/cook) so the roles table means something:
+  plans cost wood, wood comes from cutters + haulers, meals from cooks. The alerts fall out of that.
+- The selection panel and the build tool row share the bottom-left corner: opening a build tab
+  clears the selection. At 320x200 the architect and the inspector cannot both be open.
+- 14 portraits at 18 px fill the top bar; 16 is the hard limit before the bar needs scrolling or grouping.
+- Gotcha hit in all three carts: a tooltip kept as `str()`'s pointer gets overwritten by the next
+  `str()` call in draw. Format tooltips into the cart's own buffer (`TIP()` macro).

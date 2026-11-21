@@ -1,6 +1,6 @@
 # NavKit UI sketches: four playable design studies
 
-STATUS: BUILDING (2026-11-21). Cart 1 of 4 (`nk-sandbox`) played and committed; `nk-sims`, `nk-colony`, `nk-pie`
+STATUS: BUILDING (2026-11-21). Carts 1-2 of 4 played and committed (`nk-sandbox`, `nk-sims`); `nk-colony`, `nk-pie`
 follow one at a time, each after the maker has played the previous one.
 
 NavKit (`~/Projects/navkit`, C + raylib) is a 3D-grid colony sim hosting three games: Survival
@@ -46,3 +46,11 @@ A-D, pie menu), `docs/todo/ui/pie-menu.md`, `docs/todo/ui/icon-list.md`,
   top-most layer. Fill fills what you SEE (same top-most paint), so a flood stops at walls.
 - Right-drag erases with the current tool's shape (eraser line, eraser rect): one fewer tool switch.
 - Level slider: an empty cell on z1/z2 shows the level below, dithered dark.
+
+## nk-sims: notes from building it
+
+- The shared world grew a player-ORDER path (`nk_person_order` / `nk_person_stop`, `.finished`):
+  autonomy runs only while nothing ordered is queued, which is the Sims "free will" split.
+- The queue shows the person's OWN idea too (greyed, "own idea") so you can see why they walked off.
+- Build and Buy pause time and cost money; Buy picks up existing objects to move them (Del sells).
+- Click on bare ground walks straight there, no menu: only things with verbs open a menu.

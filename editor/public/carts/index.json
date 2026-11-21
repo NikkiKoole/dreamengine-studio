@@ -5335,6 +5335,20 @@
     "lineage": "NavKit UI sketch 1 of 4 (docs/design/navkit-ui-sketches.md); shared fake world in runtime/nkdesign/world.h"
   },
   {
+    "title": "NavKit sketch: household (character-first)",
+    "description": "Is character-first the right UI for NavKit's Dollhouse? Few people, and the game is about THEM. A household of three on the shared fake world. Portrait strip, a mood bubble over the selected person, big needs bars, the current action plus a queue of up to three. Click an object for a small menu of what the selected person can do with it; shift-click adds to the queue instead of replacing it. Live / Build / Buy modes: building and buying pause time and cost money. FINDINGS: (1) character-first fits 320x200 with room to spare: a 52 px character sheet (portraits, big face, mood, doing, four big bars) still leaves 148 px of zoomed-in world. (2) The queue needs to show the person's OWN idea too (greyed), or autonomy reads as disobedience. (3) Context menus only on things with verbs; bare ground = walk, no menu, keeps clicks cheap. (4) Build/Buy pausing time feels right for a dollhouse; money gives Buy a reason to be its own mode. (5) Played by the maker 2026-11-21: 'very nice'. Click a portrait (or Tab) to select · click an object: action menu · click the ground: walk there · Shift = add to queue · click a queued icon to cancel it · F1 Live / F2 Build / F3 Buy (or the buttons) · 1 2 3 speed, P pause · wheel zoom · WASD / middle-drag pan · Buy: Del sells what you hold, Esc puts it back",
+    "file": "nk-sims.cart.png",
+    "created": "2026-11-21",
+    "kind": [
+      "probe"
+    ],
+    "teaches": [],
+    "collection": [
+      "navkit-design"
+    ],
+    "lineage": "NavKit UI sketch 2 of 4 (docs/design/navkit-ui-sketches.md); shared fake world in runtime/nkdesign/world.h"
+  },
+  {
     "title": "glue probe",
     "description": "A drum loop that plays four bars sparse and four bars as a wall, with the bus compressor switchable in and out. The meter reads RMS, because RMS is the number that moves: a peak meter shows this stage doing nothing at all. Two facts about a self-keyed bus compressor that a peak meter hides. First, it is not a limiter: the transient outruns even a 1 ms attack and passes through, and the follower then squashes the BODY behind it, so the peak stays where it was and the crest factor goes UP. That is the mix breathing as one lump, which is what a bus comp is for, and it is why the meter here is RMS with a peak-hold tick. Second, its recovery is program-dependent, which needs two kinds of program to see: the sparse half is single hits with air between them and recovers at the release time you set, while the wall half builds a second, slower follower and takes about four times as long to let go. The makeup is automatic: the stage averages the gain it is applying over about a second and a half and puts exactly that back, so switching it in no longer costs you level and the A/B is a fair one. The rack runs at about -7 dBFS peak on purpose. Feed a mastering stage a mix that already peaks at 0 dBFS and the master soft-clip absorbs everything it does, which is how you conclude a working stage is inert. SPACE switches the comp in and out, LEFT/RIGHT step the ratio (which sets amount, attack and release together), W cycles the program (sparse-then-wall / wall only / sparse only / the release bench); it plays itself otherwise",
     "file": "obglue.cart.png",

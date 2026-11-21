@@ -24,7 +24,9 @@
 //   nk_draw_level(z,ox,oy,ts)     draw level z (lower levels show through, dimmed, where z is empty)
 //   nk_people_update(dt)          needs drift, walking, using
 //   nk_person_draw(i,ox,oy,ts)    one person
-//   nk_person_goto(i,x,y,need)    send someone to a tile (need = -1: just walk there)
+//   nk_person_goto(i,x,y,need)    autonomy: send someone to a tile (need = -1: just walk there)
+//   nk_person_order(i,mode,...)   a PLAYER order: walk there, perform for N s, set .finished
+//   nk_person_stop(i)             cancel whatever they're doing
 //   nk_person_doing(i)            "walking to stove", "eating", "wandering" ...
 //
 // Placeholder icons (16x16, from NavKit's docs/todo/ui/icon-list.md) live in the sprite sheet,
@@ -85,6 +87,7 @@ enum {
     NKI_UNDO, NKI_REDO,
     NKI_HUNGER, NKI_THIRST, NKI_ENERGY, NKI_COMFORT,
     NKI_MOOD_HAPPY, NKI_MOOD_MEH, NKI_MOOD_SAD,
+    NKI_LIVE, NKI_BUILD, NKI_BUY, NKI_AXE, NKI_WALK, NKI_CHAT, NKI_EYE, NKI_HUG, NKI_BERRY,
     NKI_COUNT
 };
 
@@ -290,6 +293,11 @@ typedef struct {
     short path[NK_PATHMAX];          // packed cells y*NK_W+x, start excluded
     int   plen, pi;
     float t;                         // idle/use timer
+    // a player ORDER (nk_person_order): overrides autonomy until done
+    int   ordered;                   // 1 while an order is being walked to / performed
+    int   finished;                  // set to 1 when an order completed (the cart reads + clears it)
+    float use_secs;                  // how long to perform it on arrival (0 = just arrive)
+    const char *verb, *what;         // "chopping", "tree": for nk_person_doing()
 } NkPerson;
 
 static NkPerson nk_people[NK_MAXP];
@@ -323,9 +331,18 @@ static int nk_serves(int x, int y, int need) {
     return nk_get(0, x, y, NK_PAINT[p].layer) == p;
 }
 
-// BFS from (sx,sy). goal: need >= 0 → nearest cell that serves it; else the cell (gx,gy).
-// Fills the person's path; returns 1 if found. The final cell is written to *ox/*oy.
-static int nk_bfs(NkPerson *pp, int sx, int sy, int gx, int gy, int need, int *ox, int *oy) {
+// BFS goal modes
+enum { NKG_TILE, NKG_NEED, NKG_NEXT };   // stand ON (gx,gy) · nearest cell serving `need` · ON or NEXT TO (gx,gy)
+
+static int nk_goal_hit(int mode, int cx, int cy, int gx, int gy, int need) {
+    if (mode == NKG_NEED) return nk_serves(cx, cy, need);
+    if (mode == NKG_NEXT) return abs(cx - gx) + abs(cy - gy) <= 1;
+    return cx == gx && cy == gy;
+}
+
+// BFS from (sx,sy) to the nearest cell satisfying the goal. Fills the person's path; returns 1
+// if found. The final cell is written to *ox/*oy.
+static int nk_bfs(NkPerson *pp, int sx, int sy, int mode, int gx, int gy, int need, int *ox, int *oy) {
     static short prev[NK_W * NK_H];
     static short queue[NK_W * NK_H];
     for (int i = 0; i < NK_W * NK_H; i++) prev[i] = -2;
@@ -335,7 +352,7 @@ static int nk_bfs(NkPerson *pp, int sx, int sy, int gx, int gy, int need, int *o
     static const int d[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
     while (head < tail) {
         int c = queue[head++], cx = c % NK_W, cy = c / NK_W;
-        if (need >= 0 ? nk_serves(cx, cy, need) : (cx == gx && cy == gy)) { found = c; break; }
+        if (nk_goal_hit(mode, cx, cy, gx, gy, need)) { found = c; break; }
         for (int k = 0; k < 4; k++) {
             int nx = cx + d[k][0], ny = cy + d[k][1];
             if (!nk_walkable(nx, ny)) continue;
@@ -355,14 +372,35 @@ static int nk_bfs(NkPerson *pp, int sx, int sy, int gx, int gy, int need, int *o
     return 1;
 }
 
-// send person i to a tile (need = -1) or to whatever serves a need (x,y ignored).
+// autonomy: send person i to a tile (need = -1) or to whatever serves a need (x,y ignored).
 static int nk_person_goto(int i, int x, int y, int need) {
     NkPerson *p = &nk_people[i];
     int fx, fy;
-    if (!nk_bfs(p, (int)p->x, (int)p->y, x, y, need, &fx, &fy)) return 0;
+    if (!nk_bfs(p, (int)p->x, (int)p->y, need >= 0 ? NKG_NEED : NKG_TILE, x, y, need, &fx, &fy)) return 0;
     p->goal_x = fx; p->goal_y = fy; p->goal_need = need;
     p->state = NKS_WALK;
     return 1;
+}
+
+// a player ORDER: walk (mode NKG_TILE / NKG_NEXT to (x,y)), then perform for `secs`, refilling
+// `need` (-1 = none). verb/what label it ("chopping" / "tree"). Replaces whatever the person was
+// doing. Returns 0 if unreachable. When it completes, p->finished becomes 1.
+static int nk_person_order(int i, int mode, int x, int y, int need, float secs, const char *verb, const char *what) {
+    NkPerson *p = &nk_people[i];
+    int fx, fy;
+    if (!nk_bfs(p, (int)p->x, (int)p->y, mode, x, y, need, &fx, &fy)) return 0;
+    p->goal_x = x; p->goal_y = y; p->goal_need = need;
+    p->state = NKS_WALK;
+    p->ordered = 1; p->finished = 0;
+    p->use_secs = secs; p->verb = verb; p->what = what;
+    (void)fx; (void)fy;
+    return 1;
+}
+
+// drop the current order (or autonomous action) and stand still
+static void nk_person_stop(int i) {
+    NkPerson *p = &nk_people[i];
+    p->state = NKS_IDLE; p->t = 0.5f; p->ordered = 0; p->verb = p->what = NULL; p->goal_need = -1; p->plen = p->pi = 0;
 }
 
 static void nk_people_spawn(int n) {
@@ -410,14 +448,21 @@ static void nk_people_update(float d) {
             break;
         case NKS_WALK: {
             if (p->pi >= p->plen) {
-                if (p->goal_need >= 0 && nk_serves((int)p->x, (int)p->y, p->goal_need)) {
+                if (p->ordered) {
+                    if (p->use_secs > 0) { p->state = NKS_USE; p->t = p->use_secs; }
+                    else { nk_person_stop(i); p->finished = 1; }
+                } else if (p->goal_need >= 0 && nk_serves((int)p->x, (int)p->y, p->goal_need)) {
                     p->state = NKS_USE; p->t = 3.0f;
                 } else { p->state = NKS_IDLE; p->t = rnd_float_between(0.5f, 2.5f); }
                 break;
             }
             int c = p->path[p->pi], cx = c % NK_W, cy = c / NK_W;
             if (!nk_walkable(cx, cy)) {          // someone drew a wall in the way: replan
-                if (!nk_person_goto(i, p->goal_x, p->goal_y, p->goal_need)) { p->state = NKS_IDLE; p->t = 1; }
+                int ok = p->ordered
+                    ? nk_person_order(i, nk_walkable(p->goal_x, p->goal_y) ? NKG_TILE : NKG_NEXT, p->goal_x, p->goal_y,
+                                      p->goal_need, p->use_secs, p->verb, p->what)
+                    : nk_person_goto(i, p->goal_x, p->goal_y, p->goal_need);
+                if (!ok) nk_person_stop(i);
                 break;
             }
             float tx = cx + 0.5f, ty = cy + 0.5f, ddx = tx - p->x, ddy = ty - p->y;
@@ -432,7 +477,8 @@ static void nk_people_update(float d) {
                 p->need[p->goal_need] += 0.3f * d;
                 if (p->need[p->goal_need] > 1) p->need[p->goal_need] = 1;
             }
-            if (p->t <= 0 || (p->goal_need >= 0 && p->need[p->goal_need] >= 1)) {
+            if (p->ordered && p->t <= 0) { nk_person_stop(i); p->finished = 1; }
+            else if (!p->ordered && (p->t <= 0 || (p->goal_need >= 0 && p->need[p->goal_need] >= 1))) {
                 p->state = NKS_IDLE; p->t = rnd_float_between(0.5f, 2); p->goal_need = -1;
             }
             break;
@@ -442,6 +488,8 @@ static void nk_people_update(float d) {
 
 static const char *nk_person_doing(int i) {
     NkPerson *p = &nk_people[i];
+    if (p->ordered && p->state == NKS_USE) return p->verb;
+    if (p->ordered && p->state == NKS_WALK) return str("going to the %s", p->what);
     if (p->state == NKS_USE && p->goal_need >= 0) return NK_NEED_ING[p->goal_need];
     if (p->state == NKS_WALK && p->goal_need >= 0) return str("walking to %s", NK_PAINT[NK_NEED_PAINT[p->goal_need]].name);
     if (p->state == NKS_WALK) return "wandering";

@@ -5335,6 +5335,48 @@
     "lineage": "NavKit UI sketch 3 of 4 (docs/design/navkit-ui-sketches.md); shared fake world in runtime/nkdesign/world.h"
   },
   {
+    "title": "NavKit sketch: dev layer (sandbox brushes + one palette)",
+    "description": "NavKit's dev UI is ~35 accordion sections over ~166 tunables. Can it be a summonable cheat layer instead: a brush bar, overlay toggles and ONE searchable palette (with pins) for every tunable and command? TAB lays the dev layer over the plain game view. Sandbox brushes paint water, fire, heat, cold, smoke, grass, trees, bushes and people into small fake sims (water flows and freezes, fire burns real fuel, spreads, heats and smokes, heat diffuses and ignites). Overlay chips show temperature, paths, needs, chunks and sources. Pause, single-step and speeds sit in the top bar. Every tunable and console command lives in one palette: press / and type ('fire', 'wind', 'clear'), drag a value, Enter to run, + to pin a tunable to the screen while you watch it act. FINDINGS: (1) NavKit's settings table is already a flat list with group paths, so one search palette over it plus the console commands costs almost nothing and replaces ~35 accordion sections. (2) Pins (up to 5) are what the accordion was really used for: the tunable next to its effect. (3) Brushes and overlays as a summonable layer over the plain game view keep dev tools out of the player UI. (4) A list driven by keyboard and mouse must let hover take the selection only on a real mouse move. (5) Played by the maker 2026-11-22: fine. TAB dev layer on/off · pick a brush on the left, left-drag to paint, right-drag to remove · Shift + water brush: source (right: drain) · [ ] brush size · / palette: type to filter, Up/Down, Left/Right or drag to change, Enter runs / toggles, + pins · Space pause, . step · WASD / middle-drag pan · hover anything for its raw values",
+    "file": "nk-dev.cart.png",
+    "created": "2026-11-21",
+    "kind": [
+      "probe"
+    ],
+    "teaches": [],
+    "collection": [
+      "navkit-design"
+    ],
+    "lineage": "NavKit UI sketch 6 (docs/design/navkit-ui-sketches.md), modelled on NavKit's TAB dev sidebar (src/render/ui_panels.c), settings table (src/core/settings.c) and console (src/ui/console.c); shared fake world in runtime/nkdesign/world.h"
+  },
+  {
+    "title": "NavKit sketch: two dials, one plan",
+    "description": "Is NavKit one game with two dials? One person's plan (own needs + your orders + claimed work), shown at every setting of CONTROL (steer / order / designate) x PEOPLE (1 / 3 / 14). The insights from the first seven sketches as one cart. Every person has ONE plan: a short list of what they will do next, each step coloured by where it came from (red = their own need, blue = you asked, yellow = work they claimed). Two dials in the corner reshape the whole UI around that plan, live: with 1 person the plan is the big strip on top, with 3 it sits next to their portraits, with 14 it shrinks into the inspector of whoever you select. Control decides the bottom strip: steer (WASD + E on what you face), order (click a thing for a small menu, Shift adds to the plan) or designate (a toolbar of area verbs; people claim the nearest mark). Toolbar for areas, menus for things, one floating thing at a time. FINDINGS: (1) NavKit reads as one game with two dials, CONTROL (steer / order / designate) x PEOPLE (1 / 3 / 14); the UI follows the dials, not the game's name. (2) One plan per person with three colour-coded sources (red need, blue you asked, yellow claimed) works at every setting; only where it is drawn changes. (3) Toolbar for area verbs, menus for object verbs, the body for steer. (4) Layout holds at all nine settings: top = who, bottom = what you can do, one floating thing. (5) Played by the maker 2026-11-22: fine. C or click: control dial (steer / order / designate) · N or click: people dial (1 / 3 / 14) · Tab or click a portrait / person: focus someone · steer: WASD walk, E do · order: click a thing, Shift adds · designate: pick a tool, click or drag · Esc closes · Space pause",
+    "file": "nk-dials.cart.png",
+    "created": "2026-11-21",
+    "kind": [
+      "probe"
+    ],
+    "teaches": [],
+    "collection": [
+      "navkit-design"
+    ],
+    "lineage": "NavKit UI sketch 8, the insights cart (docs/design/navkit-ui-sketches.md 'What the sketches add up to'); shared fake world in runtime/nkdesign/world.h"
+  },
+  {
+    "title": "NavKit sketch: pie menu vs list",
+    "description": "Does the pie menu still 'feel too big' once you can use it? Pie vs plain list, timed. The pie menu on its own: a tree, a stove, a person and the ground each have their own ring at fixed compass positions, with sub-rings (Gather, Cook, Talk, Build, Plant). Press-drag-release with a dead zone; flick before the ring appears and it never draws (mark-ahead, counted as a blind pick); a quick click keeps it open instead. Tab flips to a plain list menu with the same items. A drill asks for a pick ('Stove > Cook > Bread') and times every one, per menu style, so the two can be compared. 1 2 3 change the ring size. FINDINGS: (1) Judging the pick by direction from the PRESS point solves the screen edge without warping the cursor; a virtual-pointer dot covers the case where the clamped ring and the pointer disagree. (2) Mark-ahead works: 'up, then up' = Build > Wall in one blind stroke (~0.07 s), with a 0.35 s rest as the novice path. (3) The ring is big (72-100 px on a 200 px screen) but only exists while the button is held, so 'too big' is about the build catalog as a root, not object verbs. (4) Words need the size-3 ring at 7 slices; icons fit size 2. (5) Played by the maker 2026-11-22: fine. Press on a tree / stove / person / ground and drag toward a slice, release to pick (or flick without waiting) · quick click: menu stays open, click a slice · Tab: pie / list · 1 2 3 ring size · I icons / words · T drill on/off · R reset times · Esc cancel",
+    "file": "nk-pie.cart.png",
+    "created": "2026-11-21",
+    "kind": [
+      "probe"
+    ],
+    "teaches": [],
+    "collection": [
+      "navkit-design"
+    ],
+    "lineage": "NavKit UI sketch 5 (docs/design/navkit-ui-sketches.md), built from NavKit's docs/todo/ui/pie-menu.md; shared fake world in runtime/nkdesign/world.h"
+  },
+  {
     "title": "NavKit sketch: sandbox draw",
     "description": "Should NavKit's Draw mode be 'Aseprite for terrain', with the tool (shape) separate from the material? A paint-program take on NavKit's world editor, as a clickable mockup. Tool column (pencil, line, rect, fill, eraser, eyedropper), materials as swatches (ground, walls, floors, furniture, plants), brush size, a z-level slider and undo. Drawing is instant, no blueprints. A few fake people keep walking around and re-route around the walls you draw. FINDINGS: (1) the tool/material split fits 320x200 comfortably: 6 tools + 17 swatches + a 3-stop level slider take two thin side columns and leave a ~31x22-tile map. (2) Grouping swatches by the cell LAYER they write (ground/build/items/plants) answers 'what does this erase?' for free: erase = remove the top layer. (3) Fill has to mean 'what you see' (same top-most paint) or a water fill floods under the house. (4) Right-drag = erase with the same shape removes most tool switching. (5) Played by the maker 2026-11-21: fine as a direction; draw-vs-designate stays open (this sketch is option D, sandbox = instant). Click a tool and a swatch, then draw in the map. Right-drag = erase with the same tool. B pencil · L line · R rect (again: filled) · G fill · E eraser · I or Alt-click eyedropper · [ ] brush size · Z/X level down/up · Cmd/Ctrl+Z undo (+Shift redo) · wheel zoom · WASD/arrows or middle/space-drag pan",
     "file": "nk-sandbox.cart.png",
@@ -5363,6 +5405,20 @@
     "lineage": "NavKit UI sketch 2 of 4 (docs/design/navkit-ui-sketches.md); shared fake world in runtime/nkdesign/world.h"
   },
   {
+    "title": "NavKit sketch: steer one person yourself",
+    "description": "NavKit has no mode where you just ARE the mover. What does it feel like to steer one person yourself, and what happens when you let go? You walk Kira around the shared world with WASD. The thing in front of you (or under the mouse, within reach) gets a prompt: E does its main verb, Q the second one (eat or pick berries, gather branches or chop, drink, cook, eat a meal, sleep, sit, knap stone, chat). Clicking further away walks you there and does the main verb on arrival. Needs still drift. Let go of everything for 8 seconds and the same autonomy the other sketches use takes over (autopilot); any key or click takes control back. FINDINGS: (1) Steering one person needs no menus: the thing you face gets ONE prompt with at most two verbs (E, Q). (2) Click further away = click-to-move plus the main verb on arrival, so mouse and keys meet in the same verbs. (3) Letting go is part of the design: after 8 idle seconds the shared autonomy drives the same person, so possession and autonomy are one person in two states, not two modes. (4) Sleep fast-forwards time and any key wakes you. (5) Played by the maker 2026-11-22: fine. WASD / arrows walk · E main verb, Q second verb on the highlighted thing (or left / right click it within reach) · click further away: walk there and do it · 1 eat a berry, 2 eat a meal · any key wakes you from sleep · leave everything alone 8 s: autopilot",
+    "file": "nk-steer.cart.png",
+    "created": "2026-11-21",
+    "kind": [
+      "probe"
+    ],
+    "teaches": [],
+    "collection": [
+      "navkit-design"
+    ],
+    "lineage": "NavKit UI sketch 7 (docs/design/navkit-ui-sketches.md): the 'possess' end of the control dial that NavKit's games don't have yet; shared fake world in runtime/nkdesign/world.h"
+  },
+  {
     "title": "NavKit sketch: survival (one settler, steered by designating)",
     "description": "One settler, steered only by designating: keep marks the settler picks up nearest-first, or make them a visible plan you reorder? NavKit's Survival as a sketch: one settler wakes in the wild on the shared map (before anyone built the house), fog of war, needs that kill (hunger, thirst, energy, warmth with a time-to-danger), and no direct control: you place designations (pick berries, gather branches, knap stone, campfire, leaf bed) and Explore (walk straight into the dark). The plan strip on top lists what the settler will do, in order, with needs cutting in. M flips between NavKit's model today (nearest mark first, strip only shows it) and MY ORDER (drag the strip to reorder). Tools appear as you discover what they need. FINDINGS: (1) with one settler every designation is an order, and the plan strip shows that order for one icon row of height (22 px); without it 'nearest first' is invisible. (2) Needs cutting in belong IN the strip (a red-bordered icon), or the settler seems to ignore you. (3) A tool tray that grows with discovery (? slots with a hint) turns NavKit's HasRocks gating into a goal. (4) Survival pressure makes the plan matter: unplanned, the settler survives night 1 and starves on day 2. (5) Played by the maker 2026-11-21: fine; which model wins (NEAREST vs MY ORDER) is still open. Pick a tool in the tray (bottom right), click the map to mark · Explore: click into the dark · right-click a mark: remove it, right-click elsewhere: drop the tool · M: nearest-first / my order · drag strip icons to reorder (my order) · F follow the settler · WASD pan · 1 2 3 speed, Space pause · R restart after death",
     "file": "nk-survival.cart.png",
@@ -5375,6 +5431,20 @@
       "navkit-design"
     ],
     "lineage": "NavKit UI sketch 4 (docs/design/navkit-ui-sketches.md), modelled on NavKit's Survival game (src/core/games.c StartSurvival); shared fake world in runtime/nkdesign/world.h"
+  },
+  {
+    "title": "NavKit sketch: a tribe of 240",
+    "description": "What changes when you lead hundreds? 240 people in 12 crews: the crew becomes the unit, orders go through crews, rules replace commands, and you drill tribe > crew > person to see why anyone does anything. The nk-dials plan grammar one level up. The top strip is crew banners, not faces: each shows what drives its members right now as one stacked bar (red = own need, blue = you asked, yellow = work the crew claimed, pink = the crew wants something, grey = idle). Pick a tool and drag on the map: with a crew selected the order goes to that crew (blue), without one it is open work any idle crew may claim (yellow). Crews that work your orders too long lose mood and push back: 'we want rest' cuts in front of your order. Rules (the RULES button) change how everyone decides at once: when to eat, how hard to work, whether crews take open work. The right panel drills tribe > crew > person, and a person's panel traces the chain: chopping, for Bram's crew, because you asked. Movement is shared flow fields (one per destination, not one path per person), which is also why the crowds walk in streams. FINDINGS: (1) Played by the maker 2026-11-22: did NOT land; hard to tell what was going on, unlike the earlier sketches. Kept as a probe because that is the finding. (2) Likely why: crews, delegation, open work, mood, pushback, rules and five colours all arrive at once; 240 dots have no body to watch; cause and effect sit seconds apart; it opens mid-story. (3) Lesson: grow into scale one concept at a time (the people dial moving up during play, crews appearing when faces stop fitting). (4) 240 workers finish everything in seconds: at scale the player's job is keeping work in the pipeline, which argues for standing or repeating orders. (5) 12 banners of 26 px is the 320 px limit. click a banner: a crew · click a dot: a person · 1-4 or click: chop / pick / wall / cancel, then drag on the map · Esc: up a level / drop tool · Tab: next crew · P: rules · Z: zoom (arrows or right-drag pan) · V: dots by why / by crew · Space: pause",
+    "file": "nk-tribe.cart.png",
+    "created": "2026-11-22",
+    "kind": [
+      "probe"
+    ],
+    "teaches": [],
+    "collection": [
+      "navkit-design"
+    ],
+    "lineage": "NavKit UI sketch 9, the scale question after nk-dials (docs/design/navkit-ui-sketches.md); shared fake world in runtime/nkdesign/world.h"
   },
   {
     "title": "glue probe",

@@ -1,7 +1,6 @@
 # NavKit UI sketches: playable design studies
 
-STATUS: BUILDING (2026-11-22). All nine sketches played and committed: `nk-sandbox`, `nk-sims`, `nk-colony`, `nk-survival`, `nk-pie`, `nk-dev`, `nk-steer`, the insights cart `nk-dials`, and the scale cart `nk-tribe` (which didn't land; see its notes). Each cart's de:meta carries its FINDINGS
-follow one at a time, each after the maker has played the previous one.
+STATUS: BUILDING (2026-11-22). All nine sketches played and committed: `nk-sandbox`, `nk-sims`, `nk-colony`, `nk-survival`, `nk-pie`, `nk-dev`, `nk-steer`, the insights cart `nk-dials`, and the scale cart `nk-tribe` (which didn't land; see its notes). Each cart's de:meta carries its FINDINGS.
 
 NavKit (`~/Projects/navkit`, C + raylib) is a 3D-grid colony sim hosting three games: Survival
 (colony), Dollhouse (two people, needs and mood) and Sandbox (free draw). Its UI was just

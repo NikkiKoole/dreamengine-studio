@@ -1,6 +1,6 @@
 # NavKit UI sketches: playable design studies
 
-STATUS: BUILDING (2026-11-21). Carts 1-4 played and committed (`nk-sandbox`, `nk-sims`, `nk-colony`, `nk-survival` (added 2026-11-21 at the maker's request)); `nk-pie` next
+STATUS: BUILDING (2026-11-21). Carts 1-4 played and committed (`nk-sandbox`, `nk-sims`, `nk-colony`, `nk-survival` (added 2026-11-21 at the maker's request)); `nk-pie`, `nk-dev` and `nk-steer` (the last two added 2026-11-21 at the maker's request) built and waiting to be played; so is the insights cart `nk-dials`; the scale cart `nk-tribe` (2026-11-22) was played and didn't land (see its notes)
 follow one at a time, each after the maker has played the previous one.
 
 NavKit (`~/Projects/navkit`, C + raylib) is a 3D-grid colony sim hosting three games: Survival
@@ -13,6 +13,63 @@ NavKit's own plans (read there, never edited from here): `docs/todo/ui-redesign.
 Huisje / Boompje / Beestje tabs, selection model, roster by population, draw-vs-designate options
 A-D, pie menu), `docs/todo/ui/pie-menu.md`, `docs/todo/ui/icon-list.md`,
 `docs/todo/ui/game-structure.md`.
+
+## What the sketches add up to (2026-11-21)
+
+Written after building six sketches on one shared world. Opinions, to be argued with.
+
+**1. One game, two dials.** Every game and sketch is a setting of two independent dials: how much
+you care about ONE person (household / one life / workforce) and how directly you steer (possess /
+order / designate / paint). Most games keep them matched; **Survival crosses them** (Dollhouse
+stakes, colony controls), which is why it needed its own sketch: flip `nk-survival` to MY ORDER and
+it is Dollhouse plus fog, death and crafting. So the games are presets (needs on/off, fog, death,
+starting population, default control), and the UI should follow the dials, not the game name:
+the "roster adapts to population" idea from NavKit's `ui-redesign.md`, applied to everything.
+The "possess" end (steer one mover yourself) didn't exist yet: `nk-steer`.
+
+**2. The keystone widget: "what will this person do next, and why".** Three sketches drew it
+without planning to: the action queue (`nk-sims`), the plan strip (`nk-survival`), the per-colonist
+log + claimed job (`nk-colony`). One concept at three zooms: a person's plan = own needs + assigned
+work + your orders. NavKit doesn't have it yet (`ui-redesign.md`: shift-click queuing "needs action
+queue"). It unlocks Dollhouse, makes Survival stop feeling disobedient, and gives pie/list menus
+something to order. Build this first.
+
+**3. Toolbar for areas, menus for things.** Sorting verbs by TARGET settles draw-vs-designate:
+area verbs (walls, zones, chop this forest, paint water) are a toolbar + drag in every sketch;
+object verbs (cook at THIS stove, talk to Kira) are a context menu, pie or list. Instant vs
+designated is the game preset (option D); the dev layer is the always-instant escape hatch.
+NavKit mixes them today (workshop bills on hover keys, chop in the Work bar).
+
+**4. NavKit's data is already UI-shaped.** The `nk-dev` palette is just search over `settings.c`
+plus the console commands. Pie and list menus are renderings of a per-object action list; the
+action registry needs two fields (a fixed compass slot, area-vs-object verb). Alerts, time-to-danger,
+plan reasons ("thirsty: drink first"), the dev inspector and tooltips are ONE describe layer at
+different verbosity (`describe.c` with its tones is halfway there).
+
+**5. The screen settles into one layout.** Top strip = WHO (roster / plan / task), bottom strip =
+WHAT YOU CAN DO (tools / needs), world between, ONE floating thing at a time. The only clash was
+`nk-colony`'s build tools vs inspector, which backs "one panel area whose content follows selection".
+
+**6. Smaller things that held up.** Discovery-gated tools (`?` slots) turn `HasRocks` checks into
+goals. The shape/material refactor makes "Aseprite for terrain" natural; cell layers gave eraser and
+fill semantics for free. One role per mover reads as a roster at 14 rows, and only means something
+when roles do visible work. The pie fits object verbs (few, fixed, briefly held) and probably not the
+build catalog as a root menu, which may be where "too big" came from (pending the maker's play).
+
+**Next:** `nk-steer` (the possess end of the control dial), then an insights cart showing one
+person's plan rendered at every dial setting.
+
+**7. Scale: hundreds (2026-11-22, `nk-tribe`).** Past a few dozen, the person stops being the unit
+and the crew takes its place. What breaks: the face strip, per-person orders, per-person alerts,
+names, and one pathfinder per person. What survives one level up: the plan grammar (a crew has a plan
+in the same colours; a crew banner's stacked bar is the 14-person underline row, rolled up), the
+layout (top = crews, bottom = what you can do, one panel), and possession as the bottom of the drill
+(tribe > crew > person > plan). What's new: delegation (orders go to a crew and the leader fans them
+out, so a person's "why" becomes a chain back to you), a fourth plan source (the crew WANTS, and can
+push back against your order), rules as a stop on the control dial past designate (how all of them
+decide, not what one does), and exceptions instead of alerts. Under the hood: shared distance fields
+per destination, not a path per person. Caveat: the cart showing all of this at once did not read
+well when played; the lesson is to grow into scale one concept at a time (see the nk-tribe notes).
 
 ## Rules every sketch follows
 
@@ -30,14 +87,18 @@ A-D, pie menu), `docs/todo/ui/pie-menu.md`, `docs/todo/ui/icon-list.md`,
   what the sketch showed.
 - Collection slug: `navkit-design` (`node tools/collections.js navkit-design`).
 
-## The four questions
+## The questions
 
 | cart | question |
 |---|---|
 | `nk-sandbox` | Should NavKit's Draw mode be "Aseprite for terrain", with the tool (shape) separate from the material? |
 | `nk-sims` | Is character-first (portrait strip, big needs, action queue, click-object menus) right for Dollhouse? |
 | `nk-colony` | Modern RimWorld at 320x200: how much fits before it becomes a spreadsheet? |
+| `nk-steer` | NavKit has no mode where you just ARE the mover: what does steering one person feel like, and what happens when you let go? |
+| `nk-dials` | The insights as one cart: is NavKit one game with two dials (control x people), with one person's plan as the keystone widget? |
+| `nk-dev` | NavKit's dev UI is ~35 accordion sections over ~166 tunables: can it be a summonable cheat layer (brush bar, overlays, ONE searchable palette with pins) instead? |
 | `nk-survival` | One settler steered by designations: keep "marks picked up nearest-first", or make them a visible plan you reorder? |
+| `nk-tribe` | What changes at hundreds of people in your tribe: crews as the unit, orders through crews, rules over commands, drill-down over a face strip? |
 | `nk-pie` | Does the pie menu still "feel too big" once you can use it (mark-ahead, sub-rings, timed vs a list)? |
 
 ## nk-sandbox: notes from building it
@@ -76,3 +137,89 @@ A-D, pie menu), `docs/todo/ui/pie-menu.md`, `docs/todo/ui/icon-list.md`,
   carried berries, curls up at night and survives night 1 at ~0.2 warmth, then starves on day 2.
   So every hour of the plan matters, which is when "nearest first" vs "my order" is felt.
 - The tool tray grows with discovery (NavKit's `HasRocks`/`HasLeaves` gating, made visible as `?` slots).
+
+## nk-pie: notes from building it
+
+- Built from NavKit's `docs/todo/ui/pie-menu.md`: press-drag-release, dead zone = the inner radius,
+  fixed compass slots per object (never rearranged), sub-rings, unrotated labels, max 8 slices.
+- Two ways into a sub-ring: cross the rim (mark-ahead, one stroke: "up, then up" = Build > Wall,
+  measured 0.07 s blind) or rest on a parent slice for 0.35 s (novice). A quick click keeps the menu open.
+- The pick is judged by direction from the PRESS point; the ring is only drawn clamped on screen.
+  That solves the screen-edge problem without warping the cursor, at a price: when the ring is
+  pushed in, the pointer no longer sits over the slice it picks, so a "virtual pointer" dot is drawn.
+- Words need the big ring (size 3) at 7 slices; icons fit size 2. The ring is ~72-100 px across on a
+  200 px screen: "big" is real, but it only exists while the button is held.
+
+## nk-dev: notes from building it
+
+- Modelled on NavKit's TAB sidebar (`src/render/ui_panels.c`: ~35 nested `SectionHeader`s), its
+  settings table (`src/core/settings.c`, rows grouped by path like `Simulation/Fire/Advanced`) and
+  console commands (`src/ui/console.c`: clear / rain / weather / season / spawn / scenario ...).
+- The settings table is already a flat list with group paths, so a search palette costs almost
+  nothing: every word typed must appear in "group name". Console commands sit in the same list.
+- Pins (up to 5) keep the tunable you're working on next to its effect; that is what the
+  accordion was really used for.
+- Small fake sims (water flows + freezes, fire burns fuel + spreads downwind + heats + smokes,
+  heat diffuses + ignites) so the tunables visibly act. Pause + single-step (.) in the top bar.
+- Gotcha: a list driven by both keyboard and mouse must only let hover take the selection when the
+  mouse MOVES, or the arrow keys get overridden every frame (caught by tracing the selection).
+
+## nk-steer: notes from building it
+
+- The "possess" end of the control dial: WASD walks one person with tile collision; the thing you
+  face (or point at with the mouse, within a 1.6-tile reach ring) gets ONE prompt with at most two
+  verbs, E and Q. No menus. Click further away = click-to-move, doing the main verb on arrival.
+- Letting go is part of the design: after 8 idle seconds the shared autonomy drives the same person
+  ("AUTOPILOT: wandering"), with a 3-second countdown first; any key or click takes control back.
+  Possession and autonomy are one person in two states, not two game modes.
+- Sleeping fast-forwards time (x6) and any key wakes you; sit and sleep step you onto the chair / bed.
+
+## nk-dials: notes from building it
+
+- The plan is ONE list per person with three sources, colour-coded everywhere it appears: red =
+  own need (cuts in at the front, pausing the rest), blue = you asked, yellow = claimed work. Each
+  plan also draws into the world as a dotted line through its targets.
+- One brain loop serves every dial setting; only steer bypasses it (for the focused person).
+- The dials re-lay the UI live, by the doc's layout rule. PEOPLE: 1 = the plan IS the top strip,
+  3 = faces with the focused plan beside them, 14 = faces with a coloured underline (what drives each
+  one), and the plan moves into a floating inspector. CONTROL: steer = WASD + E on what you face,
+  order = a menu for the thing you click (Shift appends), designate = an area toolbar whose marks
+  people claim nearest-first.
+- People moved off-stage by the population dial drop their claimed work, so marks don't stay locked.
+
+## nk-tribe: notes from building it
+
+- 240 people in 12 crews of 20 at 320x200: the whole 48x30 map fits at 5 px a cell beside an
+  80 px panel, and people are 2x2 dots. Z zooms to 10 px figures with a cap in their why-colour. The
+  12 banners only just fit across 320 px (26 px each); a bigger tribe needs more crews per banner
+  (clans) or a scrolling strip, which is the same problem one level up again.
+- Why-colours, now five: red own need, blue you asked, yellow the crew claimed it, pink the crew
+  wants (rest, when mood runs out), grey idle. Crew identity moved to flags so it doesn't fight the
+  why-colours; V switches the dots between the two.
+- Delegation reads well as a chain in the person panel: "job: chop / for Tig's crew / because you
+  asked". With no crew picked, a drag makes OPEN work and idle crews claim it, so leaving out the
+  "who" is itself a choice.
+- Pushback: a crew's mood drains while it works your orders (faster at hard pace) and a pink
+  "we want rest" step cuts in front. It's legible from the banner alone ("rest" in pink).
+- The finding I didn't expect: 240 workers finish everything in seconds. At this scale the player's
+  job is keeping work in the pipeline, and "N crews idle" is the most common exception. Jobs were
+  slowed (chop 20 s) and the woods regrow so the sketch stays alive; a real game wants standing or
+  repeating orders, which is the rules idea again.
+- Movement is one BFS distance field per destination (3 needs, 6 camps, one per task), rebuilt when
+  the world or a task changes; everyone walks downhill. The crowds walk in visible streams to the pond
+  as a side effect.
+
+**Played (2026-11-22): didn't land.** The maker found it unintuitive and couldn't tell what was
+going on, unlike the earlier sketches. Kept as a probe because that is the finding. Likely why:
+- Too many new ideas at once: crews, delegation, open work vs orders, mood, pushback, rules and five
+  colours all appear in the first second. Every earlier cart added one idea on top of a visible person.
+- No body to watch. 240 dots carry no story; the meaning lives in bars and a panel you have to read.
+- Cause and effect are far apart: you drag a box, a leader "splits it up", dots drift for seconds, a
+  bar shifts a little. Nothing says "that happened because of you".
+- It opens mid-story (six tasks running, a crew already pushing back), so there's no "before".
+
+What it suggests for NavKit: scale can't be shown all at once, it has to be grown into. The people
+dial should move up during play, and each step should bring in exactly one new concept (crews appear
+when faces stop fitting, rules when crews stop fitting). If that's worth testing, the cheap rework is
+one crew of 5 with faces, a "more people" button (5 > 20 > 60 > 240), and the UI announcing each
+change of form as it happens.

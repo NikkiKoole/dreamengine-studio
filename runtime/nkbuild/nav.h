@@ -145,7 +145,7 @@ enum {  // capabilities the spec's list doesn't have; a dwelling and a shop need
 enum { NKP_CELL_RAILING = NK_PROPOSED,     // balustrade: blocks movement, lets light through, not solid
        NKP_CELL_TURNSTILE };               // a one-way gate (way in only). navkit has no one-way cell: walkable both ways
                                            // for every check except 'can you walk out without paying'
-enum { NKP_MAT_CONCRETE = NK_PROPOSED };
+enum { NKP_MAT_CONCRETE = NK_PROPOSED, NKP_MAT_BOARDS };   // boards: a vacant building's windows nailed shut (squat.h)
 enum {
     NKP_FURN_DOUBLE_BED = NK_PROPOSED, NKP_FURN_WARDROBE, NKP_FURN_DESK, NKP_FURN_SOFA, NKP_FURN_TV,
     NKP_FURN_BATH, NKP_FURN_SINK, NKP_FURN_FRIDGE, NKP_FURN_BIKE_RACK, NKP_FURN_MAILBOX,
@@ -176,6 +176,7 @@ static const char *nk_mat_name(int m) {
     static const char *n[] = { "-","oak","pine","birch","willow","granite","sandstone","slate",
         "dirt","brick","iron","glass","clay","gravel","sand","peat","mud","cob","bedrock" };
     if (m == NKP_MAT_CONCRETE) return "CONCRETE";
+    if (m == NKP_MAT_BOARDS) return "BOARDS";
     return (m >= 0 && m < NK_MAT_COUNT) ? n[m] : "?";
 }
 static const char *nk_furn_name(int f) {

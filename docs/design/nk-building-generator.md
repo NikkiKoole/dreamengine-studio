@@ -1131,6 +1131,48 @@ shade a corner), the tunnel's lamps out (tunnel, light), the night grilles taken
 recesses (recesses), a shrub planted beside the path (planting), the pavement's lamps out (light), a hedge
 inside the parking fence (parking), a kiosk beside the path with the path's lamps out (hiding, and light).
 
+## Vacancy: any building, aged (`runtime/nkbuild/squat.h`, `nb_vacate`, norms `nb_squat`)
+
+Not a generator but a transform: V in the cart ages whatever is on show, in five stages.
+- IN USE: as generated.
+- VACANT (leegstand): everyone gone, the loose furniture and the cars out (the fittings stay: toilets, sinks,
+  baths, taps, the stoves, counters, shelves and desks, with nobody behind them; a counter can be what
+  splits a room from the next), the shops shut, nothing indoors open to anyone, the ground floor's outer
+  windows boarded (a new proposed material, `BOARDS`).
+- BROKEN INTO: the burglar reads the night. Of the outer doors a stranger can reach at 23:00 he forces the
+  one nobody watches and no lamp lights, round the back. The doors inside are kicked open (only doors with
+  rooms on both sides: a gate between two gardens stays shut), and two boards come off at the back.
+- SQUATTED (kraak): squatters move into a room with a window behind the forced door, on any storey, and put
+  their own lock on that door. They live in that room (its boards off: a lit window again) and bring what
+  made a squat a home in Dutch law from 1971 (the Hoge Raad) until squatting became a crime in 2010: a bed,
+  a table and a chair. With the gas cut off there's a camp stove too.
+- ANTI-KRAAK (the owner's answer, leegstandbeheer): a guardian lives in one room by the entrance, with a
+  mattress, a table, a chair and an unboarded window; the building stays locked.
+
+**Squat norms** (`nb_squat`): BED, TABLE, CHAIR in the room they live in, OWN LOCK on the door they came in by,
+WAY IN (they reach their room from the street with their key). Every squat holds over 20 seeds of every
+building kind. The castle and the park never get squatted: the moat and the park's night gates keep the
+burglar off every door. No stage of any building gives the room detector a bug.
+
+**What it says** (seed 1; % of the night ground watched, sleeping spots, hiding places):
+
+| | in use | vacant | broken into | squatted | anti-kraak |
+|---|---|---|---|---|---|
+| galerijflat | 61%, 0, 0 | 0%, 0, 0 | 0%, 244, 253 | 0%, 0, 0 | 23%, 0, 0 |
+| portiekflat | 93%, 0, 0 | 0%, 0, 12 | 0%, 305, 364 | 17%, 0, 10 | 17%, 0, 11 |
+| office block | 8%, 4, 4 | 0%, 4, 4 | 0%, 15, 15 | 3%, 4, 4 | 9%, 4, 4 |
+| villa | 48%, 0, 21 | 0%, 0, 22 | 0%, 41, 68 | 48%, 0, 21 | 48%, 0, 21 |
+| brownstones | 89%, 0, 0 | 0%, 0, 4 | 0%, 12, 20 | 41%, 0, 4 | 41%, 0, 4 |
+| street row | 59%, 0, 0 | 0%, 0, 0 | 0%, 50, 58 | 40%, 0, 0 | 40%, 0, 0 |
+| primary school | 0%, 0, 0 | 0%, 0, 0 | 0%, 72, 85 | 2%, 0, 0 | 20%, 0, 0 |
+
+Vacancy takes every eye off the street at once, though the doors still hold. One forced door then turns the
+building into the biggest unwatched shelter in the catalogue (a portiekflat: 305 dry places to sleep, 364
+to hide). The squatters lock it up again, and their one lit window gives the street back some of its eyes.
+The anti-kraak guardian does the same from the owner's side; the numbers barely differ, only who holds the
+key. A squatted galerijflat watches nothing: the room the squatters reach is in the plinth, and its window
+looks onto the dark side.
+
 ## The second reading: every building at night (`runtime/nkbuild/dark.h`, `nb_dark`)
 
 The first reading plans for the people a building is for. The second reads the same prefab at 23:00 for
@@ -1173,7 +1215,7 @@ home), a villa without windows on the street side (front doors).
 
 **Next, the city's underside** (places the second reading wants to read; proposed, in this order): a
 ~~POLICE STATION~~ (built, above), a ~~COFFEESHOP~~ (built, above), a
-DERELICT / SQUAT mode for every generator (boarded windows, forced doors, the services cut off), a DAY
+~~DERELICT / SQUAT mode~~ (vacancy, built above: V), a DAY
 CENTRE for the homeless (the shelter closes at 9:00: showers, lockers, a laundry, a postal address). After
 those: a drug house (a mode for a flat), lock-up garages and a chop shop, ~~a nightclub with a door policy~~ (the club, above),
 a gambling hall, window brothels (as a regulated workplace whose norms can be broken), a bank branch, a

@@ -30,6 +30,7 @@ enum { DS_ENTRANCE, DS_DOORS, DS_ROUTE, DS_HIDING, DS_COUNT };
 static const char *ds_name(int c) { static const char *n[] = { "entrance", "front doors", "way home", "hiding" }; return n[c]; }
 typedef struct { int night, watched, lit, hides, sleeps, sleepsHidden, openCommon, homes, homesSeen, worstRoute, routeHides, can[DS_COUNT], need[DS_COUNT]; } NbDarkScore;
 static uint8_t nb_darkmap[NB_Z][NB_H][NB_W];
+static int nb_nobody;   // squat.h: the building stands empty (its desks unstaffed)
 #define DK_R 15
 
 static int dk_solid(const Prefab *p, int x, int y, int z) {   // blocks a body (and the wind)
@@ -74,7 +75,7 @@ static NbDarkScore nb_dark(const Prefab *p) {
     for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {   // an open, staffed room watches its own floor
         int r = p->c[z][y][x].room; if (r && p->room[r].pub && !rk_outdoor(p->room[r].kind) && (nb_darkmap[z][y][x] & DK_NIGHT)) nb_darkmap[z][y][x] |= DK_WATCHED; }
     for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i];   // a staffed desk watches its room all night
-        if (t->kind == NB_FURN && (t->type == NKP_FURN_PORTER_DESK || t->type == NKP_FURN_INTAKE_DESK)) { int r = p->c[t->z][t->y][t->x].room; if (r) litRoom[r] = 1; } }
+        if (!nb_nobody && t->kind == NB_FURN && (t->type == NKP_FURN_PORTER_DESK || t->type == NKP_FURN_INTAKE_DESK)) { int r = p->c[t->z][t->y][t->x].room; if (r) litRoom[r] = 1; } }
     // ---- WATCHED: from every glass window of a lit room, outward ----
     for (int z = 0; z < p->d; z++) for (int wy = 0; wy < p->h; wy++) for (int wx = 0; wx < p->w; wx++) {
         const NbCell *w = &p->c[z][wy][wx];

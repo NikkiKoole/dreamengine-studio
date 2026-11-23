@@ -32,6 +32,7 @@ static int nb_door_open_for(const Prefab *p, int x, int y, int z, int key) {
     if (c->cell != NK_CELL_DOOR) return 1;
     if (key == -1) return c->lock == 0 || (c->flags & (NB_ESCAPE | NB_STAFFREL));   // fleeing a fire: no keys; staff release the secure doors
     if (key == -2) return c->lock == 0 || (c->flags & NB_ASSOC);    // an inmate in association hours: no keys at all
+    if (key == -3) return 1;                                            // the owner, with every key (squat.h: the anti-kraak guardian moves in)
     if (c->lock == 0) return 1;
     if ((c->flags & NB_PUBLIC_HOURS) && pf_public_open(p, x, y, z)) return 1;   // open to all, if it's open now
     if (key <= 0) return 0;

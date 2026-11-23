@@ -20,6 +20,7 @@
 #include "squat.h"
 #include "public.h"
 #include "casino.h"
+#include "camping.h"   // (the hover line names a camping's pitches)
 
 #define TB   42     // the top bar: two rows of building-kind icons, what you are looking at
 #ifndef BAR_ROW
@@ -70,7 +71,7 @@ static const char *OVL[] = { "plan", "navkit verdict", "navkit rooms", "reach", 
 #define NOVL 6
 
 static char genome[256];   // what the seed chose for the building on show (the sweep overwrites nb_genome)
-static void cart_rebuild(void); static void cart_sweep(void); static void cart_lot_panel(int x, int y);
+static void cart_rebuild(void); static void cart_sweep(void); static void cart_lot_panel(int x, int y); static int cart_norm_lines(int x, int y);
 // every norm set's score for the prefab just built (and the vacancy, the night, the wishlist)
 static void bn_score(void) {
     nb_vacate(&pf, vacancy);
@@ -213,7 +214,8 @@ static int room_tint(int kind) {
     case RK_DORM: return CLR_PEACH; case RK_DINING: return CLR_LIME_GREEN;
     case RK_CELL: return CLR_PEACH; case RK_DAYROOM: case RK_VISIT: return CLR_LIME_GREEN; case RK_SLUIS: return CLR_DARK_PURPLE;
     case RK_CONTROL: return CLR_LIGHT_YELLOW; case RK_FIELD: return CLR_MEDIUM_GREEN; case RK_YARD: return CLR_MEDIUM_GREY;
-    case RK_CONCOURSE: return CLR_LIGHT_YELLOW; case RK_PLATFORM: return CLR_LIGHT_GREY; case RK_BRIDGE: return CLR_WHITE; case RK_TICKETS: return CLR_INDIGO; case RK_ARCADE: return CLR_LIGHT_YELLOW; case RK_GREATHALL: return CLR_LIME_GREEN; case RK_TOWER: case RK_GATEHOUSE: return CLR_MEDIUM_GREY; case RK_WALLWALK: return CLR_LIGHT_GREY; case RK_CHAPEL: return CLR_PINK; case RK_STABLE: return CLR_BROWN; case RK_GUARD: return CLR_LIGHT_YELLOW; case RK_STREET: return CLR_LIGHT_YELLOW; case RK_NURSERY: return CLR_PINK; case RK_GYM: return CLR_MEDIUM_GREEN; case RK_LAUNDRY: return CLR_BLUE; case RK_LIBRARY: return CLR_INDIGO; case RK_PLAYGROUND: return CLR_LIGHT_PEACH; case RK_SERVICE: case RK_DOCK: return CLR_MEDIUM_GREY; case RK_CHANGING: return CLR_LIGHT_YELLOW; case RK_BUREAU: return CLR_LIGHT_YELLOW; case RK_SHOWROOM: return CLR_LIME_GREEN; case RK_CLASSROOM: return CLR_LIGHT_PEACH; case RK_CONSULT: return CLR_LIGHT_YELLOW; case RK_EXAM: return CLR_PINK; case RK_WAITING: return CLR_LIME_GREEN; case RK_WARD: return CLR_LIGHT_PEACH; case RK_THEATRE: return CLR_TRUE_BLUE; case RK_SLUICE: return CLR_MAUVE; case RK_TRANSFER: return CLR_DARK_PURPLE; case RK_RECOVERY: return CLR_PINK; case RK_FOYER: return CLR_LIGHT_YELLOW; case RK_LAWN: return CLR_MEDIUM_GREEN; case RK_PATH: return CLR_LIGHT_PEACH; case RK_POND: return CLR_BLUE; case RK_CLOAK: return CLR_MAUVE; case RK_COLD: return CLR_BLUE; case RK_STOOP: return CLR_BROWN; case RK_FIREESC: return CLR_DARK_GREY; case RK_GARAGE: return CLR_MEDIUM_GREY; case RK_STUDY: return CLR_LIGHT_YELLOW; default: return CLR_LIGHT_GREY;
+    case RK_CONCOURSE: return CLR_LIGHT_YELLOW; case RK_PLATFORM: return CLR_LIGHT_GREY; case RK_BRIDGE: return CLR_WHITE; case RK_TICKETS: return CLR_INDIGO; case RK_ARCADE: return CLR_LIGHT_YELLOW; case RK_GREATHALL: return CLR_LIME_GREEN; case RK_TOWER: case RK_GATEHOUSE: return CLR_MEDIUM_GREY; case RK_WALLWALK: return CLR_LIGHT_GREY; case RK_CHAPEL: return CLR_PINK; case RK_STABLE: return CLR_BROWN; case RK_GUARD: return CLR_LIGHT_YELLOW; case RK_STREET: return CLR_LIGHT_YELLOW; case RK_NURSERY: return CLR_PINK; case RK_GYM: return CLR_MEDIUM_GREEN; case RK_LAUNDRY: return CLR_BLUE; case RK_LIBRARY: return CLR_INDIGO; case RK_PLAYGROUND: return CLR_LIGHT_PEACH; case RK_SERVICE: case RK_DOCK: return CLR_MEDIUM_GREY; case RK_CHANGING: return CLR_LIGHT_YELLOW; case RK_BUREAU: return CLR_LIGHT_YELLOW; case RK_SHOWROOM: return CLR_LIME_GREEN; case RK_CLASSROOM: return CLR_LIGHT_PEACH; case RK_CONSULT: return CLR_LIGHT_YELLOW; case RK_EXAM: return CLR_PINK; case RK_WAITING: return CLR_LIME_GREEN; case RK_WARD: return CLR_LIGHT_PEACH; case RK_THEATRE: return CLR_TRUE_BLUE; case RK_SLUICE: return CLR_MAUVE; case RK_TRANSFER: return CLR_DARK_PURPLE; case RK_RECOVERY: return CLR_PINK; case RK_FOYER: return CLR_LIGHT_YELLOW; case RK_LAWN: return CLR_MEDIUM_GREEN; case RK_PATH: return CLR_LIGHT_PEACH; case RK_POND: return CLR_BLUE; case RK_CLOAK: return CLR_MAUVE; case RK_COLD: return CLR_BLUE; case RK_STOOP: return CLR_BROWN; case RK_FIREESC: return CLR_DARK_GREY; case RK_GARAGE: return CLR_MEDIUM_GREY; case RK_STUDY: return CLR_LIGHT_YELLOW;
+    case RK_BARN: return CLR_LIGHT_PEACH; case RK_DAIRY: return CLR_BLUE; case RK_PASTURE: return CLR_GREEN; case RK_ARABLE: return CLR_DARK_BROWN; default: return CLR_LIGHT_GREY;
     }
 }
 // access view: who may be here. public = green, the building's common parts = grey, a household's
@@ -241,6 +243,7 @@ static int det_col(int id) {
 }
 static char thing_glyph(const NbThing *t, int *col) {
     *col = CLR_DARK_BROWN;
+    if (t->kind == NB_ANIMAL) { *col = CLR_BLACK; return t->type == NK_ANIMAL_GRAZER ? 'c' : 'p'; }   // a cow (a grazer), a predator
     if (t->kind == NB_WS) { *col = CLR_DARK_RED; return t->type == NK_WS_STOVE ? 'K' : t->type == NK_WS_COUNTER ? 'C' : 'W'; }
     switch (t->type) {
     case NK_FURN_PLANK_BED: return 'b'; case NKP_FURN_DOUBLE_BED: return 'B'; case NK_FURN_CHAIR: return 'h';
@@ -283,7 +286,7 @@ static void draw_map(void) {
     for (int y = 0; y < pf.h; y++) for (int x = 0; x < pf.w; x++) {
         const NbCell *c = &pf.c[z][y][x];
         int px = ox + x * cs, py = oy + y * cs, col = -1;
-        int walk = pf_walkable(&pf, x, y, z);
+        int walk = pf_walkable(&pf, x, y, z) || (z == 0 && c->water >= NB_WATER_BLOCKS && !nk_blocks(c->cell));   // (deep water stops a walker, but it is drawn: a moat, a ditch)
         switch (c->cell) {
         case NK_CELL_WALL:   col = c->wallMat == NK_MAT_BRICK ? CLR_DARK_BROWN : c->wallMat == NKP_MAT_CONCRETE ? CLR_DARK_GREY : c->wallMat == NK_MAT_PINE ? CLR_BROWN : CLR_DARKER_GREY; break;
         case NK_CELL_WINDOW: col = CLR_BLUE; break;
@@ -320,7 +323,11 @@ static void draw_map(void) {
         if (overlay == 4) { int a = access_col(c); base = a >= 0 ? a : (z == 0 ? CLR_DARK_GREY : CLR_LIGHT_GREY); }
         uint8_t dk = nb_darkmap[z][y][x];
         if (overlay == 5) base = (dk & DK_HIDE) ? CLR_DARK_RED : (dk & DK_NIGHT) ? ((dk & DK_WATCHED) ? CLR_INDIGO : CLR_DARK_GREY) : CLR_BROWNISH_BLACK;
+        if ((c->farm & NB_TILLED) && overlay == 0) base = CLR_DARK_BROWN;   // a tilled field (navkit FarmCell)
         rectfill(px, py, cs, cs, base);
+        if ((c->farm & NB_TILLED) && overlay == 0 && cs >= 3) {   // the crop in rows: wheat gold, flax blue, lentils green
+            int cr = c->farm & 0x7f, cc = cr == NK_CROP_WHEAT ? CLR_YELLOW : cr == NK_CROP_FLAX ? CLR_BLUE : cr == NK_CROP_LENTILS ? CLR_GREEN : CLR_BROWN;
+            for (int i = 1; i < cs; i += 2) line(px, py + i, px + cs - 2, py + i, cc); }
         if (overlay == 5 && (dk & DK_SLEEP)) { if (cs >= 4) rectfill(px + cs / 4, py + cs / 3, cs / 2, cs / 3, CLR_ORANGE); else pset(px, py, CLR_ORANGE); }
         if (overlay == 5 && (dk & DK_ROUTE)) { if (cs >= 3) rectfill(px + cs / 2 - (cs >= 6), py + cs / 2 - (cs >= 6), 1 + (cs >= 6), 1 + (cs >= 6), CLR_GREEN); else pset(px, py, CLR_GREEN); }
         if (moat && cs >= 4 && overlay != 3) { pset(px + 1, py + cs / 2, CLR_BLUE); pset(px + cs / 2 + 1, py + cs / 2 - 1, CLR_BLUE); continue; }
@@ -590,6 +597,7 @@ static void draw_panel(void) {
         }
         y += 7;
     }
+    y = cart_norm_lines(x, y);   // (the cart's own norm sets)
     if (villaS.villas) {
         int hx = x; hx = print("villa norms:", hx, y, CLR_WHITE) + 4;
         for (int c = 0; c < VN_COUNT; c++) hx = print(vn_name(c), hx, y, villaS.can[c] == villaS.need[c] ? CLR_MEDIUM_GREEN : CLR_ORANGE) + 5;
@@ -837,7 +845,7 @@ static void draw_legend(void) {
             if (z > 0 && (nk_blocks(pf.c[z - 1][y][x].cell) || pf.c[z - 1][y][x].cell == NK_CELL_DOOR)) holeOverWall = 1; else if (z > 0) openAir = 1;
         }
     }
-    static uint8_t thingHas[2][256]; memset(thingHas, 0, sizeof thingHas);
+    static uint8_t thingHas[3][256]; memset(thingHas, 0, sizeof thingHas);
     for (int i = 0; i < pf.nthing; i++) if (pf.thing[i].z == z) thingHas[pf.thing[i].kind][pf.thing[i].type] = 1;
     int worksHere = 0, beltsHere = 0, pilesHere = 0, wsType[NK_WS_TYPE_COUNT] = { 0 };
     for (int i = 0; i < pf.nworks; i++) if (pf.works[i].z == z) { worksHere = 1; wsType[pf.works[i].type] = 1; }
@@ -864,7 +872,9 @@ static void draw_legend(void) {
         lg_flow(8); rectfill(lx, ly, 7, 6, CLR_PEACH); for (int i = 1; i < 6; i += 2) line(lx, ly + i, lx + 6, ly + i, CLR_DARK_BROWN); print("ladder", lx + 11, ly, CLR_WHITE); ly += 8; }
     if (cellHas[NK_CELL_BUSH]) lg_sw(CLR_DARK_GREEN, CLR_GREEN, "hedge (bush)");
     if (gravel) lg_sw(CLR_MEDIUM_GREY, -1, "gravel road");
-    if (water) lg_sw(CLR_DARK_BLUE, CLR_BLUE, "moat (water 7/7)");
+    if (water) lg_sw(CLR_DARK_BLUE, CLR_BLUE, "water (moat, ditch)");
+    { int crops[NK_CROP_TYPE_COUNT] = { 0 }; for (int y = 0; y < pf.h; y++) for (int x = 0; x < pf.w; x++) if (pf.c[z][y][x].farm & NB_TILLED) crops[pf.c[z][y][x].farm & 0x7f] = 1;
+      for (int k = 0; k < NK_CROP_TYPE_COUNT; k++) if (crops[k]) lg_sw(CLR_DARK_BROWN, k == NK_CROP_WHEAT ? CLR_YELLOW : k == NK_CROP_FLAX ? CLR_BLUE : k == NK_CROP_LENTILS ? CLR_GREEN : CLR_BROWN, str("field of %s", nk_crop_name(k))); }
     if (drawb) lg_sw(CLR_BROWN, CLR_DARK_BROWN, "drawbridge");
     if (cellHas[NK_CELL_TRACK]) lg_sw(CLR_DARK_BROWN, CLR_LIGHT_GREY, "track (navkit)");
     if (cellHas[NK_CELL_PLATFORM]) lg_sw(CLR_LIGHT_GREY, CLR_YELLOW, "platform edge (navkit)");
@@ -944,6 +954,11 @@ static void draw_legend(void) {
     if (anyProp) {
         lg_sec("PROPOSED");
         for (int t = NK_PROPOSED; t < NKP_FURN_END; t++) if (thingHas[NB_FURN][t]) lg_gl(NB_FURN, t, lg_pretty(nk_furn_name(t)));
+    }
+    if (thingHas[NB_ANIMAL][NK_ANIMAL_GRAZER] || thingHas[NB_ANIMAL][NK_ANIMAL_PREDATOR]) {
+        lg_sec("ANIMALS (navkit)");
+        if (thingHas[NB_ANIMAL][NK_ANIMAL_GRAZER]) lg_gl(NB_ANIMAL, NK_ANIMAL_GRAZER, "a grazer: a cow");
+        if (thingHas[NB_ANIMAL][NK_ANIMAL_PREDATOR]) lg_gl(NB_ANIMAL, NK_ANIMAL_PREDATOR, "a predator");
     }
     hover_line(MAPH + 2);
 }

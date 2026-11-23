@@ -162,6 +162,7 @@ static void sweep(void) {
 }
 static void cart_rebuild(void) { rebuild(); }
 static void cart_sweep(void) { sweep(); }
+static int cart_norm_lines(int x, int y) { (void)x; return y; }   // (every city norm set is the bench's)
 
 void init(void) { colorkey(0); rebuild(); sweep(); rebuild(); }   // index 0 = transparent for the icons
 static void set_kind(int k) { bkind = k; level = (bkind == 0 || bkind == 3) ? 1 : bkind == 13 ? 2 : bkind == 14 ? 1 : bkind == 15 ? 2 : bkind == 16 ? 1 : 0; panX = panY = 0; }   // the slab: its first corridor floor

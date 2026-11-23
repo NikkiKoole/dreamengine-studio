@@ -1262,6 +1262,15 @@ petrol station with a night window, a courthouse (defendants, public, witnesses 
 never meet), a women's shelter (a secret address, controlled entry, a way out the back), a locked
 psychiatric ward, an underpass and a multi-storey car park.
 
+## The bench, and the land
+
+The bench (the map and its views, the top bar, the hover line, the verdict panel, the legend, the scores, the
+seed sweep's failure test) now lives in `runtime/nkbuild/bench.h`, shared with a second cart for the
+countryside: [nk-land.md](nk-land.md) (first kind: a stolp farm). The move was pure (520 frames of a walk
+through every kind byte-identical). Two things the land brought back to every building: navkit's water walk
+rule (deep water, 4 or more, stops a walker: the castle's moat now keeps a stranger off at night, 1344 ->
+498 m2 of night ground) and navkit's farm cells and crops in the prefab (`NbCell.farm`).
+
 ## Variation (the seed decides the building, not just the furniture)
 
 Until the castle, the seed mostly moved doors and furniture; the shelter, the prison and the station

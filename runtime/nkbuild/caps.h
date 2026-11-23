@@ -34,6 +34,7 @@ static const char *nb_cap_name(int c) {
 
 // navkit today: which BUILT bits a def writes (furniture.c furnitureDefs, workshops.c .capabilities)
 static int nb_capflags(int kind, int type) {
+    if (kind == NB_ANIMAL) return 0;
     if (kind == NB_WS) return type == NK_WS_COUNTER ? NK_CAPF_PREP_SURFACE : 0;
     return type == NK_FURN_TABLE ? NK_CAPF_PREP_SURFACE : type == NK_FURN_TAP ? NK_CAPF_WATER_SOURCE : 0;
 }
@@ -41,6 +42,7 @@ static int nb_capflags(int kind, int type) {
 // what a def provides in the station model (levels from the spec's table; 1999 things at level 2)
 static int nb_caps(int kind, int type, NbCap *o) {
     int n = 0;
+    if (kind == NB_ANIMAL) return 0;   // a cow is no furniture
 #define C(cap, lvl, pl) (o[n++] = (NbCap){ cap, lvl, pl })
     if (kind == NB_WS) switch (type) {
         case NK_WS_CAMPFIRE: case NK_WS_GROUND_FIRE: C(NK_CAP_HEAT_SOURCE, 1, 1); break;
@@ -94,6 +96,7 @@ static int nb_caps(int kind, int type, NbCap *o) {
         case NKP_FURN_BENCH_ARMS: C(NK_CAP_SEATING, 2, 2); break;   // armrests between the seats: sit, never lie
         case NKP_FURN_GAMING_TABLE: C(NK_CAP_FLAT_SURFACE, 2, 1); break;   // the felt: cards and chips, the players round it
         case NKP_FURN_OBSERVER: C(NK_CAP_SEATING, 1, 1); break;            // a seat at the glass, watching
+        case NKP_FURN_MILK_TANK: C(NKP_CAP_COLD_STORAGE, 2, 4); break;   // the bulk tank: the day's milk, cooled
         case NKP_FURN_BAR_COUNTER: C(NK_CAP_FLAT_SURFACE, 2, 1); break;   // a bar top: drinks set down on it, stools along it, nobody climbs over
         case NKP_FURN_CLOTHES_RACK: C(NKP_CAP_DISPLAY, 2, 1); break;   // clothes on hangers: goods out on show
     }

@@ -66,6 +66,15 @@ enum {
     NK_ITEM_SANDWICH,
     NK_ITEM_TYPE_COUNT
 };
+enum {  // navkit CropType (simulation/farming.h)
+    NK_CROP_NONE, NK_CROP_WHEAT, NK_CROP_LENTILS, NK_CROP_FLAX,
+    NK_CROP_TYPE_COUNT
+};
+static const char *nk_crop_name(int c) { static const char *n[] = { "-", "wheat", "lentils", "flax" }; return c >= 0 && c < NK_CROP_TYPE_COUNT ? n[c] : "?"; }
+enum {  // navkit AnimalType (entities/animals.h)
+    NK_ANIMAL_GRAZER, NK_ANIMAL_PREDATOR
+};
+
 static const char *nk_item_name(int i) {
     switch (i) {
     case NK_ITEM_LOG: return "logs"; case NK_ITEM_PLANKS: return "planks"; case NK_ITEM_CHAIR: return "chairs";
@@ -161,6 +170,7 @@ enum {
     NKP_FURN_SAFE, NKP_FURN_DJ_BOOTH, NKP_FURN_BAR_COUNTER,
     NKP_FURN_LAMP, NKP_FURN_BENCH_ARMS, NKP_FURN_BUS_STOP,
     NKP_FURN_GAMING_TABLE, NKP_FURN_SLOT_MACHINE, NKP_FURN_OBSERVER,
+    NKP_FURN_MILK_TANK,
     NKP_FURN_END
 };
 #define NK_IS_PROPOSED(id) ((id) >= NK_PROPOSED)
@@ -185,7 +195,7 @@ static const char *nk_furn_name(int f) {
     static const char *n[] = { "-","leaf pile","grass pile","plank bed","chair","toilet","table","tap" };
     static const char *p[] = { "DOUBLE_BED","WARDROBE","DESK","SOFA","TV","BATH","SINK","FRIDGE",
         "BIKE_RACK","MAILBOX","TILL","SHELF","CRATE","OVEN","FRYER","CHECKOUT","BELT","CHILLER","CART_BAY",
-        "BOTTLE_MACHINE","BEER_TAP","LOCKER","SEWING_MACHINE","CUTTING_TABLE","IRON","CLOTHES_RACK","MATTRESS","TENT","CAR","CAMP_STOVE","SHOWER","POWER_POST","INTAKE_DESK","TEA_URN","TICKET_MACHINE","BENCH","BIN","DEPARTURES","WELL","ALTAR","TROUGH","PORTER_DESK","COUCH","HOSPITAL_BED","OP_TABLE","SPIRITS_CABINET","SAFE","DJ_BOOTH","BAR_COUNTER","STREET_LAMP","BENCH_ARMRESTS","BUS_STOP_SIGN","GAMING_TABLE","SLOT_MACHINE","OBSERVER_POST" };
+        "BOTTLE_MACHINE","BEER_TAP","LOCKER","SEWING_MACHINE","CUTTING_TABLE","IRON","CLOTHES_RACK","MATTRESS","TENT","CAR","CAMP_STOVE","SHOWER","POWER_POST","INTAKE_DESK","TEA_URN","TICKET_MACHINE","BENCH","BIN","DEPARTURES","WELL","ALTAR","TROUGH","PORTER_DESK","COUCH","HOSPITAL_BED","OP_TABLE","SPIRITS_CABINET","SAFE","DJ_BOOTH","BAR_COUNTER","STREET_LAMP","BENCH_ARMRESTS","BUS_STOP_SIGN","GAMING_TABLE","SLOT_MACHINE","OBSERVER_POST","MILK_TANK" };
     if (f >= NK_PROPOSED && f < NKP_FURN_END) return p[f - NK_PROPOSED];
     return (f >= 0 && f < NK_FURN_TYPE_COUNT) ? n[f] : "?";
 }
@@ -233,9 +243,12 @@ typedef struct {
     uint16_t room;       // INTENDED room id (1-based into Prefab.rooms), 0 = none. Not exported.
     uint16_t lock;       // doors only: who holds the key (see ACCESS above)
     uint8_t water;       // navkit water level 0..7 (WATER_MAX_LEVEL) standing in this cell: a moat
+    uint8_t farm;        // a field (navkit FarmCell): NB_TILLED + the crop sown (NK_CROP_*). On open ground at z 0
+                         // (no NB_FLOOR) floorMat names the SOIL below (navkit's natural wall underneath; 0 = dirt)
 } NbCell;
+#define NB_TILLED 0x80
 
-enum { NB_FURN, NB_WS };
+enum { NB_FURN, NB_WS, NB_ANIMAL };   // NB_ANIMAL: a spawn point, type = NK_ANIMAL_* (navkit's animals are movers, not furniture)
 typedef struct { uint8_t kind, type; int8_t x, y, z; } NbThing;     // furniture or 1x1 workshop
 typedef struct { int8_t x, y, z, w, h; int8_t nitem; int8_t item[4]; } NbPile;   // stockpile zone (navkit Stockpile);
                                                     // nitem 0 = takes anything, else SetStockpileFilter allows only item[]
@@ -253,15 +266,15 @@ enum {  // intended room kinds: the generator's words, NOT navkit's (navkit has 
     RK_STAFF, RK_OFFICE, RK_CAFE, RK_PROKITCHEN, RK_TOILETS, RK_TERRACE, RK_WORKHALL, RK_CHANGING, RK_YARD, RK_SEWING, RK_CUTTING,
     RK_PITCH, RK_CARAVAN, RK_SANITARY, RK_DORM, RK_DINING, RK_CELL, RK_DAYROOM, RK_SLUIS, RK_VISIT, RK_CONTROL, RK_FIELD,
     RK_CONCOURSE, RK_PLATFORM, RK_BRIDGE, RK_TICKETS, RK_ARCADE, RK_SERVICE, RK_DOCK,
-    RK_GREATHALL, RK_TOWER, RK_WALLWALK, RK_GATEHOUSE, RK_CHAPEL, RK_STABLE, RK_GUARD, RK_STREET, RK_NURSERY, RK_GYM, RK_LAUNDRY, RK_LIBRARY, RK_PLAYGROUND, RK_BUREAU, RK_SHOWROOM, RK_CLASSROOM, RK_CONSULT, RK_EXAM, RK_WAITING, RK_WARD, RK_THEATRE, RK_SLUICE, RK_TRANSFER, RK_RECOVERY, RK_FOYER, RK_LAWN, RK_PATH, RK_POND, RK_CLOAK, RK_COLD, RK_STOOP, RK_FIREESC, RK_GARAGE, RK_STUDY, RK_REPORT, RK_INTERVIEW, RK_CUSTODY, RK_CELLBLOCK, RK_ARMOURY, RK_POST, RK_BAR, RK_DANCE, RK_SMOKING, RK_LOUNGE, RK_UNDERPASS, RK_PARKING, RK_PAVEMENT, RK_GAMING, RK_CAGE, RK_COUNTROOM, RK_CATWALK, RK_OBSERVATION, RK_COUNT
+    RK_GREATHALL, RK_TOWER, RK_WALLWALK, RK_GATEHOUSE, RK_CHAPEL, RK_STABLE, RK_GUARD, RK_STREET, RK_NURSERY, RK_GYM, RK_LAUNDRY, RK_LIBRARY, RK_PLAYGROUND, RK_BUREAU, RK_SHOWROOM, RK_CLASSROOM, RK_CONSULT, RK_EXAM, RK_WAITING, RK_WARD, RK_THEATRE, RK_SLUICE, RK_TRANSFER, RK_RECOVERY, RK_FOYER, RK_LAWN, RK_PATH, RK_POND, RK_CLOAK, RK_COLD, RK_STOOP, RK_FIREESC, RK_GARAGE, RK_STUDY, RK_REPORT, RK_INTERVIEW, RK_CUSTODY, RK_CELLBLOCK, RK_ARMOURY, RK_POST, RK_BAR, RK_DANCE, RK_SMOKING, RK_LOUNGE, RK_UNDERPASS, RK_PARKING, RK_PAVEMENT, RK_GAMING, RK_CAGE, RK_COUNTROOM, RK_CATWALK, RK_OBSERVATION, RK_BARN, RK_DAIRY, RK_PASTURE, RK_ARABLE, RK_COUNT
 };
 static const char *rk_name(int k) {
     static const char *n[] = { "-","living","kitchen","bedroom","bathroom","wc","hall","storage",
         "bike shed","lobby","stairs","gallery","balcony","roof","shop","stockroom","bakehouse","garden","staff room","office","cafe","cafe kitchen","toilet lobby","terrace","work hall","changing room","yard","sewing room","cutting room","pitch","caravan","sanitary block","dormitory","dining hall","cell","day room","sally port","visiting room","control room","sports field","station hall","platform","footbridge","ticket office","arcade","service corridor","loading dock",
-        "great hall","tower","wall walk","gate passage","chapel","stable","guard room","shopping street","nursery","gym","laundry","library","playground","office floor","showroom","classroom","consulting room","treatment room","waiting room","patient room","operating theatre","sluice room","patient transfer","recovery","entrance hall","lawn","path","pond","cloakroom","cold store","stoop","fire escape","garage","study","report room","interview room","custody desk","cell corridor","weapons room","guard post","bar room","dance floor","smoking room","lounge","underpass","parking","pavement","gaming floor","cage","count room","catwalk","observation room" };
+        "great hall","tower","wall walk","gate passage","chapel","stable","guard room","shopping street","nursery","gym","laundry","library","playground","office floor","showroom","classroom","consulting room","treatment room","waiting room","patient room","operating theatre","sluice room","patient transfer","recovery","entrance hall","lawn","path","pond","cloakroom","cold store","stoop","fire escape","garage","study","report room","interview room","custody desk","cell corridor","weapons room","guard post","bar room","dance floor","smoking room","lounge","underpass","parking","pavement","gaming floor","cage","count room","catwalk","observation room","barn","milk room","pasture","arable field" };
     return (k >= 0 && k < RK_COUNT) ? n[k] : "?";
 }
-static int rk_outdoor(int k) { return k == RK_GALLERY || k == RK_BALCONY || k == RK_ROOF || k == RK_GARDEN || k == RK_TERRACE || k == RK_YARD || k == RK_PITCH || k == RK_FIELD || k == RK_PLATFORM || k == RK_WALLWALK || k == RK_GATEHOUSE || k == RK_PLAYGROUND || k == RK_LAWN || k == RK_PATH || k == RK_POND || k == RK_STOOP || k == RK_FIREESC || k == RK_UNDERPASS || k == RK_PARKING || k == RK_PAVEMENT; }
+static int rk_outdoor(int k) { return k == RK_GALLERY || k == RK_BALCONY || k == RK_ROOF || k == RK_GARDEN || k == RK_TERRACE || k == RK_YARD || k == RK_PITCH || k == RK_FIELD || k == RK_PLATFORM || k == RK_WALLWALK || k == RK_GATEHOUSE || k == RK_PLAYGROUND || k == RK_LAWN || k == RK_PATH || k == RK_POND || k == RK_STOOP || k == RK_FIREESC || k == RK_UNDERPASS || k == RK_PARKING || k == RK_PAVEMENT || k == RK_PASTURE || k == RK_ARABLE; }
 static int rk_open(int k)    { return k == RK_PITCH; }   // someone's, but no door: trespass checks skip it (its caravan locks)
 // rooms goods may be carried through on a delivery (never an office, a corridor or a shop floor)
 static int rk_goods(int k)   { return k == RK_STOCK || k == RK_BAKEHOUSE || k == RK_WORKHALL || k == RK_GARDEN || k == RK_YARD || k == RK_PROKITCHEN || k == RK_CUTTING || k == RK_SERVICE || k == RK_DOCK || k == RK_PATH || k == RK_COLD; }   // (a park path: public, but a van may use it)
@@ -272,7 +285,7 @@ static int rk_work(int k)    { return k == RK_SHOP || k == RK_STOCK || k == RK_B
                                      k == RK_DORM || k == RK_DINING || k == RK_CELL || k == RK_DAYROOM || k == RK_SLUIS ||
                                      k == RK_VISIT || k == RK_CONTROL || k == RK_FIELD || k == RK_CONCOURSE || k == RK_PLATFORM ||
                                      k == RK_BRIDGE || k == RK_TICKETS || k == RK_ARCADE || k == RK_SERVICE || k == RK_DOCK ||
-                                     k == RK_GREATHALL || k == RK_TOWER || k == RK_WALLWALK || k == RK_GATEHOUSE || k == RK_CHAPEL || k == RK_STABLE || k == RK_GUARD || k == RK_STREET || k == RK_NURSERY || k == RK_GYM || k == RK_LAUNDRY || k == RK_LIBRARY || k == RK_PLAYGROUND || k == RK_BUREAU || k == RK_SHOWROOM || k == RK_CLASSROOM || k == RK_CONSULT || k == RK_EXAM || k == RK_WAITING || k == RK_WARD || k == RK_THEATRE || k == RK_SLUICE || k == RK_TRANSFER || k == RK_RECOVERY || k == RK_FOYER || k == RK_LAWN || k == RK_PATH || k == RK_POND || k == RK_CLOAK || k == RK_COLD || k == RK_REPORT || k == RK_INTERVIEW || k == RK_CUSTODY || k == RK_CELLBLOCK || k == RK_ARMOURY || k == RK_POST || k == RK_BAR || k == RK_DANCE || k == RK_SMOKING || k == RK_LOUNGE || k == RK_UNDERPASS || k == RK_PARKING || k == RK_PAVEMENT || k == RK_GAMING || k == RK_CAGE || k == RK_COUNTROOM || k == RK_CATWALK || k == RK_OBSERVATION; }   // not part of a home
+                                     k == RK_GREATHALL || k == RK_TOWER || k == RK_WALLWALK || k == RK_GATEHOUSE || k == RK_CHAPEL || k == RK_STABLE || k == RK_GUARD || k == RK_STREET || k == RK_NURSERY || k == RK_GYM || k == RK_LAUNDRY || k == RK_LIBRARY || k == RK_PLAYGROUND || k == RK_BUREAU || k == RK_SHOWROOM || k == RK_CLASSROOM || k == RK_CONSULT || k == RK_EXAM || k == RK_WAITING || k == RK_WARD || k == RK_THEATRE || k == RK_SLUICE || k == RK_TRANSFER || k == RK_RECOVERY || k == RK_FOYER || k == RK_LAWN || k == RK_PATH || k == RK_POND || k == RK_CLOAK || k == RK_COLD || k == RK_REPORT || k == RK_INTERVIEW || k == RK_CUSTODY || k == RK_CELLBLOCK || k == RK_ARMOURY || k == RK_POST || k == RK_BAR || k == RK_DANCE || k == RK_SMOKING || k == RK_LOUNGE || k == RK_UNDERPASS || k == RK_PARKING || k == RK_PAVEMENT || k == RK_GAMING || k == RK_CAGE || k == RK_COUNTROOM || k == RK_CATWALK || k == RK_OBSERVATION || k == RK_BARN || k == RK_DAIRY || k == RK_PASTURE || k == RK_ARABLE; }   // not part of a home
 
 // unit = the household it belongs to (0 = the building's common parts); pub = open to the public
 typedef struct { uint8_t kind, pub, grp, who; int16_t unit; int8_t z; int16_t cells; } NbRoom;   // grp: whose group a shared room serves
@@ -294,7 +307,7 @@ static int nb_blocking(int kind, int type) {
            type == NKP_FURN_CHILLER || type == NKP_FURN_CART_BAY || type == NKP_FURN_BOTTLE_MACHINE ||
            type == NKP_FURN_SEWING_MACHINE || type == NKP_FURN_CUTTING_TABLE || type == NKP_FURN_CLOTHES_RACK ||
            type == NKP_FURN_TENT || type == NKP_FURN_CAR || type == NKP_FURN_INTAKE_DESK ||
-           type == NKP_FURN_WELL || type == NKP_FURN_ALTAR || type == NKP_FURN_TROUGH || type == NKP_FURN_PORTER_DESK || type == NKP_FURN_SPIRITS || type == NKP_FURN_SAFE || type == NKP_FURN_DJ_BOOTH || type == NKP_FURN_BAR_COUNTER || type == NKP_FURN_GAMING_TABLE || type == NKP_FURN_SLOT_MACHINE;
+           type == NKP_FURN_WELL || type == NKP_FURN_ALTAR || type == NKP_FURN_TROUGH || type == NKP_FURN_PORTER_DESK || type == NKP_FURN_SPIRITS || type == NKP_FURN_SAFE || type == NKP_FURN_DJ_BOOTH || type == NKP_FURN_BAR_COUNTER || type == NKP_FURN_GAMING_TABLE || type == NKP_FURN_SLOT_MACHINE || type == NKP_FURN_MILK_TANK;
 }
 
 typedef struct {

@@ -5379,6 +5379,22 @@
     "lineage": "NavKit UI sketch 8, the insights cart (docs/design/navkit-ui-sketches.md 'What the sketches add up to'); shared fake world in runtime/nkdesign/world.h"
   },
   {
+    "title": "NavKit land generator: a stolp farm",
+    "description": "Rules grow the Dutch countryside cell for cell in navkit's world format (first: a stolp farm with its polder land), and checks judge it as navkit and a farmer would. A STOLP FARM (a Noord-Holland stolpboerderij, a dairy farm still working in 1999) is one square under a pyramid roof: the dwelling at the front, the cows in their stable down one side with their troughs at the feeding fence, the milk room with the bulk tank, the vierkant in the middle holding the hay from the floor to the ridge, the deel with the big doors for the hay wagons. Round it the farmyard inside its own ditch, a dam and a gate to the dike road, the garden fenced off, trees on the weather side; behind it the land, parcels between ditches along a farm track, pastures with troughs and arable fields tilled and sown with navkit's own crops (wheat, flax, lentils) on navkit's farmable soil (clay or peat). Ditches are navkit water deep enough to stop a walker or a cow. The seed picks the soil, the season (the herd in the stable or out on the pasture), which parcels are arable and what they grow. Farm norms check the fields by navkit's own IsFarmableSoil, the farmer's walk to every parcel, a hay wagon from every parcel to the deel, the herd let out reaching a pasture with a trough and never an arable field, the garden, the house or the road, a standing for every cow, a winter's hay in the vierkant, and the milk tanker to the milk room's door. The same bench as nk-build: TAB for navkit's verdict, its rooms, reach, access and the night; V ages the farm (vacant, broken into, squatted, anti-kraak). click a kind in the top bar (or B) · SPACE new seed · -= the stolp's size · Q / E level · TAB view · V vacancy · L legend · wheel / Z X zoom · right-drag pan",
+    "file": "nk-land.cart.png",
+    "created": "2026-11-24",
+    "kind": [
+      "probe"
+    ],
+    "teaches": [
+      "dungeon-generation"
+    ],
+    "collection": [
+      "navkit-design"
+    ],
+    "lineage": "The land half of the nk-build bench (runtime/nkbuild/bench.h, shared): farms, polders, gardens and nature in navkit's own cells, its fields real navkit farm cells. Design in docs/design/nk-land.md."
+  },
+  {
     "title": "NavKit sketch: pie menu vs list",
     "description": "Does the pie menu still 'feel too big' once you can use it? Pie vs plain list, timed. The pie menu on its own: a tree, a stove, a person and the ground each have their own ring at fixed compass positions, with sub-rings (Gather, Cook, Talk, Build, Plant). Press-drag-release with a dead zone; flick before the ring appears and it never draws (mark-ahead, counted as a blind pick); a quick click keeps it open instead. Tab flips to a plain list menu with the same items. A drill asks for a pick ('Stove > Cook > Bread') and times every one, per menu style, so the two can be compared. 1 2 3 change the ring size. FINDINGS: (1) Judging the pick by direction from the PRESS point solves the screen edge without warping the cursor; a virtual-pointer dot covers the case where the clamped ring and the pointer disagree. (2) Mark-ahead works: 'up, then up' = Build > Wall in one blind stroke (~0.07 s), with a 0.35 s rest as the novice path. (3) The ring is big (72-100 px on a 200 px screen) but only exists while the button is held, so 'too big' is about the build catalog as a root, not object verbs. (4) Words need the size-3 ring at 7 slices; icons fit size 2. (5) Played by the maker 2026-11-22: fine. Press on a tree / stove / person / ground and drag toward a slice, release to pick (or flick without waiting) · quick click: menu stays open, click a slice · Tab: pie / list · 1 2 3 ring size · I icons / words · T drill on/off · R reset times · Esc cancel",
     "file": "nk-pie.cart.png",

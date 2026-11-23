@@ -33,6 +33,8 @@ const PAIRS = [
   ['docs/todo/architecture/capability-based-tasks.md', 'CapabilityType', 'CAP_', 'NK_CAP_', 'TYPE_COUNT'],
   ['src/entities/items.h', 'ItemType', 'ITEM_', 'NK_ITEM_', 'TYPE_COUNT'],
   ['src/entities/belts.h', 'BeltDir', 'BELT_', 'NK_BELT_', 'DOWN'],
+  ['src/simulation/farming.h', 'CropType', 'CROP_', 'NK_CROP_', 'TYPE_COUNT'],
+  ['src/entities/animals.h', 'AnimalType', 'ANIMAL_', 'NK_ANIMAL_', 'PREDATOR'],
 ]
 
 const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')

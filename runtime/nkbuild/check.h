@@ -69,6 +69,7 @@ static void nb_detect(const Prefab *p) {
         const NbThing *t = &p->thing[i];
         int id = nb_det[t->z][t->y][t->x]; if (!id) continue;
         NbDet *r = &nb_dets[id];
+        if (t->kind == NB_ANIMAL) continue;   // (a spawn point: the herd isn't the room's furniture)
         if (t->kind == NB_WS) { if (nb_is_cook(t->type)) r->cook++; else if (nb_is_craft(t->type)) r->craft++; continue; }
         if (nb_is_bed(t->type)) r->beds++;
         if (t->type == NK_FURN_TABLE) {

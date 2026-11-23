@@ -1,7 +1,8 @@
 // config for nk-build.c — the building-kind toolbar icons, drawn with sprite-draw.js.
 // The world itself is drawn procedurally (cells, glyphs); these sprites are CHROME: one 16x16
 // pixel icon per building kind in the top bar, slot == the cart's bkind:
-//   0 galerijflat · 1 street row · 2 supermarket · 3 portiekflat · 4 cafe · 5 factory (bar order: 0 3 1 4 2 5)
+//   0 galerijflat · 1 street row · 2 supermarket · 3 portiekflat · 4 cafe · 5 factory · 6 atelier
+//   (bar order: 0 3 1 4 2 5 6)
 // Transparent bg = index 0 (the colorkey); outlines use 16.
 // pico32 indices used: 4 brown · 5 dk-grey · 6 lt-grey · 7 white · 8 red · 9 orange · 10 yellow
 // · 11 green · 12 blue · 13 indigo · 20 dk-brown · 22 med-grey · 23 lt-yellow · 24 dk-red · 28 true blue.
@@ -102,8 +103,23 @@ function icon_factory() {
   return flat(outlined(g))
 }
 
+// 6: a garment atelier — a dim room, a row of sewing machines, a bare bulb hanging from its wire
+function icon_atelier() {
+  const g = blank()
+  rectfill(g, 0, 2, 15, 14, 20)                // the room, dark brown
+  line(g, 8, 2, 8, 4, 5); rectfill(g, 7, 5, 9, 6, 10); pixel(g, 8, 7, 23)   // wire, bulb, glow
+  for (const x of [1, 6, 11]) {                // three machines on a long table
+    rectfill(g, x, 10, x + 3, 10, 7)           // the machine's arm
+    rectfill(g, x, 11, x, 12, 7); pixel(g, x + 3, 11, 7)
+    pixel(g, x + 2, 9, 8)                      // a spool of red thread
+  }
+  line(g, 0, 13, 15, 13, 4)                    // the table
+  line(g, 0, 15, 15, 15, 5)
+  return flat(outlined(g))
+}
+
 module.exports = {
   screenW: 480, screenH: 300, scale: 3,
   cellW: 16, cellH: 16,
-  sprites: { 0: icon_galerij(), 1: icon_row(), 2: icon_market(), 3: icon_portiek(), 4: icon_cafe(), 5: icon_factory() },
+  sprites: { 0: icon_galerij(), 1: icon_row(), 2: icon_market(), 3: icon_portiek(), 4: icon_cafe(), 5: icon_factory(), 6: icon_atelier() },
 }

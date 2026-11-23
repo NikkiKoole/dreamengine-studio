@@ -27,7 +27,7 @@ typedef struct { uint8_t cap, level, places; } NbCap;
 static const char *nb_cap_name(int c) {
     static const char *n[] = { "heat","cutting","striking","water","grinding","flat surface","seating",
         "sleeping","drying","spinning","weaving","tanning","containment" };
-    static const char *p[] = { "COLD_STORAGE","WASHING","TOILET","SELLING","DISPLAY","EXCHANGE","DRINKS" };
+    static const char *p[] = { "COLD_STORAGE","WASHING","TOILET","SELLING","DISPLAY","EXCHANGE","DRINKS","SEWING" };
     if (c >= NK_PROPOSED && c < NKP_CAP_END) return p[c - NK_PROPOSED];
     return (c >= 0 && c < NK_CAP_TYPE_COUNT) ? n[c] : "?";
 }
@@ -76,6 +76,10 @@ static int nb_caps(int kind, int type, NbCap *o) {
         case NKP_FURN_CHILLER: C(NKP_CAP_DISPLAY, 2, 1); C(NKP_CAP_COLD_STORAGE, 2, 1); break;
         case NKP_FURN_BOTTLE_MACHINE: C(NKP_CAP_EXCHANGE, 2, 1); break;
         case NKP_FURN_BEER_TAP: C(NKP_CAP_DRINKS, 2, 1); break;
+        case NKP_FURN_SEWING_MACHINE: C(NKP_CAP_SEWING, 2, 1); break;
+        case NKP_FURN_CUTTING_TABLE: C(NK_CAP_FLAT_SURFACE, 2, 2); break;   // two cutters at a big table
+        case NKP_FURN_IRON: C(NK_CAP_HEAT_SOURCE, 1, 1); break;
+        case NKP_FURN_MATTRESS: C(NK_CAP_SLEEPING, 1, 1); break;
     }
 #undef C
     return n;

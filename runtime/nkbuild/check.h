@@ -139,7 +139,7 @@ static void nb_reach(const Prefab *p, int useLift) {
 }
 
 // ---------- findings, counted by message ----------
-enum { NF_OK, NF_GAP, NF_BUG, NF_NOTE };
+enum { NF_OK, NF_GAP, NF_BUG, NF_NOTE, NF_NORM };   // NORM: the building breaks a rule (not the generator's fault)
 typedef struct { char msg[96]; int sev, count; } NbFinding;
 static NbFinding nb_find[96]; static int nb_nfind;
 static void nb_note(int sev, const char *msg) {

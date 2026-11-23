@@ -29,6 +29,7 @@ enum { WALK_ALL_EDGES, WALK_FROM_BACK,       // FROM_BACK: a delivery: only outd
 
 static int nb_door_open_for(const Prefab *p, const NbCell *c, int key) {
     if (c->cell != NK_CELL_DOOR) return 1;
+    if (key == -1) return c->lock == 0 || (c->flags & NB_ESCAPE);   // fleeing a fire: no time for keys
     if (c->lock == 0 || (c->flags & NB_PUBLIC_HOURS)) return 1;
     if (key <= 0) return 0;
     return c->lock == key || c->lock == NB_BLDKEY + p->unitGroup[key < 512 ? key : 0];
@@ -199,7 +200,7 @@ static NbAccessScore nb_access(const Prefab *p) {
             for (int d = 0; d < 4; d++) if (nb_cart_cell(p, t->x + dx[d], t->y + dy[d], t->z)) okc = 1;
             if (!okc) cartBad++;
         )
-        int horeca = shop_horeca(p->unitShop[u] - 1), factory = p->unitShop[u] - 1 == SHOP_FACTORY;
+        int horeca = shop_horeca(p->unitShop[u] - 1), factory = p->unitShop[u] - 1 == SHOP_FACTORY || p->unitShop[u] - 1 == SHOP_ATELIER;
         nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DELIVER] = !factory;   // a factory: flow.h judges goods in/out
         nb_shop_need[u][SC_DISPLAY] = !horeca && !factory;   // a cafe serves; it doesn't show goods to take away
         nb_shop_can[u][SC_SELL] = sell;
@@ -342,7 +343,7 @@ static NbAccessScore nb_access(const Prefab *p) {
         for (int c = 0; c < SC_COUNT; c++) {
             if (!nb_shop_need[u][c]) continue;
             s.need[c]++; s.can[c] += nb_shop_can[u][c];
-            if (!nb_shop_can[u][c]) { snprintf(m, sizeof m, "a %s can't %s", shop_name(p->unitShop[u] - 1), sc_fail(c)); nb_note(NF_BUG, m); }
+            if (!nb_shop_can[u][c]) { snprintf(m, sizeof m, "a %s can't %s", shop_name(p->unitShop[u] - 1), sc_fail(c)); nb_note(c == SC_STAFF ? NF_NORM : NF_BUG, m); }
         }
     }
 #undef SHOP_THINGS

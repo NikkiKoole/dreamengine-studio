@@ -11,7 +11,9 @@ rows, 20 flats). Fourth type works: the **portiekflat** (walk-up, a key per stai
 over 190 mixed buildings. Fifth: the **cafe** (public toilets, guest seats, serving from the kitchen);
 0 failures over 220 mixed buildings. Sixth: the **factory** (navkit's own workshops joined by
 conveyor belts, a production check that simulates the goods); 0 failures over 230 mixed buildings.
-Next: the office block (see "Build order").
+Seventh: the **garment atelier**, legal or a sweatshop, with workplace **norms** (a new severity next
+to BUG and GAP); legal ones break no norm, sweatshops exactly their six, over 80 ateliers. Next: the
+office block (see "Build order").
 
 ## What this is
 
@@ -264,14 +266,49 @@ kitchen), never an office, corridor or shop floor.
 navkit names the work hall right (WORKSHOP: its rooms.c counts a crafting workshop with a tile in the
 room). New proposed vocabulary: LOCKER; room kinds work hall, changing room, yard.
 
+## Garment atelier, legal or a sweatshop (`runtime/nkbuild/atelier.h`, norms `norms.h`)
+
+The illegal garment workshops (confectie-ateliers) of 1990s Amsterdam: an old two-storey back-street
+workshop. Ground floor: entrance with a steep stair, the boss's office, the cutting room (cutting
+tables, irons, cloth), the storeroom (back stair up, back door, wc). Upstairs: the sewing room.
+One generator, two versions (M in the cart):
+- **legal**: machines in rows with 2 m aisles, toilets sized to the workforce (one per 15), glass
+  windows, a lunch table, panic bars on the front and back door, a back stair: two ways out;
+- **sweatshop**: machines shoulder to shoulder, one toilet, the windows boarded (wooden walls), no
+  lunch table, mattresses in the storeroom, the doors locked (the boss's key), the back stair walled
+  in by clothes racks.
+
+**A new severity, NORM**: a BUG is the generator's mistake, a GAP is navkit's missing vocabulary, a
+NORM is the building breaking a rule. Workplace norms (`norms.h`, for every room where people work
+all day: sewing room, cutting room, work hall), close to the 1990s Dutch working-conditions rules but
+simplified, not the letter of the law:
+- **space** at least 5 m2 of room per worker; **toilets** one per 15 workers;
+- **daylight** a glass window for every 4 workers (boarded ones don't count; per worker, so a big
+  factory hall with four crafters isn't failed for its floor area);
+- **escape** with 10+ workers, every workroom reaches 2 exits fleeing a fire with no keys (only
+  unlocked doors and panic bars, proposed `NB_ESCAPE`), and no single inside door whose blocking
+  leaves it with no way out: two INDEPENDENT routes. Pulled forward from the office block;
+- **no sleeping** at the workplace; and access.h's **staff** check (wc, water, a seat at a table)
+  now counts as a norm too.
+Workers = the places of the work stations (a sewing machine 1, a cutting table 2, an iron 1, a navkit
+workshop 1). The sweep asserts both directions: legal ateliers break nothing, sweatshops break exactly
+space, toilets, daylight, escape, sleeping and staff, and no building trips a BUG. Proven able to fail
+on the legal one: a back door without its panic bar (one way out), a toilet removed, the windows
+boarded, a mattress, and the storeroom door walled up (two exits, but "both ways out pass the same
+door"). The generator's own first bug: the first row of sewing machines blocked the upstairs wc door.
+
+New proposed vocabulary: SEWING_MACHINE (capability SEWING; navkit's tailor is a 2x1 workshop, a
+1999 sewing machine is a one-cell station), CUTTING_TABLE, IRON, CLOTHES_RACK, MATTRESS, the panic-bar
+door flag; room kinds sewing room, cutting room.
+
 ## Build order (each one adds what later ones need)
 
 1. ~~Portiekflat~~: a key per entrance, ground-floor flats.
 2. ~~Cafe / eetcafe~~: public toilets, seats counted against guests, kitchen behind the bar serving out.
 3. ~~Small factory~~: production chains (goods in, stations in order, goods out; navkit's workshops and
    belts), loading docks, dirty zones.
-4. **Office block**: a reception desk that gates who goes further, desk workplaces, a second escape
-   route for every room.
+4. **Office block**: a reception desk that gates who goes further, desk workplaces (the escape-route
+   norm already exists: the atelier brought it).
 5. **Night shelter** (city-1999's own): opening hours that matter, intake desk, dormitories, lockers,
    soup kitchen.
 6. **Primary school**: two user groups (pupils, staff), ratios (a wc per 15 pupils, seats per class),

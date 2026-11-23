@@ -139,7 +139,8 @@ static NbHomeScore nb_homes(const Prefab *p) {
         const NbThing *t = &p->thing[i];
         int u0 = nb_unit_of(p, t);
         int rr = p->c[t->z][t->y][t->x].room;
-        if (rr && (rk_work(p->room[rr].kind) || p->room[rr].pub)) continue;   // the shop's things aren't the home's
+        int biz = rr && (p->room[rr].unit <= 0 || p->unitShop[p->room[rr].unit < 512 ? p->room[rr].unit : 0]);   // a business's or nobody's
+        if (rr && ((rk_work(p->room[rr].kind) && biz) || p->room[rr].pub)) continue;   // the shop's things aren't the home's (a family's own dining room is)
         // a SHARED room (no owner, a group's: a kommunalka's kitchen, bathroom, toilet) serves every household
         // of that group: its stove, sink, toilet count for each of them (beds and table seats stay their own)
         int shared = u0 == 0 && rr && p->room[rr].grp;

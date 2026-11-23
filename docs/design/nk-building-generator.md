@@ -937,6 +937,27 @@ DAYLIGHT (a window in every bedroom and living room). Proven able to fail (`neg2
 escape doors bricked up, the ladders taken off (egress), a stoop torn down (stoops), the garden door
 bricked up (stoops), a floor's front windows bricked up (daylight). 200 rows clean.
 
+## Villa (`runtime/nkbuild/villa.h`, norms `nb_villa`)
+
+A detached family house (a Dutch 1930s villa in brick, or a modern one in concrete and glass with the
+kitchen open to the dining room) on its own lot (40-64 x 48-72 m). A FENCE all round with a hedge inside;
+the FRONT GARDEN behind a gate any caller may open; the gravel DRIVE behind its own gate up to the GARAGE
+(`RK_GARAGE`) beside the house; locked side gates into the BACK GARDEN with the TERRACE off the living room
+(french doors) and the park's trees. Ground floor: the HALL with the stair and the front door, a STUDY
+(`RK_STUDY`), the KITCHEN at the front with a door into the garage, the LIVING and DINING rooms at the
+back. Upstairs: the landing, the MASTER BEDROOM with its EN-SUITE (its only door into the bedroom), two
+more bedrooms, the family bathroom. The household check now counts a family's own dining room and terrace
+(work-kind rooms are skipped only when they belong to a business or to nobody).
+
+**Villa norms** (`nb_villa`): DRIVE (a car, 3 x 3, from the street through the drive's gate to stand in
+the garage), TERRACE (the living room opens onto a terrace with seats at a table), PRIVATE (a stranger
+never reaches the back garden or the terrace), DOORBELL (a caller reaches the front door), EN-SUITE (the
+master bedroom's own bathroom: a toilet, a basin, no other door), GROCERIES (from the garage to the kitchen
+without crossing the living or the dining room). Proven able to fail (`neg28`): the garage door narrowed
+by a pier (drive), the french doors bricked up (terrace), a side gate left unlocked (private), the front
+gate locked (doorbell), the en-suite given a door to the landing (en-suite), the kitchen only through the
+dining room (groceries). 200 villas clean, both styles.
+
 ## Variation (the seed decides the building, not just the furniture)
 
 Until the castle, the seed mostly moved doors and furniture; the shelter, the prison and the station
@@ -965,6 +986,7 @@ What the seed decides, per building:
 | garment atelier | mirror (the side alley on either side) |
 | camping | pitches 8-10 m wide, the main road left / central / right, mirror (the reception on either side) |
 | factory-kitchen | the three lines' order north to south, how far into the hall the hearths stand (0, 2 or 4 m) |
+| villa | 1930s or modern, mirrored (the garage on either side), the house's place on the lot, where the trees stand |
 | brownstones | each house single, converted or flats; each house's hall (and stair) on the left or the right |
 | restaurant | mirrored (the bar and the toilets on either side), a terrace (plain, most seeds), the tables' grid offset |
 | night shop | mirrored (the stair and the counter's flap on either side), the street door's place, a gondola down the middle (wide shops) |

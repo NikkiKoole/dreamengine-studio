@@ -2280,4 +2280,76 @@ static NbBrownScore nb_brownstone(const Prefab *p) {
     s.can[BN_LIGHT] = !dark; if (dark) { snprintf(m, sizeof m, "%d bedrooms or living rooms without a window", dark); nb_note(NF_NORM, m); }
     return s;
 }
+
+// ---------- VILLA norms (a household's house with a garage: RK_GARAGE) ----------
+//   DRIVE      a car (3 x 3) gets from the street through the drive's gate to stand in the garage
+//   TERRACE    the living room opens straight onto a terrace with seats at a table
+//   PRIVATE    a stranger never reaches the back garden or the terrace (the side gates, the fence)
+//   DOORBELL   a caller from the street reaches the front door
+//   EN-SUITE   the master bedroom (the double bed) opens straight into a bathroom of its own (a toilet, a
+//              basin; no other door)
+//   GROCERIES  from the garage the kitchen is reached without crossing the living or the dining room
+enum { VN_DRIVE, VN_TERRACE, VN_PRIVATE, VN_BELL, VN_ENSUITE, VN_GROCERIES, VN_COUNT };
+static const char *vn_name(int c) { static const char *n[] = { "drive", "terrace", "private", "doorbell", "en-suite", "groceries" }; return n[c]; }
+typedef struct { int villas, can[VN_COUNT], need[VN_COUNT]; } NbVillaScore;
+static NbVillaScore nb_villa(const Prefab *p) {
+    NbVillaScore s = { 0 };
+    char m[96];
+    static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
+    int gar = 0; for (int r = 1; r < p->nroom; r++) if (p->room[r].kind == RK_GARAGE && p->room[r].cells && p->room[r].unit > 0 && p->unitPeople[p->room[r].unit]) gar = r;
+    if (!gar) return s;
+    int u = p->room[gar].unit;
+    s.villas = 1; for (int c = 0; c < VN_COUNT; c++) s.need[c] = 1;
+    // DRIVE: 3 x 3 over floored cells, doors, and the open street; into the garage whole
+    { static uint8_t ok[NB_H][NB_W], seen[NB_H][NB_W]; static int16_t qx[NB_W * NB_H], qy[NB_W * NB_H]; int h = 0, n = 0, in = 0;
+      memset(seen, 0, sizeof seen);
+      for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { const NbCell *c = &p->c[0][y][x]; int t = pf_thing_at(p, x, y, 0);
+          int car = t >= 0 && p->thing[t].type == NKP_FURN_CAR;
+          ok[y][x] = pf_walkable(p, x, y, 0) && c->cell != NKP_CELL_RAILING && (!(c->flags & NB_BLOCKED) || car) && ((c->flags & NB_FLOOR) || c->cell == NK_CELL_DOOR || !c->room) && (t < 0 || car); }
+#define VOK(X, Y) ((X) >= 1 && (Y) >= 1 && (X) + 1 < p->w && (Y) + 1 < p->h && ok[(Y)-1][(X)-1] && ok[(Y)-1][X] && ok[(Y)-1][(X)+1] && ok[Y][(X)-1] && ok[Y][X] && ok[Y][(X)+1] && ok[(Y)+1][(X)-1] && ok[(Y)+1][X] && ok[(Y)+1][(X)+1])
+      for (int x = 1; x + 1 < p->w; x++) { int y = p->h - 2; if (VOK(x, y)) { seen[y][x] = 1; qx[n] = x; qy[n++] = y; } }
+      while (h < n && !in) { int x = qx[h], y = qy[h++]; int all = 1;
+          for (int yy = y - 1; yy <= y + 1; yy++) for (int xx = x - 1; xx <= x + 1; xx++) if (p->c[0][yy][xx].room != gar) all = 0;
+          if (all) in = 1;
+          for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d]; if (nx >= 0 && ny >= 0 && nx < p->w && ny < p->h && !seen[ny][nx] && VOK(nx, ny)) { seen[ny][nx] = 1; qx[n] = nx; qy[n++] = ny; } } }
+#undef VOK
+      s.can[VN_DRIVE] = in; if (!in) nb_note(NF_NORM, "the car can't get into the garage"); }
+    // TERRACE
+    { int liv = 0, door = 0, seat = 0; for (int r = 1; r < p->nroom; r++) if (p->room[r].unit == u && p->room[r].kind == RK_LIVING && p->room[r].z == 0) liv = r;
+      for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) if (p->c[0][y][x].cell == NK_CELL_DOOR && nb_door_of(p, liv, x, y, 0))
+          for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d]; if (pf_in(p, nx, ny, 0) && p->c[0][ny][nx].room && p->room[p->c[0][ny][nx].room].kind == RK_TERRACE) door = 1; }
+      for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; int r = p->c[t->z][t->y][t->x].room; if (r && p->room[r].kind == RK_TERRACE && sn_at_table(p, t)) seat = 1; }
+      s.can[VN_TERRACE] = door && seat; if (!s.can[VN_TERRACE]) nb_note(NF_NORM, door ? "a terrace with no seats at a table" : "the living room doesn't open onto the terrace"); }
+    // PRIVATE + DOORBELL
+    memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d); nb_hour = 12; nb_walk(p, 0, WALK_ALL_EDGES); nb_hour = -1;
+    { int priv = 0, bell = 0;
+      for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int r = p->c[0][y][x].room; if (!r || !nb_walked[0][y][x] || p->room[r].unit != u) continue;
+          int k = p->room[r].kind; if (k == RK_TERRACE || (k == RK_GARDEN && !p->room[r].pub)) priv = 1; }
+      for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { if (p->c[0][y][x].cell != NK_CELL_DOOR) continue;
+          int hallSide = 0, walked = 0; for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d]; if (!pf_in(p, nx, ny, 0)) continue; int r = p->c[0][ny][nx].room;
+              if (r && p->room[r].kind == RK_HALL && p->room[r].unit == u) hallSide = 1; if (nb_walked[0][ny][nx]) walked = 1; }
+          if (hallSide && walked) bell = 1; }
+      s.can[VN_PRIVATE] = !priv; if (priv) nb_note(NF_NORM, "a stranger gets into the back garden");
+      s.can[VN_BELL] = bell; if (!bell) nb_note(NF_NORM, "a caller can't get to the front door"); }
+    // EN-SUITE
+    { int ok = 0, master = 0;
+      for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; int r = p->c[t->z][t->y][t->x].room; if (r && p->room[r].unit == u && p->room[r].kind == RK_BEDROOM && t->kind == NB_FURN && t->type == NKP_FURN_DOUBLE_BED) master = r; }
+      if (master) { int z = p->room[master].z;
+          for (int y = 0; y < p->h && !ok; y++) for (int x = 0; x < p->w && !ok; x++) { if (p->c[z][y][x].cell != NK_CELL_DOOR || !nb_door_of(p, master, x, y, z)) continue;
+              for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d]; if (!pf_in(p, nx, ny, z)) continue; int b = p->c[z][ny][nx].room; if (!b || p->room[b].kind != RK_BATH) continue;
+                  int doors = 0, wc = 0, basin = 0;
+                  for (int yy = 0; yy < p->h; yy++) for (int xx = 0; xx < p->w; xx++) if (p->c[z][yy][xx].cell == NK_CELL_DOOR && nb_door_of(p, b, xx, yy, z)) doors++;
+                  for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; if (p->c[t->z][t->y][t->x].room != b) continue; if (nb_has_cap(t, NKP_CAP_TOILET)) wc = 1; if (nb_has_cap(t, NKP_CAP_WASHING)) basin = 1; }
+                  if (doors == 1 && wc && basin) ok = 1; } } }
+      s.can[VN_ENSUITE] = ok; if (!ok) nb_note(NF_NORM, "the master bedroom has no bathroom of its own"); }
+    // GROCERIES
+    { memset(nb_seed, 0, sizeof nb_seed[0] * p->d); memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d);
+      for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int r = p->c[0][y][x].room; if (r == gar) nb_seed[0][y][x] = 1;
+          if (r && (p->room[r].kind == RK_LIVING || p->room[r].kind == RK_DINING)) nb_avoid[0][y][x] = 1; }
+      for (int z = 1; z < p->d; z++) memset(nb_avoid[z], 1, sizeof nb_avoid[z]);
+      nb_walk(p, u, WALK_SEEDED);
+      int kit = 0; for (int r = 1; r < p->nroom; r++) if (p->room[r].unit == u && p->room[r].kind == RK_KITCHEN && p->room[r].z == 0 && of_room_reached(p, r)) kit = 1;
+      s.can[VN_GROCERIES] = kit; if (!kit) nb_note(NF_NORM, "the groceries go through the living room to the kitchen"); }
+    return s;
+}
 #endif

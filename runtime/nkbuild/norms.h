@@ -554,7 +554,7 @@ static NbStationScore nb_station(const Prefab *p) {
             int tx = -(py - y), ty = px - x;   // along the track
             for (int sgn = 1; sgn >= -1; sgn -= 2) {
                 int cx = px + sgn * tx, cy = py + sgn * ty;
-                while (cells < 8 && pf_in(p, cx, cy, 0) && p->c[0][cy][cx].cell == NK_CELL_PLATFORM) { claimed[cy][cx] = 1; cells++; cx += sgn * tx; cy += sgn * ty; }
+                while (cells < 8 && pf_in(p, cx, cy, 0) && p->c[0][cy][cx].cell == NK_CELL_PLATFORM && !claimed[cy][cx] /* navkit ac6a0c5b: stop at a claimed cell */) { claimed[cy][cx] = 1; cells++; cx += sgn * tx; cy += sgn * ty; }
             }
             int r = p->c[0][py][px].room; if (r) platStops[r]++;
         }
@@ -574,10 +574,10 @@ static NbStationScore nb_station(const Prefab *p) {
     }
     s.can[ST_STOPS] = stopsOk;
     if (longPlat) nb_note(NF_GAP, "navkit: 8 platform cells per stop");
-    // navkit's RebuildStations walks +trackDir first without checking claimed cells: for a platform below
-    // (or left of) its track that direction runs back over cells already claimed, so nearly every cell
-    // becomes a stop (and MAX_STATIONS is 64). Faithfully reproduced here; a fix belongs in navkit.
-    if (overlap) { snprintf(m, sizeof m, "navkit bug: stops overlap (%d, max 64)", s.stops); nb_note(NF_GAP, m); }
+    // navkit's RebuildStations used to walk back over cells another stop had claimed (nearly every cell a
+    // stop); fixed in navkit ac6a0c5b and mirrored above. Overlap now means this port has drifted.
+    if (overlap) { snprintf(m, sizeof m, "stops overlap (%d): the port of RebuildStations drifted", s.stops); nb_note(NF_BUG, m); }
+    if (s.stops > 64) { snprintf(m, sizeof m, "%d stops (navkit MAX_STATIONS is 64)", s.stops); nb_note(NF_GAP, m); }
     // ---- LINES: every track row reaches both side edges ----
     int linesOk = 1;
     for (int y = 0; y < p->h; y++) {
@@ -640,6 +640,121 @@ static NbStationScore nb_station(const Prefab *p) {
         if (r && p->room[r].pub && p->thing[i].type == NK_FURN_TOILET) hallWc = 1; }
     if (!hallWc) { waitOk = 0; nb_note(NF_NORM, "no public toilet in the station"); }
     s.can[ST_OFF] = offOk; s.can[ST_WIDTH] = widthOk; s.can[ST_WAIT] = waitOk;
+    return s;
+}
+
+// ---------- MALL norms: the landlord's half of a shopping mall (each tenant is judged by access.h) ----------
+//   PUBLIC    at noon the public walks only into public rooms (never the service corridor, a stair, the staff room)
+//   HOURS     at noon every tenant's till and goods are in reach; at 19:00 the arcade is open but the
+//             shops are shut; at 22:00 the public gets in nowhere
+//   STAIRS    every upstairs shop floor reached on foot by the mall's own stairs and escalators (lifts out of
+//             order; a department store's inside stair doesn't count)
+//   STEPFREE  every upstairs shop floor reached without a step (a lift)
+//   EXITS     the arcade, the gallery and every shop floor reach 2 exits in a fire (no keys: unlocked doors
+//             and panic bars; a shop's own front counts as open), and no single door cuts them off
+//   TOILETS   public toilets (2 or more) and a sink, reachable at noon
+//   FOOD      a food stall, and seats at tables in the arcade
+enum { ML_PUBLIC, ML_HOURS, ML_STAIRS, ML_STEPFREE, ML_EXITS, ML_TOILETS, ML_FOOD, ML_COUNT };
+static const char *ml_name(int c) { static const char *n[] = { "public", "hours", "stairs", "step-free", "exits", "toilets", "food court" }; return n[c]; }
+typedef struct { int malls, tenants, can[ML_COUNT], need[ML_COUNT]; } NbMallScore;
+static uint8_t ml_reached[NB_MAXROOM];
+static void ml_walk(const Prefab *p, int hour, int noLift, int noSteps) {
+    memset(nb_avoid, 0, sizeof nb_avoid);
+    for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int c = p->c[z][y][x].cell;
+        int r = p->c[z][y][x].room, inShop = r && p->room[r].kind == RK_SHOP;   // a shop's own stair isn't the mall's way up
+        if ((noLift && (c == NK_CELL_ELEVATOR || (inShop && nk_is_ramp(c)))) || (noSteps && (nk_is_ramp(c) || nk_is_ladder(c)))) nb_avoid[z][y][x] = 1; }
+    nb_hour = hour; nb_walk(p, 0, WALK_NO_PAY); nb_hour = -1;
+    memset(ml_reached, 0, sizeof ml_reached);
+    for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) if (nb_walked[z][y][x] && p->c[z][y][x].room) ml_reached[p->c[z][y][x].room] = 1;
+}
+// flee from room r (its own doors open), door (bx,by,bz) blocked (bx < 0: none): exits reached
+static int ml_escape(const Prefab *p, int r, int bx, int by, int bz) {
+    static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
+    memset(nb_seed, 0, sizeof nb_seed); memset(nb_avoid, 0, sizeof nb_avoid);
+    for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
+        const NbCell *c = &p->c[z][y][x];
+        if (c->room == r && pf_walkable(p, x, y, z)) nb_seed[z][y][x] = 1;
+        if (c->cell == NK_CELL_DOOR && p->room[r].kind == RK_SHOP && nb_door_of(p, r, x, y, z))
+            for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d];
+                if (pf_in(p, nx, ny, z) && p->c[z][ny][nx].room != r && pf_walkable(p, nx, ny, z)) nb_seed[z][ny][nx] = 1; }
+    }
+    if (bx >= 0) nb_avoid[bz][by][bx] = 1;
+    nb_walk(p, -1, WALK_SEEDED);
+    int n = 0;
+    for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) if (nb_walked[0][y][x] && nb_is_exit(p, x, y, 0)) n++;
+    return n;
+}
+static NbMallScore nb_mall(const Prefab *p) {
+    NbMallScore s = { 0 };
+    char m[96];
+    int nu = p->nunit < 511 ? p->nunit : 511, any = 0;
+    for (int u = 1; u <= nu; u++) { if (p->unitShop[u] == SHOP_MALL + 1) any = 1; }
+    if (!any) return s;
+    s.malls = 1;
+    for (int u = 1; u <= nu; u++) if (p->unitShop[u] && p->unitShop[u] != SHOP_MALL + 1) s.tenants++;
+    for (int c = 0; c < ML_COUNT; c++) s.need[c] = 1;
+    // PUBLIC + noon
+    ml_walk(p, 12, 0, 0);
+    int pubOk = 1;
+    for (int r = 1; r < p->nroom; r++) if (ml_reached[r] && !p->room[r].pub && !rk_open(p->room[r].kind)) {
+        pubOk = 0; snprintf(m, sizeof m, "the public can walk into a %s", rk_name(p->room[r].kind)); nb_note(NF_NORM, m); }
+    s.can[ML_PUBLIC] = pubOk;
+    int hoursOk = 1, lost = 0, wcs = 0, sink = 0, seats = 0, stall = 0;
+    for (int i = 0; i < p->nthing; i++) {
+        const NbThing *t = &p->thing[i]; int r = p->c[t->z][t->y][t->x].room;
+        if (!r || !p->room[r].pub) continue;
+        int u = p->room[r].unit, tenant = u > 0 && p->unitShop[u] && p->unitShop[u] != SHOP_MALL + 1;
+        int reach = nb_walk_reaches_thing(t);
+        if (tenant && (nb_has_cap(t, NKP_CAP_SELLING) || nb_has_cap(t, NKP_CAP_DISPLAY)) && !reach) lost++;
+        if (nb_has_cap(t, NKP_CAP_TOILET) && reach) wcs++;
+        if (nb_has_cap(t, NKP_CAP_WASHING) && reach) sink = 1;
+        if (p->room[r].kind == RK_ARCADE && t->kind == NB_FURN && t->type == NK_FURN_CHAIR && reach) {
+            static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
+            for (int d = 0; d < 4; d++) { int j = pf_thing_at(p, t->x + dx[d], t->y + dy[d], t->z);
+                if (j >= 0 && p->thing[j].kind == NB_FURN && p->thing[j].type == NK_FURN_TABLE) { seats++; break; } }
+        }
+    }
+    for (int u = 1; u <= nu; u++) if (p->unitShop[u] == SHOP_SNACKBAR + 1) stall = 1;
+    if (lost) { hoursOk = 0; snprintf(m, sizeof m, "%d tills or shelves out of the public's reach at noon", lost); nb_note(NF_NORM, m); }
+    s.can[ML_TOILETS] = wcs >= 2 && sink;
+    if (!s.can[ML_TOILETS]) { snprintf(m, sizeof m, "%d public toilets%s (2 and a sink needed)", wcs, sink ? "" : ", no sink"); nb_note(NF_NORM, m); }
+    s.can[ML_FOOD] = stall && seats >= 8;
+    if (!s.can[ML_FOOD]) { snprintf(m, sizeof m, "a food court with %s and %d seats (8 needed)", stall ? "a stall" : "no stall", seats); nb_note(NF_NORM, m); }
+    // evening: the arcade open, the shops shut
+    ml_walk(p, 19, 0, 0);
+    int arcadeOpen = 0, shopOpen = 0;
+    for (int r = 1; r < p->nroom; r++) if (ml_reached[r]) {
+        if (p->room[r].kind == RK_ARCADE) arcadeOpen = 1;
+        int u = p->room[r].unit;
+        if (p->room[r].kind == RK_SHOP && u > 0 && p->unitShop[u] != SHOP_SNACKBAR + 1) shopOpen = 1; }
+    if (!arcadeOpen) { hoursOk = 0; nb_note(NF_NORM, "the arcade shut at 19:00 (the food stalls are still open)"); }
+    if (shopOpen) { hoursOk = 0; nb_note(NF_NORM, "a shop still open to the public at 19:00"); }
+    ml_walk(p, 22, 0, 0);
+    int night = 0; for (int r = 1; r < p->nroom; r++) night += ml_reached[r];
+    if (night) { hoursOk = 0; nb_note(NF_NORM, "the public gets into the mall at 22:00"); }
+    s.can[ML_HOURS] = hoursOk;
+    // STAIRS / STEPFREE: every upstairs shop floor
+    for (int k = 0; k < 2; k++) {
+        ml_walk(p, 12, k == 0, k == 1);
+        int miss = 0;
+        for (int r = 1; r < p->nroom; r++) if (p->room[r].kind == RK_SHOP && p->room[r].z > 0 && p->room[r].cells && !ml_reached[r]) miss++;
+        s.can[k ? ML_STEPFREE : ML_STAIRS] = !miss;
+        if (miss) { snprintf(m, sizeof m, "%d upstairs shops %s", miss, k ? "with no step-free way (a lift)" : "only reached by lift"); nb_note(NF_NORM, m); }
+    }
+    // EXITS
+    int exitsOk = 1;
+    for (int r = 1; r < p->nroom && exitsOk; r++) {
+        const NbRoom *R = &p->room[r];
+        if (!R->cells || !R->pub || !(R->kind == RK_ARCADE || R->kind == RK_SHOP)) continue;
+        int n = ml_escape(p, r, -1, 0, 0);
+        if (n < 2) { exitsOk = 0; snprintf(m, sizeof m, "the %s%s: %d way%s out in a fire (2 needed)", rk_name(R->kind), R->z ? " upstairs" : "", n, n == 1 ? "" : "s"); nb_note(NF_NORM, m); break; }
+        static uint8_t onWay[NB_Z][NB_H][NB_W]; memcpy(onWay, nb_walked, sizeof onWay);
+        for (int z = 0; z < p->d && exitsOk; z++) for (int y = 0; y < p->h && exitsOk; y++) for (int x = 0; x < p->w && exitsOk; x++) {
+            if (!onWay[z][y][x] || p->c[z][y][x].cell != NK_CELL_DOOR || nb_is_exit(p, x, y, z)) continue;
+            if (!ml_escape(p, r, x, y, z)) { exitsOk = 0; snprintf(m, sizeof m, "the %s: both ways out pass the same door", rk_name(R->kind)); nb_note(NF_NORM, m); }
+        }
+    }
+    s.can[ML_EXITS] = exitsOk;
     return s;
 }
 #endif

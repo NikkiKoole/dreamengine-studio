@@ -114,7 +114,7 @@ static void nb_reach(const Prefab *p, int useLift) {
         int x = qx[head], y = qy[head], z = qz[head++];
         int c = p->c[z][y][x].cell;
         static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
-        for (int d = 0; d < 4; d++) NB_PUSH(x + dx[d], y + dy[d], z);
+        for (int d = 0; d < 4; d++) if (pf_step_ok(p, x, y, z, x + dx[d], y + dy[d])) NB_PUSH(x + dx[d], y + dy[d], z);
         if (nk_is_ramp(c)) {   // up the ramp to its high-side exit at z+1
             int ex = x + (c == NK_CELL_RAMP_E) - (c == NK_CELL_RAMP_W), ey = y + (c == NK_CELL_RAMP_S) - (c == NK_CELL_RAMP_N);
             NB_PUSH(ex, ey, z + 1);

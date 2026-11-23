@@ -55,7 +55,7 @@ static void nb_walk(const Prefab *p, int key, int from) {
         int x = qx[head], y = qy[head], z = qz[head++];
         int c = p->c[z][y][x].cell;
         static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
-        for (int d = 0; d < 4; d++) NW_PUSH(x + dx[d], y + dy[d], z);
+        for (int d = 0; d < 4; d++) if (pf_step_ok(p, x, y, z, x + dx[d], y + dy[d])) NW_PUSH(x + dx[d], y + dy[d], z);
         if (nk_is_ramp(c)) {
             int ex = x + (c == NK_CELL_RAMP_E) - (c == NK_CELL_RAMP_W), ey = y + (c == NK_CELL_RAMP_S) - (c == NK_CELL_RAMP_N);
             NW_PUSH(ex, ey, z + 1);
@@ -209,6 +209,7 @@ static NbAccessScore nb_access(const Prefab *p) {
         if (shop_sleeps(p->unitShop[u] - 1)) nb_shop_need[u][SC_SELL] = 0;    // a shelter gives, it doesn't sell
         if (station) nb_shop_need[u][SC_DELIVER] = 0;                       // a station's kiosk is stocked through the hall at night
         nb_shop_need[u][SC_DISPLAY] = !horeca && !factory;   // a cafe serves; it doesn't show goods to take away
+        if (p->unitShop[u] - 1 == SHOP_MALL) nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DISPLAY] = nb_shop_need[u][SC_DELIVER] = 0;   // the landlord sells nothing
         nb_shop_can[u][SC_SELL] = sell;
         nb_shop_need[u][SC_SEATS] = seats > 0; nb_shop_can[u][SC_SEATS] = seats > 0 && !seatsBad;
         if (seatsBad) for (int k = 0; k < seatsBad; k++) nb_note(NF_BUG, "a guest seat no one can use");
@@ -274,7 +275,8 @@ static NbAccessScore nb_access(const Prefab *p) {
             for (int i = 0; i < p->nthing; i++) {
                 const NbThing *t = &p->thing[i];
                 int r = p->c[t->z][t->y][t->x].room;
-                if (!r || p->room[r].unit != u || p->room[r].pub || !nb_walk_reaches_thing(t)) continue;
+                int shared = r && p->room[r].unit == 0 && p->room[r].grp && p->room[r].grp == p->unitGroup[u];   // a mall's shared staff room
+                if (!r || (p->room[r].unit != u && !shared) || p->room[r].pub || !nb_walk_reaches_thing(t)) continue;
                 if (nb_has_cap(t, NKP_CAP_TOILET)) wc = 1;
                 if (nb_has_cap(t, NK_CAP_WATER_SOURCE)) water = 1;
                 if (t->kind == NB_FURN && t->type == NK_FURN_TABLE) {

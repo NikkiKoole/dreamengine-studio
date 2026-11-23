@@ -144,9 +144,11 @@ static void row_lot(Prefab *p, NbRng *rng, RowLotInfo *L, int yB, int yF) {
         int fm = z == 0 ? mCon : mWood;
         for (int y = Y(0); y <= Y(10); y++) for (int x = L->x0; x <= L->x1; x++) pf_floor(p, x, y, z, fm, 0);
         gal_hwall(p, L->x0, L->x1, Y(5), z, mBrick);
-        // the stair: ramp at ly 8-z; the well above last storey's ramp stays open
-        if (z < top) pf_set(p, e, Y(8 - z), z, NK_CELL_RAMP_N, mWood);
-        if (z > 0) { NbCell *c = pf_at(p, e, Y(9 - z), z); c->flags &= ~NB_FLOOR; c->room = 0; }
+        // the stair: ramp N at ly 8 up to a landing; a shop's second flight turns back (ramp S in the column
+        // beside it): navkit enters and leaves a ramp only at its ends, so a straight stack of ramps would
+        // carry you past the middle storey with no way off. The well above each ramp stays open.
+        if (z == 0) pf_set(p, e, Y(8), z, NK_CELL_RAMP_N, mWood);
+        if (z == 1) { NbCell *c = pf_at(p, e, Y(8), z); c->flags &= ~NB_FLOOR; c->room = 0; }
     }
 
     // ===== ground floor =====
@@ -239,19 +241,28 @@ static void row_lot(Prefab *p, NbRng *rng, RowLotInfo *L, int yB, int yF) {
     }
 
     // ===== upstairs =====
+    int fa0 = fa, fb0 = fb, sw = top == 2, ep2 = e == L->x0 ? ep + 1 : ep - 1;   // sw: the switchback takes column ep too
     for (int z = 1; z <= top; z++) {
+        int fa = sw && e == L->x0 ? fa0 + 1 : fa0, fb = sw && e != L->x0 ? fb0 - 1 : fb0;
         // the landing: the middle row across the lot, plus the stair cell you arrive on
         int land = pf_room(p, RK_HALL, u, z);
         for (int x = L->x0; x <= L->x1; x++) pf_at(p, x, Y(6), z)->room = land;
         gal_hwall(p, fa, fb, Y(7), z, mBrick);
-        for (int ly = 7; ly <= 10; ly++) pf_wall(p, ep, Y(ly), z, mBrick);
-        // the stair column: the open well above the ramp below, the arrival (a floor, or the next ramp
-        // up: a straight stair is stacked ramps), the rest wall
+        for (int ly = 7; ly <= 10; ly++) { pf_wall(p, ep, Y(ly), z, mBrick); if (sw) pf_wall(p, ep2, Y(ly), z, mBrick); }
+        // the stair column(s): the open well above the ramp below, the arrival floors, the rest wall
         for (int ly = 7; ly <= 10; ly++) {
             NbCell *c = pf_at(p, e, Y(ly), z);
-            if (ly == 9 - z) { c->cell = NK_CELL_AIR; c->flags &= ~NB_FLOOR; c->room = 0; }
-            else if (z == 1 && ly == 7) c->room = land;     // the arrival from the ground floor
+            if (z == 1 && ly == 8) { c->cell = NK_CELL_AIR; c->flags &= ~NB_FLOOR; c->room = 0; }   // the well
+            else if (ly == 7 || (z == 2 && ly <= 9)) { pf_floor(p, e, Y(ly), z, mWood, land); }      // arrival / landing
             else pf_wall(p, e, Y(ly), z, mBrick);
+        }
+        if (sw && z == 1) {   // the second flight: off the landing at ly 7, ramp S at ly 8, arriving at ly 9 above
+            pf_floor(p, ep, Y(7), z, mWood, land);
+            pf_set(p, ep, Y(8), z, NK_CELL_RAMP_S, mWood); pf_at(p, ep, Y(8), z)->room = land;
+        }
+        if (sw && z == 2) {
+            NbCell *c = pf_at(p, ep, Y(8), z); c->cell = NK_CELL_AIR; c->flags &= ~NB_FLOOR; c->room = 0;   // the well
+            pf_floor(p, ep, Y(9), z, mWood, land);
         }
         // front room
         int frontKind = L->kind == LOT_HOUSE ? RK_BEDROOM : z == 1 ? RK_LIVING : RK_BEDROOM;

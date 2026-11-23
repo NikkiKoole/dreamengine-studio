@@ -206,6 +206,7 @@ static int nk_is_ladder(int c){ return c >= NK_CELL_LADDER_UP && c <= NK_CELL_LA
 #define NB_ESCAPE 8        // a door anyone can open from the inside without a key (a panic bar). PROPOSED
 #define NB_STAFFREL 16     // a secure door the staff release centrally in a fire (a prison). PROPOSED
 #define NB_ASSOC 32        // a door inmates may pass during association hours (cell, day room, yard). PROPOSED
+#define NB_ESCALATOR 64    // this ramp is an escalator (one way, moving). PROPOSED: navkit walks it as a ramp both ways
 
 // ACCESS (proposed, city-1999 "ownership and access"): a door's LOCK says who holds the key.
 //   0            never locked (an inside door)
@@ -238,33 +239,35 @@ enum {  // intended room kinds: the generator's words, NOT navkit's (navkit has 
     RK_LOBBY, RK_STAIR, RK_GALLERY, RK_BALCONY, RK_ROOF, RK_SHOP, RK_STOCK, RK_BAKEHOUSE, RK_GARDEN,
     RK_STAFF, RK_OFFICE, RK_CAFE, RK_PROKITCHEN, RK_TOILETS, RK_TERRACE, RK_WORKHALL, RK_CHANGING, RK_YARD, RK_SEWING, RK_CUTTING,
     RK_PITCH, RK_CARAVAN, RK_SANITARY, RK_DORM, RK_DINING, RK_CELL, RK_DAYROOM, RK_SLUIS, RK_VISIT, RK_CONTROL, RK_FIELD,
-    RK_CONCOURSE, RK_PLATFORM, RK_BRIDGE, RK_TICKETS, RK_COUNT
+    RK_CONCOURSE, RK_PLATFORM, RK_BRIDGE, RK_TICKETS, RK_ARCADE, RK_SERVICE, RK_DOCK, RK_COUNT
 };
 static const char *rk_name(int k) {
     static const char *n[] = { "-","living","kitchen","bedroom","bathroom","wc","hall","storage",
-        "bike shed","lobby","stairs","gallery","balcony","roof","shop","stockroom","bakehouse","garden","staff room","office","cafe","cafe kitchen","toilet lobby","terrace","work hall","changing room","yard","sewing room","cutting room","pitch","caravan","sanitary block","dormitory","dining hall","cell","day room","sally port","visiting room","control room","sports field","station hall","platform","footbridge","ticket office" };
+        "bike shed","lobby","stairs","gallery","balcony","roof","shop","stockroom","bakehouse","garden","staff room","office","cafe","cafe kitchen","toilet lobby","terrace","work hall","changing room","yard","sewing room","cutting room","pitch","caravan","sanitary block","dormitory","dining hall","cell","day room","sally port","visiting room","control room","sports field","station hall","platform","footbridge","ticket office","arcade","service corridor","loading dock" };
     return (k >= 0 && k < RK_COUNT) ? n[k] : "?";
 }
 static int rk_outdoor(int k) { return k == RK_GALLERY || k == RK_BALCONY || k == RK_ROOF || k == RK_GARDEN || k == RK_TERRACE || k == RK_YARD || k == RK_PITCH || k == RK_FIELD || k == RK_PLATFORM; }
 static int rk_open(int k)    { return k == RK_PITCH; }   // someone's, but no door: trespass checks skip it (its caravan locks)
 // rooms goods may be carried through on a delivery (never an office, a corridor or a shop floor)
-static int rk_goods(int k)   { return k == RK_STOCK || k == RK_BAKEHOUSE || k == RK_WORKHALL || k == RK_GARDEN || k == RK_YARD || k == RK_PROKITCHEN || k == RK_CUTTING; }
+static int rk_goods(int k)   { return k == RK_STOCK || k == RK_BAKEHOUSE || k == RK_WORKHALL || k == RK_GARDEN || k == RK_YARD || k == RK_PROKITCHEN || k == RK_CUTTING || k == RK_SERVICE || k == RK_DOCK; }
 static int rk_workplace(int k) { return k == RK_SEWING || k == RK_CUTTING || k == RK_WORKHALL; }   // where people work all day: workplace norms apply
 static int rk_work(int k)    { return k == RK_SHOP || k == RK_STOCK || k == RK_BAKEHOUSE || k == RK_STAFF || k == RK_OFFICE ||
                                      k == RK_CAFE || k == RK_PROKITCHEN || k == RK_TOILETS || k == RK_TERRACE ||
                                      k == RK_WORKHALL || k == RK_CHANGING || k == RK_YARD || k == RK_SEWING || k == RK_CUTTING ||
                                      k == RK_DORM || k == RK_DINING || k == RK_CELL || k == RK_DAYROOM || k == RK_SLUIS ||
                                      k == RK_VISIT || k == RK_CONTROL || k == RK_FIELD || k == RK_CONCOURSE || k == RK_PLATFORM ||
-                                     k == RK_BRIDGE || k == RK_TICKETS; }   // not part of a home
+                                     k == RK_BRIDGE || k == RK_TICKETS || k == RK_ARCADE || k == RK_SERVICE || k == RK_DOCK; }   // not part of a home
 
 // unit = the household it belongs to (0 = the building's common parts); pub = open to the public
 typedef struct { uint8_t kind, pub, grp, who; int16_t unit; int8_t z; int16_t cells; } NbRoom;   // grp: whose group a shared room serves
 enum { WHO_ANY, WHO_MEN, WHO_WOMEN };   // NbRoom.who: a room for one side only (a shelter's wings)
 
-enum { SHOP_GROCER, SHOP_BAKER, SHOP_GREENGROCER, SHOP_SNACKBAR, SHOP_SUPERMARKET, SHOP_CAFE, SHOP_FACTORY, SHOP_ATELIER, SHOP_CAMPING, SHOP_SHELTER, SHOP_PRISON, SHOP_STATION, SHOP_COUNT };
+enum { SHOP_GROCER, SHOP_BAKER, SHOP_GREENGROCER, SHOP_SNACKBAR, SHOP_SUPERMARKET, SHOP_CAFE, SHOP_FACTORY, SHOP_ATELIER, SHOP_CAMPING, SHOP_SHELTER, SHOP_PRISON, SHOP_STATION,
+       SHOP_MALL, SHOP_FASHION, SHOP_SHOES, SHOP_ELECTRONICS, SHOP_BOOKS, SHOP_DRUGSTORE, SHOP_JEWELLER, SHOP_DEPT, SHOP_COUNT };
 static int shop_horeca(int k) { return k == SHOP_SNACKBAR || k == SHOP_CAFE || k == SHOP_SHELTER; }
 static int shop_sleeps(int k) { return k == SHOP_SHELTER || k == SHOP_PRISON; }   // sleeping is what this business is for   // serve to eat/drink there, not goods to take
-static const char *shop_name(int k) { static const char *n[] = { "grocer", "bakery", "greengrocer", "snack bar", "supermarket", "cafe", "factory", "garment atelier", "camping", "night shelter", "prison", "station" }; return (k >= 0 && k < SHOP_COUNT) ? n[k] : "?"; }
+static const char *shop_name(int k) { static const char *n[] = { "grocer", "bakery", "greengrocer", "snack bar", "supermarket", "cafe", "factory", "garment atelier", "camping", "night shelter", "prison", "station",
+        "mall", "clothes shop", "shoe shop", "electronics", "bookshop", "drugstore", "jeweller", "department store" }; return (k >= 0 && k < SHOP_COUNT) ? n[k] : "?"; }
 
 // navkit's FurnitureDef has a `blocking` field (furniture.c: "a blocking cell would drop out of its
 // room"); none of its own furniture uses it yet. A shelf, a checkout, a belt DO block: you walk round
@@ -349,6 +352,19 @@ static int pf_walkable(const Prefab *p, int x, int y, int z) {
     return nk_solid(p->c[z - 1][y][x].cell);
 }
 
+// navkit NavCanEnterFrom / CanStepAcrossRamps (4a82460d): a ramp is entered and left only through its two
+// ends, never across its sides. For a step on one level that means: on or off a ramp only at its LOW end
+// (the high end is the cell one level up, handled by the walkers' climb).
+static int pf_ramp_low(int c, int x, int y, int *lx, int *ly) {
+    if (!nk_is_ramp(c)) return 0;
+    *lx = x - (c == NK_CELL_RAMP_E) + (c == NK_CELL_RAMP_W); *ly = y - (c == NK_CELL_RAMP_S) + (c == NK_CELL_RAMP_N); return 1;
+}
+static int pf_step_ok(const Prefab *p, int x, int y, int z, int nx, int ny) {
+    int lx, ly;
+    if (pf_in(p, x, y, z) && pf_ramp_low(p->c[z][y][x].cell, x, y, &lx, &ly) && (nx != lx || ny != ly)) return 0;
+    if (pf_in(p, nx, ny, z) && pf_ramp_low(p->c[z][ny][nx].cell, nx, ny, &lx, &ly) && (x != lx || y != ly)) return 0;
+    return 1;
+}
 static int nb_hour = -1;   // the clock the access walks use: -1 = "in opening hours" (every public door open)
 static int pf_public_open(const Prefab *p, int x, int y, int z) {
     if (nb_hour < 0) return 1;

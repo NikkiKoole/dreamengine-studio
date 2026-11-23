@@ -18,7 +18,9 @@ office block (see "Build order"). Eighth: the **camping** (an outdoor site; camp
 with a clock, an intake desk, two wings), 0 bugs and 0 broken norms over 40 shelters + 70 others. Tenth:
 the **prison** (the shelter inside out), 0 bugs and 0 broken norms over 30 prisons + 80 others.
 Eleventh: the **station**, 1:1 with navkit's own trains; 0 bugs and 0 broken norms over 40 stations;
-its port of navkit's stop detection found a **navkit bug** (see the station section).
+its port of navkit's stop detection found a **navkit bug** (see the station section), since fixed in navkit
+(ac6a0c5b) and mirrored here. Twelfth: the **shopping mall** (many tenants under one landlord, a
+shared service side, escalators), 0 bugs and 0 broken norms over 30 malls + 150 others.
 
 ## What this is
 
@@ -55,7 +57,10 @@ there so the checks can compare intent with what navkit makes of it). The street
 z 0 sits on the ground.
 
 Stairs are navkit **ramps**: one ramp per storey, switching back in a 2x3 well (ramp N, landing,
-ramp S, ...). A roof hatch is a **ladder** (LADDER_UP below, LADDER_DOWN on the roof). Lifts are
+ramp S, ...). **The ramp rule** (navkit 4a82460d, `CanStepAcrossRamps`): a ramp is entered and left only
+through its low end (same level) or its high end (one level up), never across its sides. Both walkers
+(`nb_reach`, `nb_walk`) apply it via `pf_step_ok` in `nav.h`; so a storey between two flights needs a
+flat landing you step off onto, not a ramp you arrive on. A roof hatch is a **ladder** (LADDER_UP below, LADDER_DOWN on the roof). Lifts are
 navkit **elevator shaft** cells. No new stair vocabulary was needed.
 
 ## Stations: capabilities, not workshops (`runtime/nkbuild/caps.h`)
@@ -136,10 +141,12 @@ pavement in front. Mix: all houses / corner shops (+ one mid-row) / shopping str
   door and stair; living + kitchen + bath on the first floor, bedrooms and a box room on the second.
 - Kinds: **grocer** (shelves + a display fridge), **bakery** (bread shelves; bakehouse with oven, work
   table, tap), **greengrocer** (crates), **snack bar** (fryer behind the counter, a customer table).
-- **A steep Dutch stair is stacked ramps**: one ramp per storey in the 1 m side hall, each one row
-  further back, the cell above each ramp left open. The arrival cell on the first floor can itself be
-  the next ramp up. *To verify on the navkit side:* stepping sideways off a ramp onto a landing at the
-  same level (the reach checks assume navkit allows it, as its walkability rule suggests).
+- **A steep Dutch stair**: one ramp in the 1 m side hall up to a landing. A shop's house has two upper
+  storeys, and its second flight **turns back** (ramp S in the column beside the first, a wall beyond
+  it): the first version stacked the ramps straight, which carried you past the first floor with no
+  way off once the ramp rule was applied (9 of 10 shop rows failed: the kitchens, baths and living
+  rooms of the flat became unreachable). Confirmed with navkit: stepping sideways off a ramp is not
+  allowed.
 
 Generator bugs the checks caught while building it: a lower neighbour's roof overwrote the taller
 shop's party wall (top-floor rooms leaked into the roof); the kitchen windows overwrote the back door
@@ -431,13 +438,54 @@ already claimed. `trackDir` is derived from which side the platform is on, so fo
 (or left of) its track `+trackDir` runs back over cells an earlier stop already claimed: scanning left
 to right, nearly every platform cell starts a new stop. An 82-cell platform above its track makes 11
 stops; the same platform below it makes 75. With `MAX_STATIONS` at 64, one ordinary 4-track station
-(172 stops) blows the cap. The port reproduces it (the check reports it as a GAP); the fix belongs in
-navkit (skip claimed cells in the walk, or walk a fixed direction).
+(172 stops) blew the cap. **Fixed in navkit ac6a0c5b** (both walks stop at the first claimed cell; the
+queue direction flips when only `-trackDir` found cells) and mirrored in `nb_station`: the 82-cell
+platform now gives 11 stops on either side, a 4-track station 44. Overlap is now reported as a BUG
+(the port has drifted); more than 64 stops as a GAP.
 
 Found on the way: the open (ungated) hall left the ticket office and kiosk without a top wall (a
 stranger walked into the ticket office; the gated version's railing had hidden it); the public
 toilets' door sat on a wall junction; platform 1, wider than the hall, could be walked onto from the
 pavement; and "a shop with a turnstile is self-service" asked the station kiosk for cart aisles.
+
+## Shopping mall (`runtime/nkbuild/mall.h`, norms `nb_mall` in `norms.h`)
+
+A 1990s Dutch covered mall (overdekt winkelcentrum), two storeys: many businesses under one roof and a
+**landlord** who owns what they share. Back to front: the service road; a **service corridor** on both
+floors with a goods lift, shared by every tenant (unit 0, group 1, so the dock doors take the tenants'
+group key, the same mechanism as a portiekflat's stairwell); each shop's back door (its own key), a
+stockroom, the sales floor, a glass front with a shutter door that is public in the shop's hours; then
+the **arcade** (the landlord's, public), the glass front with two entrances. Upstairs the shops open
+onto a **gallery** with a railing round an **atrium** that is open down to the arcade; two
+**escalators** (ramps flagged `NB_ESCALATOR`: navkit has no one-way ramp, so they walk both ways for
+now) and a lift. The shop row: a fire stair at the left end (out to the side street), a shared **staff
+room** + wc for every tenant's staff behind the **public toilets**, two **food stalls** (snack-bar
+tenants: fryer + counter + till) facing a food court of tables in the arcade, the tenants (clothes,
+shoes, electronics, books, drugstore, jeweller: shelves on the side walls, clothes racks, gondolas, a
+till by a counter), a second fire stair, and the **anchor**: a two-storey department store with its own
+stair. Hours: the mall 09-21, the shops 10-18, the food stalls 11-20.
+
+Each tenant runs through the access checks as its own business: it sells, shows its goods, gets
+deliveries through the service side only, has a queue at each till, and its staff count the **shared
+staff room** (a unit-0 room of their own group: the one change to the staff check). No tenant can
+walk into another's stockroom. The landlord sells nothing (sell, display, deliveries not asked of it)
+but owns the food court's seats and the public toilets, so the guest checks apply to it.
+
+**Mall norms**: PUBLIC (at noon the public reaches only public rooms: never the service corridor, a
+stair, the staff room), HOURS (at noon every till and shelf is in reach; at 19:00 the arcade is open
+and the shops are shut; at 22:00 nothing), STAIRS (every upstairs shop by the mall's own stairs and
+escalators with the lifts out of order: a department store's inside stair doesn't count, or a tenant
+would carry the mall's circulation), STEP-FREE (by lift), EXITS (the arcade, the gallery and every shop
+reach two exits in a fire, a shop's own front counting as open, and no single door cuts them off),
+TOILETS (two public toilets and a sink), FOOD (a stall, and 8 seats at tables). Proven able to fail:
+the dock and staff doors left unlocked, one shop open till 21:00, the mall doors open till 23:00, the
+customer lift removed, the escalators removed, panic bars on one entrance only, one entrance bricked
+up, no sinks, the food court's tables gone, a tenant's back door unlocked (a neighbour reaches every
+stockroom behind it), the public toilets' door bricked up.
+
+Found on the way: a sabotage test that removed the escalators still passed, because the public went
+up through the department store; real, but the mall can't lean on a tenant's stair, so STAIRS now
+ignores ramps inside shops.
 
 ## Build order (each one adds what later ones need)
 

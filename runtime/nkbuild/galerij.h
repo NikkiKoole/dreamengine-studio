@@ -37,7 +37,7 @@ static int gal_misfit_by[2][256];   // [kind][type] -> count, to say WHAT didn't
 // ---------- furniture placement: keep the room walkable from its doors ----------
 enum { PL_WALL, PL_ANY, PL_NEXT, PL_OPEN };   // against a wall / anywhere / next to an item / off the walls
 static int gal_free(Prefab *p, int x, int y, int z, int room) {
-    return pf_in(p, x, y, z) && p->c[z][y][x].room == room && (p->c[z][y][x].flags & NB_FLOOR) &&
+    return pf_in(p, x, y, z) && p->c[z][y][x].room == room && ((p->c[z][y][x].flags & NB_FLOOR) || z == 0) &&   // ground is floor too (a pitch)
            p->c[z][y][x].cell == NK_CELL_AIR && pf_thing_at(p, x, y, z) < 0;
 }
 // for "can you still get around": a chair is passable (navkit furniture never blocks; you reach a

@@ -2,7 +2,7 @@
 // The world itself is drawn procedurally (cells, glyphs); these sprites are CHROME: one 16x16
 // pixel icon per building kind in the top bar, slot == the cart's bkind:
 //   0 galerijflat · 1 street row · 2 supermarket · 3 portiekflat · 4 cafe · 5 factory · 6 atelier
-//   (bar order: 0 3 1 4 2 5 6)
+//   7 camping   (bar order: 0 3 1 4 2 5 6 7)
 // Transparent bg = index 0 (the colorkey); outlines use 16.
 // pico32 indices used: 4 brown · 5 dk-grey · 6 lt-grey · 7 white · 8 red · 9 orange · 10 yellow
 // · 11 green · 12 blue · 13 indigo · 20 dk-brown · 22 med-grey · 23 lt-yellow · 24 dk-red · 28 true blue.
@@ -118,8 +118,20 @@ function icon_atelier() {
   return flat(outlined(g))
 }
 
+// 7: a camping — a little orange tent and a white caravan on the grass under a blue sky
+function icon_camping() {
+  const g = blank()
+  rectfill(g, 0, 11, 15, 14, 3)                // the grass
+  trifill(g, 1, 11, 7, 11, 4, 5, 9)            // the tent
+  line(g, 4, 6, 4, 11, 25); pixel(g, 4, 10, 0); pixel(g, 4, 9, 0)   // its door flap
+  rectfill(g, 8, 6, 14, 10, 7)                 // the caravan
+  rectfill(g, 9, 7, 10, 8, 12); rectfill(g, 12, 7, 13, 9, 22)       // its window, its door
+  line(g, 8, 10, 14, 10, 6); pixel(g, 10, 11, 5); pixel(g, 7, 9, 5) // skirt, wheel, tow bar
+  return flat(outlined(g))
+}
+
 module.exports = {
   screenW: 480, screenH: 300, scale: 3,
   cellW: 16, cellH: 16,
-  sprites: { 0: icon_galerij(), 1: icon_row(), 2: icon_market(), 3: icon_portiek(), 4: icon_cafe(), 5: icon_factory(), 6: icon_atelier() },
+  sprites: { 0: icon_galerij(), 1: icon_row(), 2: icon_market(), 3: icon_portiek(), 4: icon_cafe(), 5: icon_factory(), 6: icon_atelier(), 7: icon_camping() },
 }

@@ -117,4 +117,146 @@ static NbNormScore nb_norms(const Prefab *p) {
     }
     return s;
 }
+// ---------- CAMPING norms: for every pitch household (unitCamp), simplified Dutch camping rules ----------
+//   SLEEP     the household has its beds (tents sleep 2, caravans their beds)
+//   WATER     a tap within 25 m walking from the pitch
+//   POWER     a caravan pitch within cable reach (3 m) of an electricity post
+//   SANITARY  a sanitary block within 100 m walking, and enough of them: a toilet per 10 pitches, a
+//             shower per 15, a washing-up sink per 20 (the whole site)
+//   FIRE      3 m of open ground between the tents/caravans of different pitches
+//   ENGINE    a fire engine (3 x 3 cells, no hedges, buildings or parked cars) gets from the street to
+//             within hose length (20 m walking) of every tent and caravan door
+enum { CC_SLEEP, CC_WATER, CC_POWER, CC_SANITARY, CC_FIRE, CC_ENGINE, CC_COUNT };
+static const char *cc_name(int c) { static const char *n[] = { "beds", "water", "power", "sanitary", "fire gaps", "fire engine" }; return n[c]; }
+typedef struct { int pitches, toilets, showers, sinks, can[CC_COUNT], need[CC_COUNT]; } NbCampScore;
+
+static int16_t nb_dist[NB_H][NB_W];
+// walking distance on the ground floor from every cell with seed[y][x], over walkable cells
+static void nb_ground_dist(const Prefab *p, uint8_t seed[NB_H][NB_W], int maxd) {
+    static int16_t qx[NB_W * NB_H], qy[NB_W * NB_H]; int h = 0, t = 0;
+    for (int y = 0; y < NB_H; y++) for (int x = 0; x < NB_W; x++) nb_dist[y][x] = -1;
+    for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) if (seed[y][x]) { nb_dist[y][x] = 0; qx[t] = x; qy[t++] = y; }
+    static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
+    while (h < t) {
+        int x = qx[h], y = qy[h++];
+        if (nb_dist[y][x] >= maxd) continue;
+        for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d];
+            if (nx < 0 || ny < 0 || nx >= p->w || ny >= p->h || nb_dist[ny][nx] >= 0 || !pf_walkable(p, nx, ny, 0)) continue;
+            nb_dist[ny][nx] = nb_dist[y][x] + 1; qx[t] = nx; qy[t++] = ny; }
+    }
+}
+// the nearest distance from any cell of unit u's pitch (or a cell next to it) in nb_dist; -1 if none
+static int nb_pitch_dist(const Prefab *p, int u) {
+    int best = -1;
+    for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
+        int r = p->c[0][y][x].room; if (!r || p->room[r].unit != u || p->room[r].kind != RK_PITCH) continue;
+        static const int dx[] = { 0, 1, -1, 0, 0 }, dy[] = { 0, 0, 0, 1, -1 };
+        for (int d = 0; d < 5; d++) { int nx = x + dx[d], ny = y + dy[d];
+            if (nx >= 0 && ny >= 0 && nx < p->w && ny < p->h && nb_dist[ny][nx] >= 0 && (best < 0 || nb_dist[ny][nx] < best)) best = nb_dist[ny][nx]; }
+    }
+    return best;
+}
+static int nb_engine_ok(const Prefab *p, int x, int y) {   // a 3 x 3 vehicle can stand centred here
+    for (int oy = -1; oy <= 1; oy++) for (int ox = -1; ox <= 1; ox++) {
+        int cx = x + ox, cy = y + oy;
+        if (cx < 0 || cy < 0 || cx >= p->w || cy >= p->h) return 0;
+        const NbCell *c = &p->c[0][cy][cx];
+        if (!pf_walkable(p, cx, cy, 0) || c->cell == NK_CELL_BUSH || c->cell == NK_CELL_DOOR) return 0;
+        if (c->room && !rk_outdoor(p->room[c->room].kind)) return 0;
+    }
+    return 1;
+}
+
+static NbCampScore nb_camp(const Prefab *p) {
+    NbCampScore s = { 0 };
+    char m[96];
+    int nu = p->nunit < 511 ? p->nunit : 511;
+    for (int u = 1; u <= nu; u++) s.pitches += p->unitCamp[u];
+    if (!s.pitches) return s;
+    static uint8_t seed[NB_H][NB_W];
+    // the site's facilities
+    for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; int r = p->c[0][t->y][t->x].room;
+        if (!r || p->room[r].kind != RK_SANITARY) continue;
+        if (t->type == NK_FURN_TOILET) s.toilets++; else if (t->type == NKP_FURN_SHOWER) s.showers++; else if (t->type == NKP_FURN_SINK) s.sinks++; }
+    // distances: water taps, power posts, the sanitary blocks
+    static int16_t dWater[NB_H][NB_W], dPower[NB_H][NB_W], dSan[NB_H][NB_W];
+    memset(seed, 0, sizeof seed);
+    for (int i = 0; i < p->nthing; i++) if (p->thing[i].z == 0 && p->thing[i].kind == NB_FURN && p->thing[i].type == NK_FURN_TAP) seed[p->thing[i].y][p->thing[i].x] = 1;
+    nb_ground_dist(p, seed, 200); memcpy(dWater, nb_dist, sizeof dWater);
+    memset(seed, 0, sizeof seed);
+    for (int i = 0; i < p->nthing; i++) if (p->thing[i].z == 0 && nb_has_cap(&p->thing[i], NKP_CAP_POWER)) seed[p->thing[i].y][p->thing[i].x] = 1;
+    nb_ground_dist(p, seed, 200); memcpy(dPower, nb_dist, sizeof dPower);
+    memset(seed, 0, sizeof seed);
+    for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int r = p->c[0][y][x].room; if (r && p->room[r].kind == RK_SANITARY) seed[y][x] = 1; }
+    nb_ground_dist(p, seed, 400); memcpy(dSan, nb_dist, sizeof dSan);
+    // sleeping-unit footprints: tents, and caravans / mobile homes (their rooms plus their walls)
+    static uint16_t foot[NB_H][NB_W]; memset(foot, 0, sizeof foot);
+    for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; int r = p->c[0][t->y][t->x].room;
+        if (t->z == 0 && t->kind == NB_FURN && t->type == NKP_FURN_TENT && r) foot[t->y][t->x] = p->room[r].unit; }
+    for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
+        int r = p->c[0][y][x].room; if (!r || !p->unitCamp[p->room[r].unit] || p->room[r].kind == RK_PITCH) continue;
+        for (int oy = -1; oy <= 1; oy++) for (int ox = -1; ox <= 1; ox++) {
+            int nx = x + ox, ny = y + oy;
+            if (pf_in(p, nx, ny, 0) && (p->c[0][ny][nx].cell == NK_CELL_WALL || p->c[0][ny][nx].cell == NK_CELL_WINDOW || p->c[0][ny][nx].cell == NK_CELL_DOOR || nx == x && ny == y))
+                foot[ny][nx] = p->room[r].unit; }
+    }
+    // the fire engine: 3 x 3 centres reachable from the street, then a 20 m hose from where it stands
+    static uint8_t eng[NB_H][NB_W]; memset(eng, 0, sizeof eng);
+    { static int16_t qx[NB_W * NB_H], qy[NB_W * NB_H]; int h = 0, t = 0;
+      for (int x = 0; x < p->w; x++) for (int y = p->h - 2; y < p->h; y++) if (nb_engine_ok(p, x, y)) { eng[y][x] = 1; qx[t] = x; qy[t++] = y; }
+      static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
+      while (h < t) { int x = qx[h], y = qy[h++];
+          for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d];
+              if (nx < 0 || ny < 0 || nx >= p->w || ny >= p->h || eng[ny][nx] || !nb_engine_ok(p, nx, ny)) continue;
+              eng[ny][nx] = 1; qx[t] = nx; qy[t++] = ny; } } }
+    memset(seed, 0, sizeof seed);
+    for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) if (eng[y][x])
+        for (int oy = -1; oy <= 1; oy++) for (int ox = -1; ox <= 1; ox++) seed[y + oy][x + ox] = 1;
+    nb_ground_dist(p, seed, 20);
+    static int16_t dEng[NB_H][NB_W]; memcpy(dEng, nb_dist, sizeof dEng);   // its own copy: the loop below reuses nb_dist
+    // ---- per pitch ----
+    int fireBad = 0;
+    for (int u = 1; u <= nu; u++) {
+        if (!p->unitCamp[u]) continue;
+        int sleeps = 0, caravan = 0;
+        for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; int r = p->c[t->z][t->y][t->x].room;
+            if (r && p->room[r].unit == u) sleeps += nb_has_cap(t, NK_CAP_SLEEPING); }
+        for (int r = 1; r < p->nroom; r++) if (p->room[r].unit == u && p->room[r].kind != RK_PITCH && p->room[r].cells) caravan = 1;
+        s.need[CC_SLEEP]++; if (sleeps >= p->unitPeople[u]) s.can[CC_SLEEP]++; else nb_note(NF_NORM, "a pitch sleeps fewer than its campers");
+        memcpy(nb_dist, dWater, sizeof dWater); int dw = nb_pitch_dist(p, u);
+        s.need[CC_WATER]++; if (dw >= 0 && dw <= 25) s.can[CC_WATER]++; else nb_note(NF_NORM, "a pitch more than 25 m from a water tap");
+        if (caravan) { memcpy(nb_dist, dPower, sizeof dPower); int dp = nb_pitch_dist(p, u);
+            s.need[CC_POWER]++; if (dp >= 0 && dp <= 3) s.can[CC_POWER]++; else nb_note(NF_NORM, "a caravan out of cable reach of a power post"); }
+        memcpy(nb_dist, dSan, sizeof dSan); int ds = nb_pitch_dist(p, u);
+        s.need[CC_SANITARY]++; if (ds >= 0 && ds <= 100) s.can[CC_SANITARY]++; else nb_note(NF_NORM, "a pitch more than 100 m from a sanitary block");
+        // fire gap: another pitch's tent or caravan within 3 m of open ground (Chebyshev distance <= 3)
+        int close = 0;
+        for (int y = 0; y < p->h && !close; y++) for (int x = 0; x < p->w && !close; x++) {
+            if (foot[y][x] != u) continue;
+            for (int oy = -3; oy <= 3 && !close; oy++) for (int ox = -3; ox <= 3 && !close; ox++) {
+                int nx = x + ox, ny = y + oy;
+                if (nx >= 0 && ny >= 0 && nx < p->w && ny < p->h && foot[ny][nx] && foot[ny][nx] != u) close = 1; }
+        }
+        s.need[CC_FIRE]++; if (!close) s.can[CC_FIRE]++; else fireBad++;
+    }
+    if (fireBad) { snprintf(m, sizeof m, "%d pitches with a neighbour's tent/caravan closer than 3 m", fireBad); nb_note(NF_NORM, m); }
+    // the engine: every tent cell (its neighbours) and every caravan door within hose reach
+    { int units = 0, ok = 0; static uint8_t seenU[512]; memset(seenU, 0, sizeof seenU); static uint8_t okU[512]; memset(okU, 0, sizeof okU);
+      for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
+          int u = foot[y][x]; if (!u) continue;
+          if (!seenU[u]) { seenU[u] = 1; units++; }
+          static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
+          for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d];
+              if (nx >= 0 && ny >= 0 && nx < p->w && ny < p->h && dEng[ny][nx] >= 0 && !foot[ny][nx]) okU[u] = 1; }
+      }
+      for (int u = 0; u < 512; u++) ok += seenU[u] && okU[u];
+      s.need[CC_ENGINE] = units; s.can[CC_ENGINE] = ok;
+      if (ok < units) { snprintf(m, sizeof m, "%d tents/caravans out of a fire engine's hose reach", units - ok); nb_note(NF_NORM, m); } }
+    // the site's ratios
+    int needT = (s.pitches + 9) / 10, needS = (s.pitches + 14) / 15, needK = (s.pitches + 19) / 20;
+    if (s.toilets < needT || s.showers < needS || s.sinks < needK) {
+        snprintf(m, sizeof m, "sanitary for %d pitches: %d/%d toilets, %d/%d showers, %d/%d sinks", s.pitches, s.toilets, needT, s.showers, needS, s.sinks, needK);
+        nb_note(NF_NORM, m); s.can[CC_SANITARY] = 0; }
+    return s;
+}
 #endif

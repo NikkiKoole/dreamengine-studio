@@ -165,7 +165,7 @@ static NbAccessScore nb_access(const Prefab *p) {
         int r = p->c[z][y][x].room;
         if (!r || seen[r] || !nb_walked[z][y][x]) continue;
         const NbRoom *R = &p->room[r];
-        if (R->unit > 0 && !R->pub) {
+        if (R->unit > 0 && !R->pub && !rk_open(R->kind)) {
             seen[r] = 1; s.strangerRooms++;
             snprintf(m, sizeof m, "a stranger can walk into a %s", rk_name(R->kind)); nb_note(NF_BUG, m);
         }
@@ -241,7 +241,7 @@ static NbAccessScore nb_access(const Prefab *p) {
                 seen[r] = 1; s.groupLeaks++;
                 snprintf(m, sizeof m, "a neighbour from another entrance can get into a %s", rk_name(R->kind)); nb_note(NF_BUG, m);
             }
-            if (R->unit > 0 && R->unit != u && !R->pub) {   // the neighbours' own rooms: their key, not ours
+            if (R->unit > 0 && R->unit != u && !R->pub && !rk_open(R->kind)) {   // the neighbours' own rooms: their key, not ours
                 seen[r] = 1; s.neighbourRooms++;
                 snprintf(m, sizeof m, "a household can walk into the neighbours' %s", rk_name(R->kind)); nb_note(NF_BUG, m);
             }

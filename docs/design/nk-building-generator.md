@@ -13,7 +13,8 @@ over 190 mixed buildings. Fifth: the **cafe** (public toilets, guest seats, serv
 conveyor belts, a production check that simulates the goods); 0 failures over 230 mixed buildings.
 Seventh: the **garment atelier**, legal or a sweatshop, with workplace **norms** (a new severity next
 to BUG and GAP); legal ones break no norm, sweatshops exactly their six, over 80 ateliers. Next: the
-office block (see "Build order").
+office block (see "Build order"). Eighth: the **camping** (an outdoor site; camping norms), 0 bugs and
+0 broken norms over 40 campings and 60 other buildings.
 
 ## What this is
 
@@ -300,6 +301,38 @@ door"). The generator's own first bug: the first row of sewing machines blocked 
 New proposed vocabulary: SEWING_MACHINE (capability SEWING; navkit's tailor is a 2x1 workshop, a
 1999 sewing machine is a one-cell station), CUTTING_TABLE, IRON, CLOTHES_RACK, MATTRESS, the panic-bar
 door flag; room kinds sewing room, cutting room.
+
+## Camping (`runtime/nkbuild/camping.h`, norms `nb_camp` in `norms.h`)
+
+The first mostly-outdoor site: a fenced field off the street with one entrance. The reception sits on
+the fence line by the gate (shop counter and till, the warden's office at the back, stockroom and wc
+on the street side with its own delivery door), the car park on the other side of a 3 m gravel main
+road. Bands of 8 x 9 m pitches either side of 3 m gravel lanes, hedges (navkit `CELL_BUSH`) between
+them; in the hedge gaps on the lane a water TAP or a POWER_POST, alternating so every pitch has one
+of each. A sanitary block (toilets, showers, washing-up sinks; public) takes the first slot of each
+band. Pitches by the mix: TENTS (one or two, a camping table, a camping stove, the car), a touring
+CARAVAN (walled 3 x 6: bed, table, stove), a MOBILE HOME (walled 5 x 8: bedroom and living room).
+The prefab grew to 64 deep for it (y is int8: < 128).
+
+Campers (`unitCamp`) aren't judged as homes; a pitch is someone's but has no door, so the trespass
+checks skip it (`rk_open`) while its caravan still locks. **Camping norms** (simplified Dutch rules):
+beds for everyone; a tap within 25 m walking; a caravan within cable reach (3 m) of a power post; a
+sanitary block within 100 m and enough of them (a toilet per 10 pitches, a shower per 15, a sink per
+20); **fire gaps**, 3 m of open ground between neighbours' tents and caravans; and the **fire engine**,
+a 3 x 3 vehicle that can't drive through hedges, buildings or parked cars, getting from the street to
+within hose reach (20 m walking) of every tent and caravan door.
+
+Proven able to fail (taps removed, power posts removed, toilets removed, a tent short, two tents
+either side of a hedge, cars blocking the road where it crosses the hedge line). Three of those first
+"passed" for honest reasons worth keeping: the neighbours' own margins still left 3 m when only one
+tent moved; the fire engine drove round a single car over the verge (grass is drivable); and the
+third was a real CHECKER bug: the engine check read a distance grid the per-pitch loop had already
+overwritten with the sanitary distances, so it could never fail. The misfit count also caught a
+GENERATOR bug that no check could: the placement helper treated only built floors as free, so no
+table ever fit on a grass pitch.
+
+New proposed vocabulary: TENT, CAR, CAMP_STOVE, SHOWER, POWER_POST (capability POWER); room kinds
+pitch, caravan, sanitary block.
 
 ## Build order (each one adds what later ones need)
 

@@ -27,7 +27,7 @@ typedef struct { uint8_t cap, level, places; } NbCap;
 static const char *nb_cap_name(int c) {
     static const char *n[] = { "heat","cutting","striking","water","grinding","flat surface","seating",
         "sleeping","drying","spinning","weaving","tanning","containment" };
-    static const char *p[] = { "COLD_STORAGE","WASHING","TOILET","SELLING","DISPLAY","EXCHANGE","DRINKS","SEWING" };
+    static const char *p[] = { "COLD_STORAGE","WASHING","TOILET","SELLING","DISPLAY","EXCHANGE","DRINKS","SEWING","POWER" };
     if (c >= NK_PROPOSED && c < NKP_CAP_END) return p[c - NK_PROPOSED];
     return (c >= 0 && c < NK_CAP_TYPE_COUNT) ? n[c] : "?";
 }
@@ -80,6 +80,10 @@ static int nb_caps(int kind, int type, NbCap *o) {
         case NKP_FURN_CUTTING_TABLE: C(NK_CAP_FLAT_SURFACE, 2, 2); break;   // two cutters at a big table
         case NKP_FURN_IRON: C(NK_CAP_HEAT_SOURCE, 1, 1); break;
         case NKP_FURN_MATTRESS: C(NK_CAP_SLEEPING, 1, 1); break;
+        case NKP_FURN_TENT: C(NK_CAP_SLEEPING, 1, 2); break;            // a family tent sleeps two
+        case NKP_FURN_CAMP_STOVE: C(NK_CAP_HEAT_SOURCE, 1, 1); break;
+        case NKP_FURN_SHOWER: C(NKP_CAP_WASHING, 2, 1); break;
+        case NKP_FURN_POWER_POST: C(NKP_CAP_POWER, 2, 4); break;        // four hookups
     }
 #undef C
     return n;
@@ -151,7 +155,7 @@ static NbHomeScore nb_homes(const Prefab *p) {
     char m[96];
     for (int u = 1; u <= nu; u++) {
         NbHome *h = &nb_home[u];
-        if (!h->people) continue;   // a business, not a home (the supermarket): access.h judges it
+        if (!h->people || p->unitCamp[u]) continue;   // a business, or campers on a pitch: judged elsewhere
         if (h->squareOnly && h->can[HC_COOK]) h->squareOnly = 0;
         h->can[HC_SLEEP] = h->sleeps >= h->people;
         h->can[HC_TABLE] = h->tableSeats >= h->people;

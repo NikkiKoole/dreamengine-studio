@@ -135,6 +135,7 @@ enum {  // capabilities the spec's list doesn't have; a dwelling and a shop need
     NKP_CAP_EXCHANGE,      // goods in, coins out (the bottle machine): city-1999 "exchange stations"
     NKP_CAP_DRINKS,        // drinks on tap (the cafe's beer tap)
     NKP_CAP_SEWING,        // a sewing machine: one worker's station
+    NKP_CAP_POWER,         // an electricity hookup (a camping's power post)
     NKP_CAP_END
 };
 enum { NKP_CELL_RAILING = NK_PROPOSED,     // balustrade: blocks movement, lets light through, not solid
@@ -148,6 +149,7 @@ enum {
     NKP_FURN_CHECKOUT, NKP_FURN_BELT, NKP_FURN_CHILLER, NKP_FURN_CART_BAY, NKP_FURN_BOTTLE_MACHINE,
     NKP_FURN_BEER_TAP, NKP_FURN_LOCKER,
     NKP_FURN_SEWING_MACHINE, NKP_FURN_CUTTING_TABLE, NKP_FURN_IRON, NKP_FURN_CLOTHES_RACK, NKP_FURN_MATTRESS,
+    NKP_FURN_TENT, NKP_FURN_CAR, NKP_FURN_CAMP_STOVE, NKP_FURN_SHOWER, NKP_FURN_POWER_POST,
     NKP_FURN_END
 };
 #define NK_IS_PROPOSED(id) ((id) >= NK_PROPOSED)
@@ -170,7 +172,7 @@ static const char *nk_furn_name(int f) {
     static const char *n[] = { "-","leaf pile","grass pile","plank bed","chair","toilet","table","tap" };
     static const char *p[] = { "DOUBLE_BED","WARDROBE","DESK","SOFA","TV","BATH","SINK","FRIDGE",
         "BIKE_RACK","MAILBOX","TILL","SHELF","CRATE","OVEN","FRYER","CHECKOUT","BELT","CHILLER","CART_BAY",
-        "BOTTLE_MACHINE","BEER_TAP","LOCKER","SEWING_MACHINE","CUTTING_TABLE","IRON","CLOTHES_RACK","MATTRESS" };
+        "BOTTLE_MACHINE","BEER_TAP","LOCKER","SEWING_MACHINE","CUTTING_TABLE","IRON","CLOTHES_RACK","MATTRESS","TENT","CAR","CAMP_STOVE","SHOWER","POWER_POST" };
     if (f >= NK_PROPOSED && f < NKP_FURN_END) return p[f - NK_PROPOSED];
     return (f >= 0 && f < NK_FURN_TYPE_COUNT) ? n[f] : "?";
 }
@@ -191,7 +193,7 @@ static int nk_is_ladder(int c){ return c >= NK_CELL_LADDER_UP && c <= NK_CELL_LA
 
 // ---------- the prefab ----------
 #define NB_W 128         // x, along the street (NbThing/NbPile store x as int8: 127 is the last cell)
-#define NB_H 40          // y, away from the street (street side = high y)
+#define NB_H 64          // y, away from the street (street side = high y); int8 y: < 128
 #define NB_Z 16          // navkit MAX_GRID_DEPTH
 #define NB_MAXTHING 4096
 #define NB_MAXROOM  1024
@@ -227,14 +229,16 @@ typedef struct { int8_t x, y, z; uint8_t dir; } NbBelt;              // navkit P
 enum {  // intended room kinds: the generator's words, NOT navkit's (navkit has 6 room types)
     RK_NONE, RK_LIVING, RK_KITCHEN, RK_BEDROOM, RK_BATH, RK_WC, RK_HALL, RK_STORAGE, RK_BIKES,
     RK_LOBBY, RK_STAIR, RK_GALLERY, RK_BALCONY, RK_ROOF, RK_SHOP, RK_STOCK, RK_BAKEHOUSE, RK_GARDEN,
-    RK_STAFF, RK_OFFICE, RK_CAFE, RK_PROKITCHEN, RK_TOILETS, RK_TERRACE, RK_WORKHALL, RK_CHANGING, RK_YARD, RK_SEWING, RK_CUTTING, RK_COUNT
+    RK_STAFF, RK_OFFICE, RK_CAFE, RK_PROKITCHEN, RK_TOILETS, RK_TERRACE, RK_WORKHALL, RK_CHANGING, RK_YARD, RK_SEWING, RK_CUTTING,
+    RK_PITCH, RK_CARAVAN, RK_SANITARY, RK_COUNT
 };
 static const char *rk_name(int k) {
     static const char *n[] = { "-","living","kitchen","bedroom","bathroom","wc","hall","storage",
-        "bike shed","lobby","stairs","gallery","balcony","roof","shop","stockroom","bakehouse","garden","staff room","office","cafe","cafe kitchen","toilet lobby","terrace","work hall","changing room","yard","sewing room","cutting room" };
+        "bike shed","lobby","stairs","gallery","balcony","roof","shop","stockroom","bakehouse","garden","staff room","office","cafe","cafe kitchen","toilet lobby","terrace","work hall","changing room","yard","sewing room","cutting room","pitch","caravan","sanitary block" };
     return (k >= 0 && k < RK_COUNT) ? n[k] : "?";
 }
-static int rk_outdoor(int k) { return k == RK_GALLERY || k == RK_BALCONY || k == RK_ROOF || k == RK_GARDEN || k == RK_TERRACE || k == RK_YARD; }
+static int rk_outdoor(int k) { return k == RK_GALLERY || k == RK_BALCONY || k == RK_ROOF || k == RK_GARDEN || k == RK_TERRACE || k == RK_YARD || k == RK_PITCH; }
+static int rk_open(int k)    { return k == RK_PITCH; }   // someone's, but no door: trespass checks skip it (its caravan locks)
 // rooms goods may be carried through on a delivery (never an office, a corridor or a shop floor)
 static int rk_goods(int k)   { return k == RK_STOCK || k == RK_BAKEHOUSE || k == RK_WORKHALL || k == RK_GARDEN || k == RK_YARD || k == RK_PROKITCHEN || k == RK_CUTTING; }
 static int rk_workplace(int k) { return k == RK_SEWING || k == RK_CUTTING || k == RK_WORKHALL; }   // where people work all day: workplace norms apply
@@ -245,9 +249,9 @@ static int rk_work(int k)    { return k == RK_SHOP || k == RK_STOCK || k == RK_B
 // unit = the household it belongs to (0 = the building's common parts); pub = open to the public
 typedef struct { uint8_t kind, pub, grp; int16_t unit; int8_t z; int16_t cells; } NbRoom;   // grp: whose group a shared room serves
 
-enum { SHOP_GROCER, SHOP_BAKER, SHOP_GREENGROCER, SHOP_SNACKBAR, SHOP_SUPERMARKET, SHOP_CAFE, SHOP_FACTORY, SHOP_ATELIER, SHOP_COUNT };
+enum { SHOP_GROCER, SHOP_BAKER, SHOP_GREENGROCER, SHOP_SNACKBAR, SHOP_SUPERMARKET, SHOP_CAFE, SHOP_FACTORY, SHOP_ATELIER, SHOP_CAMPING, SHOP_COUNT };
 static int shop_horeca(int k) { return k == SHOP_SNACKBAR || k == SHOP_CAFE; }   // serve to eat/drink there, not goods to take
-static const char *shop_name(int k) { static const char *n[] = { "grocer", "bakery", "greengrocer", "snack bar", "supermarket", "cafe", "factory", "garment atelier" }; return (k >= 0 && k < SHOP_COUNT) ? n[k] : "?"; }
+static const char *shop_name(int k) { static const char *n[] = { "grocer", "bakery", "greengrocer", "snack bar", "supermarket", "cafe", "factory", "garment atelier", "camping" }; return (k >= 0 && k < SHOP_COUNT) ? n[k] : "?"; }
 
 // navkit's FurnitureDef has a `blocking` field (furniture.c: "a blocking cell would drop out of its
 // room"); none of its own furniture uses it yet. A shelf, a checkout, a belt DO block: you walk round
@@ -256,7 +260,8 @@ static int nb_blocking(int kind, int type) {
     if (kind != NB_FURN) return 0;   // workshops: their tiles are walkable 'X' work tiles
     return type == NKP_FURN_SHELF || type == NKP_FURN_CRATE || type == NKP_FURN_CHECKOUT || type == NKP_FURN_BELT ||
            type == NKP_FURN_CHILLER || type == NKP_FURN_CART_BAY || type == NKP_FURN_BOTTLE_MACHINE ||
-           type == NKP_FURN_SEWING_MACHINE || type == NKP_FURN_CUTTING_TABLE || type == NKP_FURN_CLOTHES_RACK;
+           type == NKP_FURN_SEWING_MACHINE || type == NKP_FURN_CUTTING_TABLE || type == NKP_FURN_CLOTHES_RACK ||
+           type == NKP_FURN_TENT || type == NKP_FURN_CAR;
 }
 
 typedef struct {
@@ -271,6 +276,7 @@ typedef struct {
     uint8_t unitPeople[512];          // residents per unit (1-based), so navkit can spawn the household
     uint8_t unitShop[512];            // 0 = a home; else SHOP_* + 1: this household runs a shop here
     uint8_t unitGroup[512];           // which group key the household holds (NB_BLDKEY + group); 0 by default
+    uint8_t unitCamp[512];            // 1 = campers on a pitch: judged by camp.h, not as a home
     int entX, entY;                   // street entrance cell at z 0 (reachability seed)
 } Prefab;
 

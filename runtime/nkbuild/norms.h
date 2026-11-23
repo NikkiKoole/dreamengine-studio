@@ -1130,4 +1130,83 @@ static NbDomScore nb_domkommuna(const Prefab *p) {
       if (why == 2) nb_note(NF_NORM, "a corridor: both ways out pass the same door"); }
     return s;
 }
+
+// ---------- PANEL-BLOCK norms (a Khrushchyovka): the Soviet housing rules of 1958 ----------
+//   LIFT     more than five storeys needs a lift (the reason they stopped at five)
+//   SPACE    every flat: 9 m2 of living area (living room + bedrooms) a person; a kitchen of 5 m2 or more
+//   THROUGH  no bedroom is WALK-THROUGH: blocking it leaves every other room of its flat reachable from
+//            the front door (a walk-through living room is allowed: counted, it was the type's hallmark)
+//   PANELS   every full-depth bearing wall stands on the 4 m axis grid (the panel factory's module)
+enum { KN_LIFT, KN_SPACE, KN_THROUGH, KN_PANELS, KN_COUNT };
+static const char *kn_name(int c) { static const char *n[] = { "lift", "space", "no bedroom passed through", "panel grid" }; return n[c]; }
+typedef struct { int blocks, flats, storeys, throughLiving, can[KN_COUNT], need[KN_COUNT]; } NbKhrScore;
+static NbKhrScore nb_khrushch(const Prefab *p, int axis0) {
+    NbKhrScore s = { 0 };
+    char m[96];
+    // a panel block: households in stairwell groups, flats with a walk-through-checkable plan; recognised by
+    // its stairs being group-keyed street doors AND no shared kitchens (not a kommunalka) AND no corridor
+    int stairs = 0, corridors = 0;
+    for (int r = 1; r < p->nroom; r++) { if (p->room[r].kind == RK_STAIR && p->room[r].unit == 0 && p->room[r].cells) stairs = 1;
+        if ((p->room[r].kind == RK_HALL || p->room[r].kind == RK_KITCHEN || p->room[r].kind == RK_STREET) && p->room[r].unit == 0 && p->room[r].cells) corridors = 1; }
+    if (!stairs || corridors || axis0 < 0) return s;
+    int nu = p->nunit < 511 ? p->nunit : 511;
+    for (int u = 1; u <= nu; u++) if (p->unitPeople[u] && !p->unitShop[u]) s.flats++;
+    if (!s.flats) return s;
+    s.blocks = 1; for (int c = 0; c < KN_COUNT; c++) s.need[c] = 1;
+    // LIFT
+    int lift = 0, top = 0;
+    for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { if (p->c[z][y][x].cell == NK_CELL_ELEVATOR) lift = 1;
+        int r = p->c[z][y][x].room; if (r && p->room[r].unit > 0 && z + 1 > top) top = z + 1; }
+    s.storeys = top; s.can[KN_LIFT] = top <= 5 || lift;
+    if (!s.can[KN_LIFT]) { snprintf(m, sizeof m, "%d storeys and no lift (one from six up)", top); nb_note(NF_NORM, m); }
+    // SPACE
+    static int liv[512], kit[512]; memset(liv, 0, sizeof liv); memset(kit, 0, sizeof kit);
+    for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int r = p->c[z][y][x].room; if (!r) continue; int u = p->room[r].unit;
+        if (u <= 0 || u >= 512) continue;
+        if (p->room[r].kind == RK_LIVING || p->room[r].kind == RK_BEDROOM) liv[u]++;
+        if (p->room[r].kind == RK_KITCHEN) kit[u]++; }
+    int cramped = 0, smallKit = 0;
+    for (int u = 1; u <= nu; u++) { if (!p->unitPeople[u] || p->unitShop[u]) continue;
+        if (liv[u] < 9 * p->unitPeople[u]) cramped++; if (kit[u] < 5) smallKit++; }
+    s.can[KN_SPACE] = !cramped && !smallKit;
+    if (cramped) { snprintf(m, sizeof m, "%d flats below 9 m2 of living area a person", cramped); nb_note(NF_NORM, m); }
+    if (smallKit) { snprintf(m, sizeof m, "%d kitchens under 5 m2", smallKit); nb_note(NF_NORM, m); }
+    // THROUGH: per flat, from its front door (the door locked with its key), block each bedroom in turn
+    int through = 0;
+    for (int u = 1; u <= nu; u++) {
+        if (!p->unitPeople[u] || p->unitShop[u]) continue;
+        int dx0 = -1, dy0 = 0, dz0 = 0;
+        for (int z = 0; z < p->d && dx0 < 0; z++) for (int y = 0; y < p->h && dx0 < 0; y++) for (int x = 0; x < p->w && dx0 < 0; x++)
+            if (p->c[z][y][x].cell == NK_CELL_DOOR && p->c[z][y][x].lock == u) { dx0 = x; dy0 = y; dz0 = z; }
+        if (dx0 < 0) continue;
+        for (int b = 1; b < p->nroom; b++) {
+            if (p->room[b].unit != u || !p->room[b].cells || (p->room[b].kind != RK_BEDROOM && p->room[b].kind != RK_LIVING)) continue;
+            memset(nb_seed, 0, sizeof nb_seed[0] * p->d); memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d);
+            nb_seed[dz0][dy0][dx0] = 1;
+            for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
+                int r = p->c[z][y][x].room; if (r == b) nb_avoid[z][y][x] = 1;
+                if (r && p->room[r].unit != u) nb_avoid[z][y][x] = 1; }   // stay inside the flat
+            nb_walk(p, u, WALK_SEEDED);
+            static uint8_t got[NB_MAXROOM]; memset(got, 0, sizeof got);
+            for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) if (nb_walked[z][y][x] && p->c[z][y][x].room) got[p->c[z][y][x].room] = 1;
+            int cut = 0; for (int r = 1; r < p->nroom; r++) if (p->room[r].unit == u && r != b && p->room[r].cells && !got[r]) cut = 1;
+            if (cut) { if (p->room[b].kind == RK_LIVING) s.throughLiving++; else through++; }
+        }
+    }
+    s.can[KN_THROUGH] = !through;
+    if (through) { snprintf(m, sizeof m, "%d walk-through bedrooms", through); nb_note(NF_NORM, m); }
+    if (s.throughLiving) { snprintf(m, sizeof m, "%d walk-through living rooms (the type's own)", s.throughLiving); nb_note(NF_NOTE, m); }
+    // PANELS: a wall column spanning the block's whole depth at a floor is a bearing wall: on the grid?
+    int off = 0;
+    for (int z = 0; z < p->d; z++) for (int x = 0; x < p->w; x++) {
+        int run = 0, best = 0, any = 0;
+        for (int y = 0; y < p->h; y++) { int w = p->c[z][y][x].cell == NK_CELL_WALL || p->c[z][y][x].cell == NK_CELL_WINDOW || p->c[z][y][x].cell == NK_CELL_DOOR;
+            run = w ? run + 1 : 0; if (run > best) best = run;
+            int r = p->c[z][y][x].room; if (r && p->room[r].unit > 0) any = 1; }
+        (void)any;
+        if (best >= 12 && (x - axis0) % 4 != 0) { off++; break; }
+    }
+    s.can[KN_PANELS] = !off; if (off) nb_note(NF_NORM, "a bearing wall off the 4 m panel grid");
+    return s;
+}
 #endif

@@ -2,7 +2,7 @@
 // The world itself is drawn procedurally (cells, glyphs); these sprites are CHROME: one 16x16
 // pixel icon per building kind in the top bar, slot == the cart's bkind:
 //   0 galerijflat · 1 street row · 2 supermarket · 3 portiekflat · 4 cafe · 5 factory · 6 atelier
-//   7 camping · 8 night shelter · 9 prison · 10 station · 11 mall · 12 castle · 13 brutalist slab · 14 kommunalka · 15 dom-kommuna   (bar order: 0 3 13 14 15 1 4 2 11 5 6 7 8 9 10 12)
+//   7 camping · 8 night shelter · 9 prison · 10 station · 11 mall · 12 castle · 13 brutalist slab · 14 kommunalka · 15 dom-kommuna · 16 khrushchyovka   (bar order: 0 3 13 14 15 16 1 4 2 11 5 6 7 8 9 10 12)
 // Transparent bg = index 0 (the colorkey); outlines use 16.
 // pico32 indices used: 4 brown · 5 dk-grey · 6 lt-grey · 7 white · 8 red · 9 orange · 10 yellow
 // · 11 green · 12 blue · 13 indigo · 20 dk-brown · 22 med-grey · 23 lt-yellow · 24 dk-red · 28 true blue.
@@ -250,8 +250,21 @@ function icon_narkomfin() {
   return flat(outlined(g))
 }
 
+// 16: a khrushchyovka — a pale five-storey panel block, the panel joints in a grid, small windows,
+//     two section entrances with little canopies
+function icon_khrushch() {
+  const g = blank()
+  rectfill(g, 0, 3, 15, 14, 6)                 // the block (pale panels)
+  for (let x = 0; x <= 15; x += 3) line(g, x, 3, x, 14, 22)   // the panel joints
+  for (let y = 5; y <= 13; y += 2) line(g, 0, y, 15, y, 22)
+  for (let y = 4; y <= 12; y += 2) for (let x = 1; x <= 14; x += 3) pixel(g, x, y, (x * 3 + y) % 5 ? 12 : 10)   // windows, a few lit
+  for (const x of [4, 11]) { rectfill(g, x, 12, x + 1, 14, 20); line(g, x - 1, 11, x + 2, 11, 5) }   // entrances + canopies
+  line(g, 0, 3, 15, 3, 5)                      // the flat roof
+  return flat(outlined(g))
+}
+
 module.exports = {
   screenW: 480, screenH: 300, scale: 3,
   cellW: 16, cellH: 16,
-  sprites: { 0: icon_galerij(), 1: icon_row(), 2: icon_market(), 3: icon_portiek(), 4: icon_cafe(), 5: icon_factory(), 6: icon_atelier(), 7: icon_camping(), 8: icon_shelter(), 9: icon_prison(), 10: icon_station(), 11: icon_mall(), 12: icon_castle(), 13: icon_unite(), 14: icon_kommunalka(), 15: icon_narkomfin() },
+  sprites: { 0: icon_galerij(), 1: icon_row(), 2: icon_market(), 3: icon_portiek(), 4: icon_cafe(), 5: icon_factory(), 6: icon_atelier(), 7: icon_camping(), 8: icon_shelter(), 9: icon_prison(), 10: icon_station(), 11: icon_mall(), 12: icon_castle(), 13: icon_unite(), 14: icon_kommunalka(), 15: icon_narkomfin(), 16: icon_khrushch() },
 }

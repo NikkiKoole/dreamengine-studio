@@ -631,6 +631,27 @@ out, the laundry's sinks out, the west stair's corridor doors without panic bars
 The kommunalka norms now skip a group with a canteen (it is a commune); a cross-check runs every norm set
 on every kind of building: each is judged by its own only.
 
+## Khrushchyovka: the panel block, from a catalogue (`runtime/nkbuild/khrushch.h`, norms `nb_khrushch`)
+
+The Soviet mass housing of 1958 on (the GDR's Plattenbau is its cousin), generated the way it was
+DESIGNED: from a catalogue. A 4 m axis grid (a 3 m room plus a 1 m bearing wall: our 1 m cells make the
+walls thick, so the flats come out a little larger than the originals). The catalogue holds three FLAT
+PLANS, drawn as templates like navkit's workshops (1K: the room doubles as bedroom and living; 2K: the
+living room is WALK-THROUGH and the parents sleep in it; 3K: living walk-through to one bedroom, the
+other off the hall), each with the COMBINED bathroom (bath, wc and sink in one small room) and a kitchen
+the family eats in, plus the typical SECTIONS that pair two plans round a stair (one mirrored). A building
+is a row of sections the seed picks; five storeys, no lift; each section its own street door and key.
+Partitions inside a flat go where the plan says; the bearing walls stand on the axes.
+
+**Panel norms**: LIFT (more than five storeys needs one: why they stopped at five), SPACE (9 m2 of living
+area a person, a kitchen of 5 m2 or more), NO BEDROOM PASSED THROUGH (block each bedroom: the flat's
+other rooms still reached from its front door; a walk-through living room is allowed and counted),
+PANEL GRID (every full-depth bearing wall on the 4 m axes). The grid's origin is passed in (the cart
+gives it only for this kind), so no other building is judged as a panel block. Proven able to fail
+(`neg17`): a sixth storey without a lift, a bearing wall off the grid, a bedroom reachable only through
+another, a kitchen walled down under 5 m2, a family taking in three. 200 blocks clean. The cart's top
+bar now holds seventeen icons; its help text is shorter.
+
 ## Variation (the seed decides the building, not just the furniture)
 
 Until the castle, the seed mostly moved doors and furniture; the shelter, the prison and the station

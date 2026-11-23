@@ -2,7 +2,7 @@
 // The world itself is drawn procedurally (cells, glyphs); these sprites are CHROME: one 16x16
 // pixel icon per building kind in the top bar, slot == the cart's bkind:
 //   0 galerijflat · 1 street row · 2 supermarket · 3 portiekflat · 4 cafe · 5 factory · 6 atelier
-//   7 camping · 8 night shelter · 9 prison · 10 station · 11 mall · 12 castle · 13 brutalist slab · 14 kommunalka · 15 dom-kommuna · 16 khrushchyovka · 17 microrayon · 18 factory-kitchen · 19 office block · 20 primary school   (bar order: 0 3 13 14 15 16 17 1 4 20 2 11 5 18 19 6 7 8 9 10 12)
+//   7 camping · 8 night shelter · 9 prison · 10 station · 11 mall · 12 castle · 13 brutalist slab · 14 kommunalka · 15 dom-kommuna · 16 khrushchyovka · 17 microrayon · 18 factory-kitchen · 19 office block · 20 primary school · 21 GP practice   (bar order: 0 3 13 14 15 16 17 1 4 20 21 2 11 5 18 19 6 7 8 9 10 12; two rows)
 // Transparent bg = index 0 (the colorkey); outlines use 16.
 // pico32 indices used: 4 brown · 5 dk-grey · 6 lt-grey · 7 white · 8 red · 9 orange · 10 yellow
 // · 11 green · 12 blue · 13 indigo · 20 dk-brown · 22 med-grey · 23 lt-yellow · 24 dk-red · 28 true blue.
@@ -326,8 +326,24 @@ function icon_school() {
   return flat(outlined(g))
 }
 
+// 21: a GP practice — a low brick practice with the doctors' nameplate, and the pharmacy next door
+//     under its green cross
+function icon_gp() {
+  const g = blank()
+  rectfill(g, 0, 6, 15, 14, 4)                 // the building
+  line(g, 0, 6, 15, 6, 5)                      // the flat roof
+  line(g, 10, 6, 10, 14, 5)                    // the party wall: the pharmacy on the right
+  rectfill(g, 1, 8, 3, 10, 12); rectfill(g, 6, 8, 8, 10, 12)   // the waiting room's windows
+  rectfill(g, 4, 11, 5, 14, 20)                // the practice's door
+  rectfill(g, 1, 12, 2, 12, 7)                 // the nameplate
+  rectfill(g, 11, 9, 14, 11, 12); rectfill(g, 13, 12, 14, 14, 20)   // the pharmacy's shop window, its door
+  rectfill(g, 12, 2, 14, 4, 11); line(g, 13, 1, 13, 5, 11); line(g, 11, 3, 15, 3, 11)   // the green cross
+  pixel(g, 13, 3, 7)
+  return flat(outlined(g))
+}
+
 module.exports = {
   screenW: 480, screenH: 300, scale: 3,
   cellW: 16, cellH: 16,
-  sprites: { 0: icon_galerij(), 1: icon_row(), 2: icon_market(), 3: icon_portiek(), 4: icon_cafe(), 5: icon_factory(), 6: icon_atelier(), 7: icon_camping(), 8: icon_shelter(), 9: icon_prison(), 10: icon_station(), 11: icon_mall(), 12: icon_castle(), 13: icon_unite(), 14: icon_kommunalka(), 15: icon_narkomfin(), 16: icon_khrushch(), 17: icon_microrayon(), 18: icon_fkitchen(), 19: icon_office(), 20: icon_school() },
+  sprites: { 0: icon_galerij(), 1: icon_row(), 2: icon_market(), 3: icon_portiek(), 4: icon_cafe(), 5: icon_factory(), 6: icon_atelier(), 7: icon_camping(), 8: icon_shelter(), 9: icon_prison(), 10: icon_station(), 11: icon_mall(), 12: icon_castle(), 13: icon_unite(), 14: icon_kommunalka(), 15: icon_narkomfin(), 16: icon_khrushch(), 17: icon_microrayon(), 18: icon_fkitchen(), 19: icon_office(), 20: icon_school(), 21: icon_gp() },
 }

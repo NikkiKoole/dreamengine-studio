@@ -1646,4 +1646,121 @@ static NbSchoolScore nb_school(const Prefab *p) {
     if (night) nb_note(NF_NORM, "the school is open at 22:00");
     return s;
 }
+
+// ---------- GP PRACTICE norms (unitShop SHOP_GP) ----------
+//   COUNTER   at 10:00 a patient from the street reaches the intake desk, and the assistants reach it
+//   WAITING   bench places in the waiting room: 4 for every consulting room
+//   PRIVACY   from the waiting room a patient reaches every consulting room without passing through another
+//             consulting or treatment room, and no treatment room except through its own consulting room
+//   TREATMENT every consulting room has its treatment room behind it: a couch, a sink, no other door
+//   STAFF     the staff from the back alley reach the back door of every consulting room, the assistants'
+//             room and the staff room without crossing the waiting room, the hall or anyone's consultation
+//   WC        a patients' toilet and a sink, reached from the waiting room
+//   ESCAPE    the waiting room, the hall and the patients' corridor: 2 exits in a fire, no single door on both ways
+//   HOURS     at 10:00 the waiting room is open to the street; at 22:00 nothing of the practice
+enum { GP_COUNTER, GP_WAITING, GP_PRIVACY, GP_TREAT, GP_STAFF, GP_WC, GP_ESCAPE, GP_HOURS, GP_COUNT };
+static const char *gpn_name(int c) { static const char *n[] = { "counter", "waiting", "privacy", "treatment", "staff route", "wc", "escape", "hours" }; return n[c]; }
+typedef struct { int practices, consults, places, can[GP_COUNT], need[GP_COUNT]; } NbGpScore;
+static void gp_seed_room(const Prefab *p, int kind, int unit) {
+    for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int r = p->c[z][y][x].room; if (r && p->room[r].kind == kind && p->room[r].unit == unit) nb_seed[z][y][x] = 1; }
+}
+static NbGpScore nb_gp(const Prefab *p) {
+    NbGpScore s = { 0 };
+    char m[96];
+    int nu = p->nunit < 511 ? p->nunit : 511, u = 0;
+    for (int k = 1; k <= nu; k++) if (p->unitShop[k] == SHOP_GP + 1) u = k;
+    if (!u) return s;
+    s.practices = 1; for (int c = 0; c < GP_COUNT; c++) s.need[c] = 1;
+    static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
+    for (int r = 1; r < p->nroom; r++) if (p->room[r].kind == RK_CONSULT && p->room[r].unit == u && p->room[r].cells) s.consults++;
+#define GP_CLINIC(k) ((k) == RK_CONSULT || (k) == RK_EXAM)
+    // ---- from the waiting room, keeping out of every consultation ----
+    memset(nb_seed, 0, sizeof nb_seed[0] * p->d); memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d);
+    gp_seed_room(p, RK_WAITING, u);
+    for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int r = p->c[z][y][x].room; if (r && p->room[r].kind == RK_CONSULT) nb_avoid[z][y][x] = 1; }
+    nb_hour = 10; nb_walk(p, 0, WALK_SEEDED);
+    int examLeak = 0, places = 0, wc = 0, sink = 0;
+    for (int r = 1; r < p->nroom; r++) if (p->room[r].kind == RK_EXAM && p->room[r].unit == u && p->room[r].cells && of_room_reached(p, r)) {
+        int own = 0;   // the assistants' treatment room is off the corridor on purpose: a treatment room counts as leaked only if a consulting room is its door
+        for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) if (p->c[0][y][x].cell == NK_CELL_DOOR && nb_door_of(p, r, x, y, 0))
+            for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d]; if (pf_in(p, nx, ny, 0) && p->c[0][ny][nx].room && p->room[p->c[0][ny][nx].room].kind == RK_CONSULT) own = 1; }
+        if (own) examLeak++; }
+    for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; int r = p->c[t->z][t->y][t->x].room; if (!r || p->room[r].unit != u || !nb_walk_reaches_thing(t)) continue;
+        if (p->room[r].kind == RK_WAITING && t->kind == NB_FURN && t->type == NKP_FURN_BENCH) places += 3;
+        if (p->room[r].kind == RK_WC && p->room[r].pub) { if (nb_has_cap(t, NKP_CAP_TOILET)) wc = 1; if (nb_has_cap(t, NKP_CAP_WASHING)) sink = 1; } }
+    s.places = places;
+    s.can[GP_WAITING] = places >= 4 * s.consults; if (!s.can[GP_WAITING]) { snprintf(m, sizeof m, "%d places in the waiting room for %d doctors (4 each)", places, s.consults); nb_note(NF_NORM, m); }
+    s.can[GP_WC] = wc && sink; if (!s.can[GP_WC]) nb_note(NF_NORM, "no patients' toilet with a sink off the waiting room");
+    // each consulting room, through no other
+    int through = 0;
+    for (int k = 1; k < p->nroom; k++) {
+        if (p->room[k].kind != RK_CONSULT || p->room[k].unit != u || !p->room[k].cells) continue;
+        memset(nb_seed, 0, sizeof nb_seed[0] * p->d); memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d);
+        gp_seed_room(p, RK_WAITING, u);
+        for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int r = p->c[z][y][x].room; if (r && r != k && GP_CLINIC(p->room[r].kind)) nb_avoid[z][y][x] = 1; }
+        nb_walk(p, 0, WALK_SEEDED);
+        if (!of_room_reached(p, k)) through++;
+    }
+    s.can[GP_PRIVACY] = !examLeak && !through;
+    if (examLeak) { snprintf(m, sizeof m, "%d treatment rooms reached without their consulting room", examLeak); nb_note(NF_NORM, m); }
+    if (through) { snprintf(m, sizeof m, "%d consulting rooms only through someone else's consultation", through); nb_note(NF_NORM, m); }
+    // TREATMENT: per consulting room, a treatment room behind it (couch + sink, its only door into it)
+    int treatBad = 0;
+    for (int k = 1; k < p->nroom; k++) {
+        if (p->room[k].kind != RK_CONSULT || p->room[k].unit != u || !p->room[k].cells) continue;
+        int good = 0;
+        for (int y = 0; y < p->h && !good; y++) for (int x = 0; x < p->w && !good; x++) {
+            if (p->c[0][y][x].cell != NK_CELL_DOOR || !nb_door_of(p, k, x, y, 0)) continue;
+            for (int d = 0; d < 4 && !good; d++) { int nx = x + dx[d], ny = y + dy[d]; if (!pf_in(p, nx, ny, 0)) continue; int e = p->c[0][ny][nx].room;
+                if (!e || p->room[e].kind != RK_EXAM) continue;
+                int doors = 0, couch = 0, wsink = 0;
+                for (int yy = 0; yy < p->h; yy++) for (int xx = 0; xx < p->w; xx++) if (p->c[0][yy][xx].cell == NK_CELL_DOOR && nb_door_of(p, e, xx, yy, 0)) doors++;
+                for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; if (p->c[t->z][t->y][t->x].room != e) continue; if (t->kind == NB_FURN && t->type == NKP_FURN_COUCH) couch = 1; if (nb_has_cap(t, NKP_CAP_WASHING)) wsink = 1; }
+                good = doors == 1 && couch && wsink; }
+        }
+        if (!good) treatBad++;
+    }
+    s.can[GP_TREAT] = !treatBad; if (treatBad) { snprintf(m, sizeof m, "%d consulting rooms without their own treatment room (couch, sink)", treatBad); nb_note(NF_NORM, m); }
+    // COUNTER
+    int desk = 0, deskStaff = 0;
+    memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d); nb_walk(p, 0, WALK_NO_PAY);
+    for (int i = 0; i < p->nthing; i++) if (p->thing[i].type == NKP_FURN_INTAKE_DESK && p->thing[i].kind == NB_FURN && nb_walk_reaches_thing(&p->thing[i])) desk = 1;
+    nb_hour = -1; nb_walk(p, u, WALK_ALL_EDGES);
+    for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; if (t->type != NKP_FURN_INTAKE_DESK || t->kind != NB_FURN) continue;
+        for (int d = 0; d < 4; d++) { int x = t->x + dx[d], y = t->y + dy[d]; if (pf_in(p, x, y, 0) && nb_walked[0][y][x]) deskStaff = 1; } }
+    s.can[GP_COUNTER] = desk && deskStaff; if (!s.can[GP_COUNTER]) nb_note(NF_NORM, "no intake desk the patients and the assistants both reach");
+    // STAFF ROUTE: from the alley (the back row of the site)
+    memset(nb_seed, 0, sizeof nb_seed[0] * p->d); memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d);
+    for (int x = 0; x < p->w; x++) nb_seed[0][0][x] = 1;
+    for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int r = p->c[z][y][x].room; if (!r) continue; int k = p->room[r].kind;
+        if (GP_CLINIC(k) || k == RK_WAITING || k == RK_LOBBY) nb_avoid[z][y][x] = 1; }
+    nb_walk(p, u, WALK_SEEDED);   // (the assistants work at the front: they may use the patients' corridor)
+    int staffBad = 0;
+    for (int r = 1; r < p->nroom; r++) if (p->room[r].unit == u && p->room[r].cells && p->room[r].kind == RK_OFFICE && !of_room_reached(p, r)) staffBad++;
+    for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int r = p->c[z][y][x].room; if (r && p->room[r].pub) nb_avoid[z][y][x] = 1; }
+    nb_walk(p, u, WALK_SEEDED);   // the doctors: their consulting rooms from the staff side, never through the patients' parts
+    for (int r = 1; r < p->nroom; r++) {
+        if (p->room[r].unit != u || !p->room[r].cells) continue; int k = p->room[r].kind;
+        if (k == RK_CONSULT) { int ok = 0; for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) if (nb_walked[0][y][x] && p->c[0][y][x].cell == NK_CELL_DOOR && nb_door_of(p, r, x, y, 0)) ok = 1; if (!ok) staffBad++; }
+        if (k == RK_STAFF && !of_room_reached(p, r)) staffBad++;
+    }
+    s.can[GP_STAFF] = !staffBad; if (staffBad) { snprintf(m, sizeof m, "%d staff rooms or consulting rooms the staff reach only through the patients", staffBad); nb_note(NF_NORM, m); }
+    // ESCAPE
+    { static uint8_t want[NB_MAXROOM]; memset(want, 0, sizeof want);
+      for (int r = 1; r < p->nroom; r++) { int k = p->room[r].kind; want[r] = p->room[r].unit == u && p->room[r].pub && (k == RK_WAITING || k == RK_LOBBY || k == RK_HALL); }
+      int why, n, bad = nb_escape_rooms(p, want, 1, 0, &why, &n);
+      s.can[GP_ESCAPE] = !bad;
+      if (why == 1) { snprintf(m, sizeof m, "the %s: %d way%s out in a fire (2 needed)", rk_name(p->room[bad].kind), n, n == 1 ? "" : "s"); nb_note(NF_NORM, m); }
+      if (why == 2) { snprintf(m, sizeof m, "the %s: both ways out pass the same door", rk_name(p->room[bad].kind)); nb_note(NF_NORM, m); } }
+    // HOURS
+    memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d);
+    nb_hour = 10; nb_walk(p, 0, WALK_NO_PAY);
+    int open = 0; for (int r = 1; r < p->nroom; r++) if (p->room[r].kind == RK_WAITING && p->room[r].unit == u && of_room_reached(p, r)) open = 1;
+    nb_hour = 22; nb_walk(p, 0, WALK_NO_PAY); nb_hour = -1;
+    int night = 0; for (int r = 1; r < p->nroom; r++) if (p->room[r].unit == u && p->room[r].cells && of_room_reached(p, r)) night = 1;
+    s.can[GP_HOURS] = open && !night;
+    if (!open) nb_note(NF_NORM, "the waiting room is shut at 10:00"); if (night) nb_note(NF_NORM, "the practice is open at 22:00");
+#undef GP_CLINIC
+    return s;
+}
 #endif

@@ -779,6 +779,34 @@ gym's door from the corridor bricked up (gym), no panic bar but the front door's
 way out), the front door left unlocked at night (hours), a shed over half the playground (yard). 200
 schools clean, one and two streams.
 
+## GP practice, with a pharmacy next door (`runtime/nkbuild/gp.h`, norms `nb_gp`)
+
+A 1990s Dutch group practice (huisartsenpraktijk) of 2-5 doctors (`SHOP_GP`), and a PHARMACY
+(`SHOP_PHARMACY`, judged as a shop: sell, show, deliveries from the alley, its staff). Two ROUTES: the
+PATIENTS from the street (the HALL with the intake desk, the WAITING ROOM with its benches, the patients'
+corridor, a consulting room when called) and the STAFF from the back alley (the back door, the STAFF
+CORRIDOR behind the consulting rooms, a staff passage through to the front for the assistants). Each
+doctor has a CONSULTING ROOM (`RK_CONSULT`: the desk, the doctor behind it and the patient across) with a
+door from each corridor, and behind it a TREATMENT ROOM (`RK_EXAM`: the couch, proposed `COUCH`, a sink)
+entered only through it. The front row: the assistants' room behind the intake desk (a hatch), the
+waiting room, the patients' wc, the assistants' own treatment room (blood tests, dressings). The access
+check now counts a chair at a desk as seated (the patient across from the doctor), and the café's
+guest-toilet rule does not apply to a practice (its own WC norm does).
+
+**Practice norms** (`nb_gp`): COUNTER (the intake desk reached by patients from the street and by the
+assistants), WAITING (4 bench places a doctor), PRIVACY (every consulting room reached from the waiting
+room through no other consultation; no treatment room reached except through its consulting room),
+TREATMENT (each consulting room has its own: couch, sink, one door), STAFF ROUTE (the doctors reach their
+consulting rooms' back doors and the staff room from the alley without the patients' parts; the
+assistants reach their room without the waiting room or the hall), WC (a patients' toilet and sink off
+the waiting room), ESCAPE (the waiting room, the hall, the corridor), HOURS (8-17).
+
+Proven able to fail (`neg22`): a door between two doctors' suites (treatment), a suite entered through
+its treatment room (privacy, treatment), the couches out (treatment), two benches gone (waiting), the
+staff passage bricked up (staff route), the consulting rooms' back doors bricked up (staff route,
+escape), the patients' toilet gone (wc), no intake desk (counter), the back door without a panic bar
+(escape), the street door left unlocked (hours). 200 practices clean.
+
 ## Variation (the seed decides the building, not just the furniture)
 
 Until the castle, the seed mostly moved doors and furniture; the shelter, the prison and the station
@@ -807,6 +835,7 @@ What the seed decides, per building:
 | garment atelier | mirror (the side alley on either side) |
 | camping | pitches 8-10 m wide, the main road left / central / right, mirror (the reception on either side) |
 | factory-kitchen | the three lines' order north to south, how far into the hall the hearths stand (0, 2 or 4 m) |
+| GP practice | mirrored (the pharmacy at either end), each treatment room left or right of its consulting room, the patients' wc and treatment room by the hall or at the far end |
 | primary school | the yard's depth (+0/2/4 m over what the pupils need), the aula off centre, the staff on the aula's west or east side, the playground gate at the side or the back |
 | office block | the court's depth (10-14 m), the firms' width (8-12 m, so their number), the hall off centre, which side of it the canteen stands, each firm's storeroom left or right of its showroom |
 
@@ -856,7 +885,7 @@ Next: more irregular lots (an L-shaped plot, a wedge).
    soup kitchen.
 6. ~~Primary school~~: two user groups (pupils, staff), ratios (a wc per 15 pupils, seats per class),
    playground, gym hall; the infants apart, the fence and the gate's hours.
-7. **GP practice / health centre**: waiting room as seated queuing, privacy (no walking through a
+7. ~~GP practice~~ (with a pharmacy): waiting room as seated queuing, privacy (no walking through a
    treatment room), patient and staff routes.
 8. ~~Railway / metro station~~: big public hall, platforms (navkit trains), ticket barriers, shops, warm
    all night.

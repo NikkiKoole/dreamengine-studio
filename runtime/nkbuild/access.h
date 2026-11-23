@@ -27,10 +27,12 @@ enum { WALK_ALL_EDGES, WALK_FROM_BACK,       // FROM_BACK: a delivery: only outd
        WALK_NO_PAY,                          // a stranger who never passes a till or goes the wrong way through a turnstile
        WALK_SEEDED };                        // from the nb_seed cells, avoiding nb_avoid (food from the kitchen)
 
-static int nb_door_open_for(const Prefab *p, const NbCell *c, int key) {
+static int nb_door_open_for(const Prefab *p, int x, int y, int z, int key) {
+    const NbCell *c = &p->c[z][y][x];
     if (c->cell != NK_CELL_DOOR) return 1;
     if (key == -1) return c->lock == 0 || (c->flags & NB_ESCAPE);   // fleeing a fire: no time for keys
-    if (c->lock == 0 || (c->flags & NB_PUBLIC_HOURS)) return 1;
+    if (c->lock == 0) return 1;
+    if ((c->flags & NB_PUBLIC_HOURS) && pf_public_open(p, x, y, z)) return 1;   // open to all, if it's open now
     if (key <= 0) return 0;
     return c->lock == key || c->lock == NB_BLDKEY + p->unitGroup[key < 512 ? key : 0];
 }
@@ -39,7 +41,7 @@ static void nb_walk(const Prefab *p, int key, int from) {
     static int16_t qx[NB_W * NB_H * NB_Z], qy[NB_W * NB_H * NB_Z]; static int8_t qz[NB_W * NB_H * NB_Z];
     memset(nb_walked, 0, sizeof nb_walked);
     int head = 0, tail = 0;
-#define NW_OK(X, Y, Z) (pf_in(p, X, Y, Z) && !nb_walked[Z][Y][X] && pf_walkable(p, X, Y, Z) && nb_door_open_for(p, &p->c[Z][Y][X], key) && \
+#define NW_OK(X, Y, Z) (pf_in(p, X, Y, Z) && !nb_walked[Z][Y][X] && pf_walkable(p, X, Y, Z) && nb_door_open_for(p, X, Y, Z, key) && \
         !(from == WALK_FROM_BACK && p->c[Z][Y][X].room && (p->room[p->c[Z][Y][X].room].pub || !rk_goods(p->room[p->c[Z][Y][X].room].kind))) && !((from == WALK_NO_PAY || from == WALK_SEEDED) && nb_avoid[Z][Y][X]))
 #define NW_PUSH(X, Y, Z) do { if (NW_OK(X, Y, Z)) { nb_walked[Z][Y][X] = 1; qx[tail] = X; qy[tail] = Y; qz[tail++] = Z; } } while (0)
     if (from == WALK_FROM_BACK) for (int x = 0; x < p->w; x++) NW_PUSH(x, 0, 0);   // the alley / service yard
@@ -202,6 +204,7 @@ static NbAccessScore nb_access(const Prefab *p) {
         )
         int horeca = shop_horeca(p->unitShop[u] - 1), factory = p->unitShop[u] - 1 == SHOP_FACTORY || p->unitShop[u] - 1 == SHOP_ATELIER;
         nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DELIVER] = !factory;   // a factory: flow.h judges goods in/out
+        if (shop_sleeps(p->unitShop[u] - 1)) nb_shop_need[u][SC_SELL] = 0;    // a shelter gives, it doesn't sell
         nb_shop_need[u][SC_DISPLAY] = !horeca && !factory;   // a cafe serves; it doesn't show goods to take away
         nb_shop_can[u][SC_SELL] = sell;
         nb_shop_need[u][SC_SEATS] = seats > 0; nb_shop_can[u][SC_SEATS] = seats > 0 && !seatsBad;

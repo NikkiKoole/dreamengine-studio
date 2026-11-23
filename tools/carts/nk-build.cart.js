@@ -2,7 +2,7 @@
 // The world itself is drawn procedurally (cells, glyphs); these sprites are CHROME: one 16x16
 // pixel icon per building kind in the top bar, slot == the cart's bkind:
 //   0 galerijflat · 1 street row · 2 supermarket · 3 portiekflat · 4 cafe · 5 factory · 6 atelier
-//   7 camping   (bar order: 0 3 1 4 2 5 6 7)
+//   7 camping · 8 night shelter   (bar order: 0 3 1 4 2 5 6 7 8)
 // Transparent bg = index 0 (the colorkey); outlines use 16.
 // pico32 indices used: 4 brown · 5 dk-grey · 6 lt-grey · 7 white · 8 red · 9 orange · 10 yellow
 // · 11 green · 12 blue · 13 indigo · 20 dk-brown · 22 med-grey · 23 lt-yellow · 24 dk-red · 28 true blue.
@@ -130,8 +130,22 @@ function icon_camping() {
   return flat(outlined(g))
 }
 
+// 8: a night shelter — a brick building at night, a lit doorway, a little bed on the sign, a moon
+function icon_shelter() {
+  const g = blank()
+  rectfill(g, 0, 0, 15, 15, 17)                // night sky (darker blue)
+  pixel(g, 13, 2, 10); pixel(g, 12, 1, 10); pixel(g, 12, 2, 23); pixel(g, 2, 3, 7)   // a crescent moon, a star
+  rectfill(g, 2, 5, 13, 14, 4)                 // the building
+  rectfill(g, 4, 6, 11, 8, 20)                 // the sign board
+  rectfill(g, 5, 7, 10, 7, 7); pixel(g, 5, 6, 7)   // a bed on it: mattress + headboard
+  rectfill(g, 6, 10, 9, 14, 10); rectfill(g, 7, 11, 8, 14, 23)   // the lit doorway
+  pixel(g, 3, 10, 12); pixel(g, 12, 10, 12)    // two windows
+  line(g, 0, 15, 15, 15, 5)
+  return flat(outlined(g))
+}
+
 module.exports = {
   screenW: 480, screenH: 300, scale: 3,
   cellW: 16, cellH: 16,
-  sprites: { 0: icon_galerij(), 1: icon_row(), 2: icon_market(), 3: icon_portiek(), 4: icon_cafe(), 5: icon_factory(), 6: icon_atelier(), 7: icon_camping() },
+  sprites: { 0: icon_galerij(), 1: icon_row(), 2: icon_market(), 3: icon_portiek(), 4: icon_cafe(), 5: icon_factory(), 6: icon_atelier(), 7: icon_camping(), 8: icon_shelter() },
 }

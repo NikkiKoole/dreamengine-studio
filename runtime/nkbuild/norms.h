@@ -36,6 +36,12 @@ static int nb_is_exit(const Prefab *p, int x, int y, int z) {
         if (c->cell == NK_CELL_AIR && (!c->room || rk_outdoor(p->room[c->room].kind))) return 1; }
     return 0;
 }
+// is (x,y,z) a door of room r (one of its sides is a cell of r)?
+static int nb_door_of(const Prefab *p, int r, int x, int y, int z) {
+    static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
+    for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d]; if (pf_in(p, nx, ny, z) && p->c[z][ny][nx].room == r) return 1; }
+    return 0;
+}
 // flee from room r with door (bx,by,bz) blocked (bx < 0: none); count the exits reached
 static int nb_escape_exits(const Prefab *p, int r, int bx, int by, int bz) {
     memset(nb_seed, 0, sizeof nb_seed); memset(nb_avoid, 0, sizeof nb_avoid);
@@ -69,7 +75,7 @@ static NbNormScore nb_norms(const Prefab *p) {
     }
     int nu = p->nunit < 511 ? p->nunit : 511;
     for (int u = 1; u <= nu; u++) {
-        if (p->unitPeople[u]) continue;   // homes are judged by caps.h
+        if (p->unitPeople[u] || shop_sleeps(p->unitShop[u] - 1)) continue;   // homes: caps.h; a shelter: nb_shelter
         int workers = 0, rooms = 0;
         for (int r = 1; r < p->nroom; r++) if (p->room[r].unit == u && rk_workplace(p->room[r].kind) && p->room[r].cells) { workers += places[r]; rooms++; }
         if (!rooms || !workers) continue;
@@ -257,6 +263,140 @@ static NbCampScore nb_camp(const Prefab *p) {
     if (s.toilets < needT || s.showers < needS || s.sinks < needK) {
         snprintf(m, sizeof m, "sanitary for %d pitches: %d/%d toilets, %d/%d showers, %d/%d sinks", s.pitches, s.toilets, needT, s.showers, needS, s.sinks, needK);
         nb_note(NF_NORM, m); s.can[CC_SANITARY] = 0; }
+    return s;
+}
+// ---------- NIGHT SHELTER norms (unitShop SHOP_SHELTER), simplified ----------
+//   NIGHT    at 22:00 a guest from the street (no keys; the door open 17-9) reaches every bed, a toilet
+//            and a shower of their own side, and a seat in the dining hall
+//   DAY      at 12:00 the shelter is closed: no guest reaches a dormitory
+//   GATE     with the cells next to the INTAKE DESK closed, no way from the street to a dormitory
+//   APART    each side reaches its own toilets + showers without entering the other side's rooms, and no
+//            door or opening joins a men's room to a women's room
+//   SPACE    4 m2 of dormitory per bed;   LOCKERS  a locker per bed, on the same side
+//   WASH     a toilet and a shower per 10 beds, per side
+//   ESCAPE   every dormitory reaches 2 exits fleeing a fire (no keys), and no single door other than
+//            its own is on both ways out (a small room may share its door; the corridor may not)
+//   MEALS    dining seats for half the beds (two sittings)
+enum { SH_NIGHT, SH_DAY, SH_GATE, SH_APART, SH_SPACE, SH_LOCKERS, SH_WASH, SH_ESCAPE, SH_MEALS, SH_COUNT };
+static const char *sh_name(int c) { static const char *n[] = { "night", "closed by day", "intake", "apart", "space", "lockers", "washing", "escape", "meals" }; return n[c]; }
+typedef struct { int shelters, beds[3], can[SH_COUNT], need[SH_COUNT]; } NbShelterScore;
+
+static int nb_count_in(const Prefab *p, int type, int who, int kind) {   // things of a type in rooms of a side (and kind, 0 = any)
+    int n = 0;
+    for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; int r = p->c[t->z][t->y][t->x].room;
+        if (t->kind == NB_FURN && t->type == type && r && p->room[r].who == who && (!kind || p->room[r].kind == kind)) n++; }
+    return n;
+}
+static NbShelterScore nb_shelter(const Prefab *p) {
+    NbShelterScore s = { 0 };
+    char m[96];
+    int nu = p->nunit < 511 ? p->nunit : 511, any = 0;
+    for (int u = 1; u <= nu; u++) if (shop_sleeps(p->unitShop[u] - 1)) any = 1;
+    if (!any) return s;
+    s.shelters = 1;
+    for (int w = WHO_MEN; w <= WHO_WOMEN; w++) s.beds[w] = nb_count_in(p, NK_FURN_PLANK_BED, w, RK_DORM);
+    int beds = s.beds[WHO_MEN] + s.beds[WHO_WOMEN];
+    for (int c = 0; c < SH_COUNT; c++) s.need[c] = 1;
+    // ---- NIGHT: a guest at 22:00 ----
+    nb_hour = 22; nb_walk(p, 0, WALK_ALL_EDGES);
+    int bedsLost = 0, washOk = 1, seat = 0;
+    for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; int r = p->c[t->z][t->y][t->x].room;
+        if (!r) continue;
+        if (t->type == NK_FURN_PLANK_BED && p->room[r].kind == RK_DORM && !nb_walk_reaches_thing(t)) bedsLost++;
+        if (t->type == NK_FURN_CHAIR && p->room[r].kind == RK_DINING && nb_walk_reaches_thing(t)) seat = 1; }
+    for (int w = WHO_MEN; w <= WHO_WOMEN; w++) {
+        int toilet = 0, shower = 0;
+        for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; int r = p->c[t->z][t->y][t->x].room;
+            if (!r || p->room[r].who != w || !nb_walk_reaches_thing(t)) continue;
+            if (t->type == NK_FURN_TOILET) toilet = 1; if (t->type == NKP_FURN_SHOWER) shower = 1; }
+        if (s.beds[w] && (!toilet || !shower)) washOk = 0;
+    }
+    s.can[SH_NIGHT] = !bedsLost && washOk && seat;
+    if (bedsLost) { snprintf(m, sizeof m, "%d beds a guest can't get to at night", bedsLost); nb_note(NF_NORM, m); }
+    if (!washOk) nb_note(NF_NORM, "a side's guests can't reach a toilet and a shower at night");
+    if (!seat) nb_note(NF_NORM, "no dining seat a guest can reach at night");
+    // ---- DAY: closed at 12:00 ----
+    nb_hour = 12; nb_walk(p, 0, WALK_ALL_EDGES);
+    int dayIn = 0;
+    for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
+        int r = p->c[z][y][x].room; if (r && p->room[r].kind == RK_DORM && nb_walked[z][y][x]) dayIn = 1; }
+    s.can[SH_DAY] = !dayIn; if (dayIn) nb_note(NF_NORM, "the dormitories are open to the street by day");
+    // ---- GATE: past the intake desk only ----
+    nb_hour = 22;
+    memset(nb_avoid, 0, sizeof nb_avoid);
+    for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; if (t->type != NKP_FURN_INTAKE_DESK) continue;
+        static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
+        for (int d = 0; d < 4; d++) { int x = t->x + dx[d], y = t->y + dy[d]; if (pf_in(p, x, y, t->z)) nb_avoid[t->z][y][x] = 1; } }
+    nb_walk(p, 0, WALK_NO_PAY);
+    int skip = 0;
+    for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
+        int r = p->c[z][y][x].room; if (r && p->room[r].kind == RK_DORM && nb_walked[z][y][x]) skip = 1; }
+    s.can[SH_GATE] = !skip; if (skip) nb_note(NF_NORM, "a way to the beds that skips the intake desk");
+    // ---- APART ----
+    int apart = 1;
+    for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
+        int sides = 0; static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
+        int here = p->c[z][y][x].room ? p->room[p->c[z][y][x].room].who : 0;
+        if (p->c[z][y][x].cell == NK_CELL_DOOR) {
+            for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d]; if (!pf_in(p, nx, ny, z)) continue;
+                int r = p->c[z][ny][nx].room; if (r) sides |= 1 << p->room[r].who; }
+            if ((sides & (1 << WHO_MEN)) && (sides & (1 << WHO_WOMEN))) apart = 0;
+        } else if (here && pf_walkable(p, x, y, z)) {
+            for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d]; if (!pf_in(p, nx, ny, z)) continue;
+                int r = p->c[z][ny][nx].room; if (r && pf_walkable(p, nx, ny, z) && p->room[r].who && p->room[r].who != here) apart = 0; }
+        }
+    }
+    for (int w = WHO_MEN; w <= WHO_WOMEN && apart; w++) {
+        if (!s.beds[w]) continue;
+        memset(nb_seed, 0, sizeof nb_seed); memset(nb_avoid, 0, sizeof nb_avoid);
+        for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
+            int r = p->c[z][y][x].room; if (!r) continue;
+            if (p->room[r].kind == RK_DORM && p->room[r].who == w && pf_walkable(p, x, y, z)) nb_seed[z][y][x] = 1;
+            if (p->room[r].who && p->room[r].who != w) nb_avoid[z][y][x] = 1; }
+        nb_walk(p, 0, WALK_SEEDED);
+        int toilet = 0, shower = 0;
+        for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; int r = p->c[t->z][t->y][t->x].room;
+            if (!r || p->room[r].who != w || !nb_walk_reaches_thing(t)) continue;
+            if (t->type == NK_FURN_TOILET) toilet = 1; if (t->type == NKP_FURN_SHOWER) shower = 1; }
+        if (!toilet || !shower) apart = 0;
+    }
+    s.can[SH_APART] = apart; if (!apart) nb_note(NF_NORM, "the men's and women's sides meet or share washrooms");
+    nb_hour = -1;
+    // ---- SPACE, LOCKERS, WASH ----
+    int spaceOk = 1;
+    for (int r = 1; r < p->nroom; r++) {
+        if (p->room[r].kind != RK_DORM || !p->room[r].cells) continue;
+        int b = 0; for (int i = 0; i < p->nthing; i++) if (p->thing[i].type == NK_FURN_PLANK_BED && p->c[p->thing[i].z][p->thing[i].y][p->thing[i].x].room == r) b++;
+        if (p->room[r].cells < 4 * b) { spaceOk = 0; snprintf(m, sizeof m, "a dormitory: %d beds in %d m2 (4 m2 each)", b, p->room[r].cells); nb_note(NF_NORM, m); }
+    }
+    s.can[SH_SPACE] = spaceOk;
+    int lockOk = 1, washN = 1;
+    for (int w = WHO_MEN; w <= WHO_WOMEN; w++) {
+        int lockers = nb_count_in(p, NKP_FURN_LOCKER, w, 0), toilets = nb_count_in(p, NK_FURN_TOILET, w, 0), showers = nb_count_in(p, NKP_FURN_SHOWER, w, 0);
+        int need = (s.beds[w] + 9) / 10;
+        if (lockers < s.beds[w]) { lockOk = 0; snprintf(m, sizeof m, "%d lockers for %d beds (%s)", lockers, s.beds[w], w == WHO_MEN ? "men" : "women"); nb_note(NF_NORM, m); }
+        if (toilets < need || showers < need) { washN = 0; snprintf(m, sizeof m, "%s: %d toilets, %d showers for %d beds (%d each)", w == WHO_MEN ? "men" : "women", toilets, showers, s.beds[w], need); nb_note(NF_NORM, m); }
+    }
+    s.can[SH_LOCKERS] = lockOk; s.can[SH_WASH] = washN;
+    // ---- ESCAPE: every dormitory ----
+    int escOk = 1;
+    for (int r = 1; r < p->nroom && escOk; r++) {
+        if (p->room[r].kind != RK_DORM || !p->room[r].cells) continue;
+        int exits = nb_escape_exits(p, r, -1, 0, 0);
+        if (exits < 2) { escOk = 0; snprintf(m, sizeof m, "a dormitory: %d way%s out in a fire (2 needed)", exits, exits == 1 ? "" : "s"); nb_note(NF_NORM, m); break; }
+        static uint8_t onWay[NB_Z][NB_H][NB_W]; memcpy(onWay, nb_walked, sizeof onWay);
+        for (int z = 0; z < p->d && escOk; z++) for (int y = 0; y < p->h && escOk; y++) for (int x = 0; x < p->w && escOk; x++) {
+            if (!onWay[z][y][x] || p->c[z][y][x].cell != NK_CELL_DOOR || nb_is_exit(p, x, y, z) || nb_door_of(p, r, x, y, z)) continue;
+            if (!nb_escape_exits(p, r, x, y, z)) { escOk = 0; nb_note(NF_NORM, "a dormitory: both ways out pass the same door"); }
+        }
+    }
+    s.can[SH_ESCAPE] = escOk;
+    // ---- MEALS ----
+    int seats = 0;
+    for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; int r = p->c[t->z][t->y][t->x].room;
+        if (t->type == NK_FURN_CHAIR && r && p->room[r].kind == RK_DINING) seats++; }
+    s.can[SH_MEALS] = seats * 2 >= beds;
+    if (!s.can[SH_MEALS]) { snprintf(m, sizeof m, "%d dining seats for %d beds (half needed)", seats, beds); nb_note(NF_NORM, m); }
     return s;
 }
 #endif

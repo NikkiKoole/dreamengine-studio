@@ -84,6 +84,7 @@ static int nb_caps(int kind, int type, NbCap *o) {
         case NKP_FURN_CAMP_STOVE: C(NK_CAP_HEAT_SOURCE, 1, 1); break;
         case NKP_FURN_SHOWER: C(NKP_CAP_WASHING, 2, 1); break;
         case NKP_FURN_POWER_POST: C(NKP_CAP_POWER, 2, 4); break;        // four hookups
+        case NKP_FURN_TEA_URN: C(NKP_CAP_DRINKS, 2, 1); break;          // tea and coffee, poured all evening
     }
 #undef C
     return n;

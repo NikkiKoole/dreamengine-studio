@@ -1,7 +1,7 @@
 /* de:meta
 {
   "slug": "nk-build",
-  "title": "NavKit building generator: flats, street, cafe, shop, factory, atelier, camping",
+  "title": "NavKit building generator: homes, street, shops, factory, atelier, camping, shelter",
   "status": "active",
   "created": "2026-11-23",
   "kind": ["probe"],
@@ -10,7 +10,7 @@
   "lineage": "The stamping step navkit's island.md says is missing: lot in, building out, in navkit's own cell vocabulary (runtime/nkbuild/). First of a 1999 city catalogue; design in docs/design/nk-building-generator.md. The galerijflat archetype comes from docs/design/galerijflat.md.",
   "description": {
     "summary": "Rules grow 1999 Dutch buildings (a gallery-access flat, a street row of houses and shops) cell for cell in navkit's world format, and checks judge them as navkit would.",
-    "detail": "Lot in, building out: a plinth of storage boxes and a bike shed, a stair and lift core (stairs are navkit ramps, the roof hatch a ladder), an open gallery on every floor, and flats whose size picks a household that picks the furniture. Everything is navkit's CellType / MaterialType / FurnitureType / WorkshopType with the same numbers. What 1999 needs and navkit lacks (concrete, railings, sofas, double beds) is written as PROPOSED vocabulary and counted into the 'navkit would need' list. The checks re-run a faithful port of navkit's room detector: OK = navkit names the room right, GAP = navkit's vocabulary can't say it yet, BUG = the generator's fault (a leak, a merge, something unreachable). A STREET ROW (B) adds row houses and shops with a flat above (grocer, bakery, greengrocer, snack bar): doors carry locks, rooms are public or private, and the checks walk the street as a stranger (must never reach a private room), as each household (must reach every room it owns) and as a delivery from the back alley (must reach the stockroom without crossing the shop); each shop must be able to sell, show its goods and make them. A SUPERMARKET (B again) is self-service: in through a one-way turnstile, out only past a checkout; the checks prove goods can't leave without passing a till, every product is reachable, two carts can pass at every shelf, every till has room for a queue, the bottle machine is reachable and the staff have a wc, water and a seat at a table. A PORTIEKFLAT is the 1950s walk-up: stairwells side by side, two flats per landing, each stairwell with its own street door whose key only its own households hold; the checks prove a neighbour from the next stairwell can't get in and no household can walk into another's flat. A CAFE is a double-width corner lot of the street row: a bar with stools and a beer tap, tables, public toilets, a kitchen whose door opens behind the bar, a terrace on the pavement, the owner's flat above; the checks prove every guest seat is usable, there are enough guest toilets with a sink, and food reaches every table without passing the toilets. A FACTORY runs a production line of navkit's own workshops (sawmill and carpenter for furniture, a kiln for bricks, rope makers, a loom and a tailor for clothing) joined by conveyor belts, with hoppers, a raw and a finished store and loading doors on the yard; a check simulates the goods with navkit's belt rules (a line takes from the pile behind its start, a pile at its end must accept the load or it jams) and proves every workshop gets its input, the finished goods reach their store, and workers, fuel and lorries can get where they must. A GARMENT ATELIER comes legal or as a SWEATSHOP (M): the same back-street workshop with sewing machines upstairs; workplace NORMS (space per worker, toilets per worker, daylight, two independent ways out in a fire with no keys, nobody sleeping at work, a place to eat) pass for the legal one and name exactly what the sweatshop breaks. A CAMPING is a fenced field of pitches along gravel lanes, hedges between them, tents, touring caravans and mobile homes, taps and power posts in the hedge gaps, a sanitary block per band and a reception at the gate; camping norms check beds, a tap within 25 m, caravans within cable reach of power, sanitary within 100 m and enough of it, 3 m between neighbours' tents and caravans, and a fire engine that can get within hose reach of every one.",
+    "detail": "Lot in, building out: a plinth of storage boxes and a bike shed, a stair and lift core (stairs are navkit ramps, the roof hatch a ladder), an open gallery on every floor, and flats whose size picks a household that picks the furniture. Everything is navkit's CellType / MaterialType / FurnitureType / WorkshopType with the same numbers. What 1999 needs and navkit lacks (concrete, railings, sofas, double beds) is written as PROPOSED vocabulary and counted into the 'navkit would need' list. The checks re-run a faithful port of navkit's room detector: OK = navkit names the room right, GAP = navkit's vocabulary can't say it yet, BUG = the generator's fault (a leak, a merge, something unreachable). A STREET ROW (B) adds row houses and shops with a flat above (grocer, bakery, greengrocer, snack bar): doors carry locks, rooms are public or private, and the checks walk the street as a stranger (must never reach a private room), as each household (must reach every room it owns) and as a delivery from the back alley (must reach the stockroom without crossing the shop); each shop must be able to sell, show its goods and make them. A SUPERMARKET (B again) is self-service: in through a one-way turnstile, out only past a checkout; the checks prove goods can't leave without passing a till, every product is reachable, two carts can pass at every shelf, every till has room for a queue, the bottle machine is reachable and the staff have a wc, water and a seat at a table. A PORTIEKFLAT is the 1950s walk-up: stairwells side by side, two flats per landing, each stairwell with its own street door whose key only its own households hold; the checks prove a neighbour from the next stairwell can't get in and no household can walk into another's flat. A CAFE is a double-width corner lot of the street row: a bar with stools and a beer tap, tables, public toilets, a kitchen whose door opens behind the bar, a terrace on the pavement, the owner's flat above; the checks prove every guest seat is usable, there are enough guest toilets with a sink, and food reaches every table without passing the toilets. A FACTORY runs a production line of navkit's own workshops (sawmill and carpenter for furniture, a kiln for bricks, rope makers, a loom and a tailor for clothing) joined by conveyor belts, with hoppers, a raw and a finished store and loading doors on the yard; a check simulates the goods with navkit's belt rules (a line takes from the pile behind its start, a pile at its end must accept the load or it jams) and proves every workshop gets its input, the finished goods reach their store, and workers, fuel and lorries can get where they must. A GARMENT ATELIER comes legal or as a SWEATSHOP (M): the same back-street workshop with sewing machines upstairs; workplace NORMS (space per worker, toilets per worker, daylight, two independent ways out in a fire with no keys, nobody sleeping at work, a place to eat) pass for the legal one and name exactly what the sweatshop breaks. A CAMPING is a fenced field of pitches along gravel lanes, hedges between them, tents, touring caravans and mobile homes, taps and power posts in the hedge gaps, a sanitary block per band and a reception at the gate; camping norms check beds, a tap within 25 m, caravans within cable reach of power, sanitary within 100 m and enough of it, 3 m between neighbours' tents and caravans, and a fire engine that can get within hose reach of every one. A NIGHT SHELTER opens its street door from 17:00 to 09:00 (opening hours, checked with a clock), lets guests in only past an intake desk, has a soup kitchen and a men's and a women's wing that meet only on the landing; shelter norms check night access to every bed, closed by day, the intake, the two sides apart, space and a locker per bed, washing, two independent ways out of every dormitory, and seats to feed everyone in two sittings.",
     "controls": "click a building icon in the top bar (or B) ·  Q / E level down / up · SPACE new seed · [ ] floors (row: lots, market/factory: depth, cafe: neighbours) · M mix (factory: product, atelier: legal / sweatshop, camping: tents / caravans) · - = lot width (portiek: stairwells) · M mix · R core / entrance side · TAB overlay (plan / navkit verdict / navkit rooms / reach / access) · L legend on/off · wheel or Z / X zoom · right-drag pan · hover a cell for details"
   }
 }
@@ -31,6 +31,7 @@ de:meta */
 #include "nkbuild/atelier.h"
 #include "nkbuild/norms.h"
 #include "nkbuild/camping.h"
+#include "nkbuild/shelter.h"
 
 // nk-build — the building generator bench. See runtime/nkbuild/*.h for the contract.
 //
@@ -48,13 +49,15 @@ static RowLot clot = { 3, 0, 1, SHOP_CAFE + 1 };   // the cafe: lot 0, plus neig
 static FactoryLot flot = { 64, 32, PROD_CLOTHING, 1 };
 static AtelierLot alot = { 12, 18, 1, 1 };
 static CampLot klot = { 100, 2, 1, 1 };
-static int bkind = 0;   // 0 = galerijflat, 1 = street row, 2 = supermarket, 3 = portiekflat, 4 = cafe, 5 = factory, 6 = atelier, 7 = camping
+static ShelterLot slot = { 32, 20, 1 };
+static int bkind = 0;   // 0 = galerijflat, 1 = street row, 2 = supermarket, 3 = portiekflat, 4 = cafe, 5 = factory, 6 = atelier, 7 = camping, 8 = night shelter
 static NbScore score;
 static NbHomeScore homes;
 static NbAccessScore access;
 static NbFlowScore flow;
 static NbNormScore norms;
 static NbCampScore camps;
+static NbShelterScore shelt;
 static int level = 1, overlay = 0, zoom = 0, legend = 1;
 static float panX = 0, panY = 0;
 static int seedsTried, seedsBuggy, seedsWorst;
@@ -62,13 +65,14 @@ static const char *OVL[] = { "plan", "navkit verdict", "navkit rooms", "reach", 
 #define NOVL 5
 
 static void rebuild(void) {
-    if (bkind == 0) gal_build(&pf, &lot); else if (bkind == 1) row_build(&pf, &rlot); else if (bkind == 2) market_build(&pf, &mlot); else if (bkind == 3) port_build(&pf, &plot); else if (bkind == 4) row_build(&pf, &clot); else if (bkind == 5) factory_build(&pf, &flot); else if (bkind == 6) atelier_build(&pf, &alot); else camping_build(&pf, &klot);
+    if (bkind == 0) gal_build(&pf, &lot); else if (bkind == 1) row_build(&pf, &rlot); else if (bkind == 2) market_build(&pf, &mlot); else if (bkind == 3) port_build(&pf, &plot); else if (bkind == 4) row_build(&pf, &clot); else if (bkind == 5) factory_build(&pf, &flot); else if (bkind == 6) atelier_build(&pf, &alot); else if (bkind == 7) camping_build(&pf, &klot); else shelter_build(&pf, &slot);
     score = nb_judge(&pf);
     homes = nb_homes(&pf);
     access = nb_access(&pf);
     flow = nb_flow(&pf);
     norms = nb_norms(&pf);
     camps = nb_camp(&pf);
+    shelt = nb_shelter(&pf);
     nb_wishlist(&pf);
     nb_wish_caps(&pf);
     if (level >= pf.d) level = pf.d - 1;
@@ -76,7 +80,7 @@ static void rebuild(void) {
 
 // many seeds at the current lot: how often does the generator make a BUG?
 static void sweep(void) {
-    static Prefab tmp; GalLot l = lot; RowLot r = rlot; MarketLot mk = mlot; PortLot pt = plot; RowLot cf = clot; FactoryLot fc = flot; AtelierLot at = alot; CampLot kc = klot; seedsTried = 40; seedsBuggy = 0; seedsWorst = 0;
+    static Prefab tmp; GalLot l = lot; RowLot r = rlot; MarketLot mk = mlot; PortLot pt = plot; RowLot cf = clot; FactoryLot fc = flot; AtelierLot at = alot; CampLot kc = klot; ShelterLot sh = slot; seedsTried = 40; seedsBuggy = 0; seedsWorst = 0;
     for (int s = 1; s <= seedsTried; s++) {
         if (bkind == 0) { l.seed = 1000 + s; gal_build(&tmp, &l); }
         else if (bkind == 1) { r.seed = 1000 + s; row_build(&tmp, &r); }
@@ -85,7 +89,8 @@ static void sweep(void) {
         else if (bkind == 4) { cf.seed = 1000 + s; row_build(&tmp, &cf); }
         else if (bkind == 5) { fc.seed = 1000 + s; factory_build(&tmp, &fc); }
         else if (bkind == 6) { at.seed = 1000 + s; atelier_build(&tmp, &at); }
-        else { kc.seed = 1000 + s; camping_build(&tmp, &kc); }
+        else if (bkind == 7) { kc.seed = 1000 + s; camping_build(&tmp, &kc); }
+        else { sh.seed = 1000 + s; shelter_build(&tmp, &sh); }
         NbScore sc = nb_judge(&tmp);
         NbHomeScore hs = nb_homes(&tmp);
         NbAccessScore as = nb_access(&tmp);
@@ -96,7 +101,8 @@ static void sweep(void) {
         for (int c = 0; c < FC_COUNT; c++) fail |= fs.can[c] < fs.need[c];
         if (bkind == 5) fail |= fac_routeFail > 0;
         if (!(bkind == 6 && alot.sweat)) {   // a broken norm is a failure too, except in a deliberate sweatshop
-            NbNormScore ns = nb_norms(&tmp); NbCampScore cs = nb_camp(&tmp);
+            NbNormScore ns = nb_norms(&tmp); NbCampScore cs = nb_camp(&tmp); NbShelterScore ss = nb_shelter(&tmp);
+            for (int c = 0; c < SH_COUNT; c++) fail |= ss.can[c] < ss.need[c];
             for (int c = 0; c < NC_COUNT; c++) fail |= ns.can[c] < ns.need[c];
             for (int c = 0; c < CC_COUNT; c++) fail |= cs.can[c] < cs.need[c];
             fail |= as.can[SC_STAFF] < as.need[SC_STAFF];
@@ -113,7 +119,7 @@ void update(void) {
     int changed = 0, lotChanged = 0;
     if (keyp('Q') && level > 0) level--;
     if (keyp('E') && level < pf.d - 1) level++;
-    static const int NEXT[] = { 3, 4, 5, 1, 2, 6, 7, 0 };   // the top bar's order: galerij, portiek, row, cafe, market, factory, atelier, camping
+    static const int NEXT[] = { 3, 4, 5, 1, 2, 6, 7, 8, 0 };   // the top bar's order: galerij, portiek, row, cafe, market, factory, atelier, camping
     if (keyp('B')) { set_kind(NEXT[bkind]); lotChanged = 1; }
     if (wantKind >= 0) { if (wantKind != bkind) { set_kind(wantKind); lotChanged = 1; } wantKind = -1; }
     if (bkind == 0) {
@@ -124,6 +130,12 @@ void update(void) {
         if (keyp('=') && lot.lotW < NB_W) { lot.lotW += 2; lotChanged = 1; }
         if (keyp('M')) { lot.mix = (lot.mix + 1) % 3; lotChanged = 1; }
         if (keyp('R')) { lot.towerRight ^= 1; lotChanged = 1; }
+    } else if (bkind == 8) {
+        if (keyp(KEY_SPACE)) { slot.seed++; changed = 1; }
+        if (keyp('-') && slot.width > 26) { slot.width -= 2; lotChanged = 1; }
+        if (keyp('=') && slot.width < 40) { slot.width += 2; lotChanged = 1; }
+        if (keyp('[') && slot.depth > 20) { slot.depth--; lotChanged = 1; }
+        if (keyp(']') && slot.depth < 24) { slot.depth++; lotChanged = 1; }
     } else if (bkind == 7) {
         if (keyp(KEY_SPACE)) { klot.seed++; changed = 1; }
         if (keyp('M')) { klot.mix = (klot.mix + 1) % 3; lotChanged = 1; }
@@ -187,6 +199,7 @@ void update(void) {
     for (int c = 0; c < FC_COUNT; c++) if (flow.need[c]) watch(fc_name(c), "%d/%d", flow.can[c], flow.need[c]);
     for (int c = 0; c < NC_COUNT; c++) if (norms.need[c]) watch(nc_name(c), "%d/%d", norms.can[c], norms.need[c]);
     for (int c = 0; c < CC_COUNT; c++) if (camps.need[c]) watch(cc_name(c), "%d/%d", camps.can[c], camps.need[c]);
+    for (int c = 0; c < SH_COUNT; c++) if (shelt.need[c]) watch(sh_name(c), "%d/%d", shelt.can[c], shelt.need[c]);
     watch("stranger", "%d", access.strangerRooms); watch("group", "%d", access.groupLeaks); watch("neighbour", "%d", access.neighbourRooms); watch("home", "%d/%d", access.unitsHome, access.units);
     for (int c = 0; c < SC_COUNT; c++) if (access.need[c]) watch(sc_name(c), "%d/%d", access.can[c], access.need[c]);
 #endif
@@ -204,7 +217,8 @@ static int room_tint(int kind) {
     case RK_STAFF: case RK_OFFICE: case RK_PROKITCHEN: return CLR_LIGHT_YELLOW;
     case RK_CAFE: case RK_TERRACE: return CLR_LIME_GREEN; case RK_TOILETS: return CLR_BLUE;
     case RK_WORKHALL: case RK_SEWING: case RK_CUTTING: return CLR_DARK_PEACH;
-    case RK_PITCH: return CLR_MEDIUM_GREEN; case RK_CARAVAN: return CLR_LIGHT_PEACH; case RK_SANITARY: return CLR_BLUE; case RK_CHANGING: return CLR_LIGHT_YELLOW; default: return CLR_LIGHT_GREY;
+    case RK_PITCH: return CLR_MEDIUM_GREEN; case RK_CARAVAN: return CLR_LIGHT_PEACH; case RK_SANITARY: return CLR_BLUE;
+    case RK_DORM: return CLR_PEACH; case RK_DINING: return CLR_LIME_GREEN; case RK_CHANGING: return CLR_LIGHT_YELLOW; default: return CLR_LIGHT_GREY;
     }
 }
 // access view: who may be here. public = green, the building's common parts = grey, a household's
@@ -253,6 +267,7 @@ static char thing_glyph(const NbThing *t, int *col) {
     case NKP_FURN_TENT: *col = CLR_DARK_ORANGE; return '^'; case NKP_FURN_CAR: *col = CLR_DARK_RED; return 'o';
     case NKP_FURN_CAMP_STOVE: *col = CLR_DARK_RED; return '*'; case NKP_FURN_SHOWER: *col = CLR_TRUE_BLUE; return '~';
     case NKP_FURN_POWER_POST: *col = CLR_DARK_ORANGE; return 'p';
+    case NKP_FURN_INTAKE_DESK: *col = CLR_DARK_RED; return 'I'; case NKP_FURN_TEA_URN: *col = CLR_DARK_ORANGE; return 'u';
     }
     return '?';
 }
@@ -349,20 +364,20 @@ static void draw_map(void) {
 }
 
 // ---------- the top bar: one cute pixel icon per building kind, then what you're looking at ----------
-static const char *KIND_NAME[] = { "GALERIJFLAT", "STREET ROW", "SUPERMARKET", "PORTIEKFLAT", "CAFE", "FACTORY", "GARMENT ATELIER", "CAMPING" };
-static const int BAR_ORDER[] = { 0, 3, 1, 4, 2, 5, 6, 7 };   // flats, street + cafe, shop, factory, atelier, camping
+static const char *KIND_NAME[] = { "GALERIJFLAT", "STREET ROW", "SUPERMARKET", "PORTIEKFLAT", "CAFE", "FACTORY", "GARMENT ATELIER", "CAMPING", "NIGHT SHELTER" };
+static const int BAR_ORDER[] = { 0, 3, 1, 4, 2, 5, 6, 7, 8 };   // flats, street + cafe, shop, factory, atelier, camping, shelter
 static void draw_topbar(void) {
     rectfill(0, 0, SCREEN_W, TB, CLR_BROWNISH_BLACK);
     line(0, TB - 1, SCREEN_W, TB - 1, CLR_DARKER_GREY);
     static const UiSprStyle st = { CLR_DARKER_GREY, CLR_DARK_BLUE, CLR_DARK_GREY, CLR_LIGHT_GREY, CLR_YELLOW, CLR_ORANGE };
     int hover = -1;
-    for (int i = 0; i < 8; i++) {
+    for (int i = 0; i < 9; i++) {
         int k = BAR_ORDER[i], bx = 3 + i * 24, by = 1;
         if (ui_spr_button_styled(k, bx, by, 20, 20, bkind == k, st)) wantKind = k;
         if (mouse_x() >= bx && mouse_x() < bx + 20 && mouse_y() >= by && mouse_y() < by + 20) hover = k;
     }
     font(FONT_SMALL);
-    int x = 3 + 8 * 24 + 6;
+    int x = 3 + 9 * 24 + 6;
     if (hover >= 0 && hover != bkind) print(str("show the %s", KIND_NAME[hover]), x, 4, CLR_LIGHT_YELLOW);
     else print(KIND_NAME[bkind], x, 4, CLR_ORANGE);
     int z = level;
@@ -466,7 +481,19 @@ static void draw_panel(void) {
     int x = 4, y = y0 + 11;
     static const char *MIX[] = { "small flats", "mixed", "family flats" };
     static const char *RMIX[] = { "all houses", "corner shops", "shopping street" };
-    if (bkind == 7) {
+    if (bkind == 8) {
+        print("NIGHT SHELTER", x, y, CLR_ORANGE); y += 9;
+        print(str("lot %dx%d m", slot.width, slot.depth), x, y, CLR_WHITE); y += 7;
+        print(str("seed %u", slot.seed), x, y, CLR_WHITE); y += 7;
+        print("open 17:00-09:00", x, y, CLR_WHITE); y += 9;
+        print(str("%d beds: %d men", shelt.beds[1] + shelt.beds[2], shelt.beds[1]), x, y, CLR_LIGHT_GREY); y += 7;
+        print(str("        %d women", shelt.beds[2]), x, y, CLR_LIGHT_GREY); y += 7;
+        print(str("%d dining seats", access.seats), x, y, CLR_LIGHT_GREY); y += 7;
+        y = SCREEN_H - 23;
+        print("SPC seed  Q/E level", x, y, CLR_DARK_GREY); y += 7;
+        print("-= width [] depth", x, y, CLR_DARK_GREY); y += 7;
+        print("TAB view  L legend", x, y, CLR_DARK_GREY);
+    } else if (bkind == 7) {
         static const char *CMIX[] = { "mostly tents", "mixed", "caravans" };
         print("CAMPING", x, y, CLR_ORANGE); y += 9;
         print(str("field %dx%d m", pf.w, pf.h), x, y, CLR_WHITE); y += 7;
@@ -618,6 +645,15 @@ static void draw_panel(void) {
             if (hx > 330) { y += 7; hx = x + 8; }
             const char *t = flow.can[c] == flow.need[c] ? fc_name(c) : str("%s %d/%d", fc_name(c), flow.can[c], flow.need[c]);
             hx = print(t, hx, y, flow.can[c] == flow.need[c] ? CLR_MEDIUM_GREEN : CLR_RED) + 5;
+        }
+        y += 7;
+    }
+    if (shelt.shelters) {
+        int hx = x; hx = print("shelter norms:", hx, y, CLR_WHITE) + 4;
+        for (int c = 0; c < SH_COUNT; c++) {
+            if (!shelt.need[c]) continue;
+            if (hx > 330) { y += 7; hx = x + 8; }
+            hx = print(sh_name(c), hx, y, shelt.can[c] == shelt.need[c] ? CLR_MEDIUM_GREEN : CLR_ORANGE) + 5;
         }
         y += 7;
     }

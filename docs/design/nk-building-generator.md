@@ -14,7 +14,8 @@ conveyor belts, a production check that simulates the goods); 0 failures over 23
 Seventh: the **garment atelier**, legal or a sweatshop, with workplace **norms** (a new severity next
 to BUG and GAP); legal ones break no norm, sweatshops exactly their six, over 80 ateliers. Next: the
 office block (see "Build order"). Eighth: the **camping** (an outdoor site; camping norms), 0 bugs and
-0 broken norms over 40 campings and 60 other buildings.
+0 broken norms over 40 campings and 60 other buildings. Ninth: the **night shelter** (opening hours
+with a clock, an intake desk, two wings), 0 bugs and 0 broken norms over 40 shelters + 70 others.
 
 ## What this is
 
@@ -334,6 +335,41 @@ table ever fit on a grass pitch.
 New proposed vocabulary: TENT, CAR, CAMP_STOVE, SHOWER, POWER_POST (capability POWER); room kinds
 pitch, caravan, sanitary block.
 
+## Night shelter (`runtime/nkbuild/shelter.h`, norms `nb_shelter` in `norms.h`)
+
+city-1999's own building. Two storeys, detached, a yard behind. Ground: the entrance hall, cut off by
+an INTAKE LINE (a wall with one INTAKE_DESK and one door right beside it), the dining hall behind it
+(soup kitchen: tables, a TEA_URN; the main stair up; the kitchen and the guest toilets along one
+side), an office, a staff room + wc, a stockroom with a yard door. Upstairs a MEN'S and a WOMEN'S
+wing that meet only on the landing at the top of the main stair; each wing its own corridor,
+dormitories (navkit plank beds and a LOCKER per bed: navkit names them BARRACKS, an OK verdict at last),
+a washroom (toilets, showers, sinks) and its own escape stair down to the yard (panic bar).
+
+New in the data: **opening hours** per public door (`NbHours`, through midnight when open > close)
+and a **clock** the access walks run at (`nb_hour`, -1 = "in opening hours"); rooms carry a **side**
+(`NbRoom.who`: men / women / any).
+
+**Generator rules worth keeping**: the dining hall is furnished first, and the shelter takes only as
+many guests as it can feed in two sittings (beds <= 2 x seats); a wing holds at most 40 (its washroom
+fits 4 toilets + 4 showers); guest toilets follow the cafe rule (a third past 50 seats).
+
+**Shelter norms**: NIGHT (at 22:00 a guest from the street reaches every bed, their side's toilet
+and shower, a dining seat), DAY (at 12:00 no dormitory is reachable), GATE (with the cells next to the
+intake desk closed, no way to a dormitory), APART (each side reaches its own washroom without entering
+the other's rooms; no door or opening joins the sides), SPACE (4 m2 per bed), LOCKERS (one per bed,
+same side), WASH (a toilet and a shower per 10 beds per side), ESCAPE (two independent ways out of
+every dormitory; a dormitory may share its OWN door, the corridor may not: how real buildings treat
+small rooms), MEALS (seats for half the beds). The soup kitchen also runs the cafe's seats / guest wc
+/ serve checks (drinks from the tea urn). The shelter is exempt from "nobody sleeps at work".
+
+All proven able to fail: a second door in the intake line, the street door open day and night, the
+intake door locked, a door between the wings, the women's escape door without its panic bar (both
+ways out then run through the men's wing: same door), lockers removed, showers removed, three in four
+dining chairs gone. The checks found four generator bugs on the way: the intake gap merged the hall
+and the dining hall into one navkit room (now a door); the stair landings were separate rooms open to
+the corridor; a back dormitory's door sat on the wing's own door (one blocked door cut it off); and
+wide shelters out-grew their washrooms (hence the wing of 40).
+
 ## Build order (each one adds what later ones need)
 
 1. ~~Portiekflat~~: a key per entrance, ground-floor flats.
@@ -342,7 +378,7 @@ pitch, caravan, sanitary block.
    belts), loading docks, dirty zones.
 4. **Office block**: a reception desk that gates who goes further, desk workplaces (the escape-route
    norm already exists: the atelier brought it).
-5. **Night shelter** (city-1999's own): opening hours that matter, intake desk, dormitories, lockers,
+5. ~~Night shelter~~ (city-1999's own): opening hours that matter, intake desk, dormitories, lockers,
    soup kitchen.
 6. **Primary school**: two user groups (pupils, staff), ratios (a wc per 15 pupils, seats per class),
    playground, gym hall.

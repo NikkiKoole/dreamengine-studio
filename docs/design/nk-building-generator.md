@@ -1080,6 +1080,57 @@ At night: a bar is 88% watched (its own lit room and its windows), a club 75%, a
 23:00 or 01:00). The open bar room counts as about 21 dry places to sleep, all in view, the way a 24-hour
 police desk does.
 
+## Public space: the small public things (`runtime/nkbuild/public.h`, norms `nb_public`)
+
+Not a building: the bits a city leaves between its buildings, the ones a rough sleeper reads as shelter and
+a robber as cover. One street, north to south: a ROW OF HOUSES (the street row, copied in: its living rooms
+face the road, the eyes on the street), the road, the PAVEMENT with a BUS SHELTER (`BUS_STOP_SIGN`, a glass
+roof, a bench), then three pockets: a PLANTSOEN (lawn, trees, bosjes and hedges, a path from the pavement to
+the tunnel), a PARKING lot (`RK_PARKING`, parked cars) with a row of LOCK-UP GARAGES at its back and the
+ALLEY behind them, and a SHOP PARADE with doorway recesses (portiekjes), shut at night; then the RAILWAY DIKE
+with a TUNNELTJE through it (`RK_UNDERPASS`, the railway's floor its roof) and the path beyond.
+
+**Three designs of the same street** (M in the cart; the seed keeps the plan):
+- AS BUILT (a 1970s street): an advertising panel for the shelter's back wall, a hedge along the pavement and
+  bushes up to the path, a hollow clump under a tree, a hedge round the parking, a narrow dogleg tunnel with
+  a niche and no light, doorway recesses 3 m deep, the garages' alley open, two lamps.
+- SAFE DESIGN: the Dutch police's rules for public space (the Politiekeurmerk and the guidance that grew from
+  it, "Veilig Ontwerp en Beheer"): glass all round, planting kept 2 m back from the paths, a see-through
+  fence, a wide straight lit tunnel, flush doorways, the alleys gated; and a lamp wherever a way is still
+  dark (the generator computes what its lamps light and adds one until every way is lit).
+- HOSTILE: safe, and then the measures aimed at the people who sleep there: benches with armrests
+  (`BENCH_ARMRESTS`: seats, no bed), night grilles across the doorway recesses.
+
+**Public-space norms** (`nb_public`): BUS STOP (a roof, a seat, glass walls: who waits is seen), TUNNEL (from
+each end you see out of the other, 3 m wide, lit end to end), RECESSES (no doorway recess open at night),
+PLANTING (no shrub or hedge right beside a path), LIGHT (every way open at night lit), PARKING (no hedge
+round it, some window overlooks it), HIDING (no hiding place on or beside a way). As built breaks all seven
+on purpose; the safe and hostile designs pass all seven (200 streets each).
+
+**The night, piece by piece** (sleeping spots / hiding places, the average over 20 seeds):
+
+| | bus shelter | plantsoen | parking | garage alley | doorways | tunnel |
+|---|---|---|---|---|---|---|
+| as built | 4 / 0 | 7 / 40 | 0 / 37 | 0 / 23 | 5 / 3.6 | 2 / 2 |
+| safe design | 4 / 0 | 0 / 18 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| hostile | 2 / 0 | 0 / 18 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+
+What it says: safe design takes away the hiding places along the ways (what's left is on the lawns behind
+the bushes, away from any path) and most of the shelter with them. The doorways, the hollow clump and the
+tunnel's dry floor go. What remains is the bus shelter, in view of the houses and under a lamp. Hostile
+design then goes after that too: the armrests take away the bench, and what's left is the two dry corners of
+the shelter's floor. Hiding places, that design removes for everyone; shelter it removes only from the
+people who have nowhere else.
+
+The second reading grew two rules for this (`dark.h`): street lamps light 5 m round them (LIT; walls,
+hedges and trunks cast shadow) and a lit cell is no hiding place; and outdoors a plain bench under a roof
+is a bed (the one with armrests isn't). No earlier building has lamps or a roofed outdoor bench, so their
+night readings are unchanged. Proven able to fail (`neg33`, on the safe design unless said): an advertising
+panel for the shelter's back wall (bus stop), the tunnel narrowed to 2 m (tunnel, and light: the new walls
+shade a corner), the tunnel's lamps out (tunnel, light), the night grilles taken out of the hostile
+recesses (recesses), a shrub planted beside the path (planting), the pavement's lamps out (light), a hedge
+inside the parking fence (parking), a kiosk beside the path with the path's lamps out (hiding, and light).
+
 ## The second reading: every building at night (`runtime/nkbuild/dark.h`, `nb_dark`)
 
 The first reading plans for the people a building is for. The second reads the same prefab at 23:00 for
@@ -1096,9 +1147,11 @@ watched way home. It describes; it never fails a build (the sweeps don't count i
   the glass, runs outward up to 15 m, and stops at walls, hedges and trunks (glass and railings let it
   through); a window upstairs sees the ground below but never under a roof (a gallery, a porch, an
   underpass, the pilotis).
-- **HIDE**: a night cell nobody watches, boxed in on two sides or more (a corner, a niche, an alley).
+- **LIT**: a cell a street lamp lights (5 m round it; walls, hedges and trunks cast shadow).
+- **HIDE**: a night cell nobody watches and no lamp lights, boxed in on two sides or more (a corner, a niche, an alley).
 - **SLEEP**: a night cell under a roof, out of the wind on two sides, dry, not a stair: a rough sleeper's
-  spot; counted again when nobody watches it.
+  spot; counted again when nobody watches it. Outdoors a plain bench under a roof is one too (a bus
+  shelter's); a bench with armrests isn't.
 - **ROUTE**: each household's way home: the shortest walk at 23:00 from the street to its first private
   room, with its own keys. Its blind metres count only what a stranger could stand on (behind a locked
   entrance nobody waits); the door that matters is the first one a stranger can't pass (keys out, back to
@@ -1159,6 +1212,7 @@ What the seed decides, per building:
 | villa | 1930s or modern, mirrored (the garage on either side), the house's place on the lot, where the trees stand |
 | bar, club | mirrored (the counter on either side), the street door's place, the club's DJ at the front or on the side wall; the width sizes the toilet block |
 | coffeeshop | mirrored, the street door's place, 300-500 g in the safe, open 10-23 or 12-01 |
+| public space | the design (as built, safe, hostile: M), where the tunnel goes through the dike (so the path), how full the parking is, where the bus stops, 2 or 3 shops in the parade |
 | koepel prison | three or four storeys, the dome 40-48 m across (the lot), so the cells a ring; mirrored (the visitors' side) |
 | police station | mirrored (the garage on either side), 6 or 7 cells (so the interview rooms and the doctor change), the desk open 8-22 or day and night, the front door's place along the hall |
 | brownstones | each house single, converted or flats; each house's hall (and stair) on the left or the right |

@@ -10,9 +10,12 @@
 //             still open to the public, a staffed desk's room. The view leaves a window outward, 15 m at
 //             most, stopped by walls, hedges and trunks; a window upstairs looks down on the ground, but
 //             not under a roof (a gallery, a porch, an underpass)
-//   HIDE      a night cell nobody watches, boxed in on 2 sides or more (a corner, a niche, a narrow passage)
+//   LIT       a cell a street lamp lights (5 m round it, stopped by walls, hedges and trunks)
+//   HIDE      a night cell nobody watches and no lamp lights, boxed in on 2 sides or more (a corner, a niche,
+//             a narrow passage)
 //   SLEEP     a night cell under a roof, out of the wind on 2 sides, dry, not a stair: a rough sleeper's spot
-//             (counted again if nobody watches it)
+//             (counted again if nobody watches it); outdoors, a plain bench under a roof is a bed (one with
+//             armrests isn't)
 //   ROUTE     every household's way home: the shortest walk at 23:00 from the street to its front door, with
 //             its own keys: the metres a stranger could stand on and nobody watches, the hiding spots beside it
 // The safe-housing reading (where people live), after the Politiekeurmerk: ENTRANCE (no common part open to
@@ -22,10 +25,10 @@
 #define NKBUILD_DARK_H
 #include "access.h"
 
-enum { DK_NIGHT = 1, DK_WATCHED = 2, DK_HIDE = 4, DK_SLEEP = 8, DK_ROUTE = 16, DK_COVER = 32 };
+enum { DK_NIGHT = 1, DK_WATCHED = 2, DK_HIDE = 4, DK_SLEEP = 8, DK_ROUTE = 16, DK_COVER = 32, DK_LIT = 64 };
 enum { DS_ENTRANCE, DS_DOORS, DS_ROUTE, DS_HIDING, DS_COUNT };
 static const char *ds_name(int c) { static const char *n[] = { "entrance", "front doors", "way home", "hiding" }; return n[c]; }
-typedef struct { int night, watched, hides, sleeps, sleepsHidden, openCommon, homes, homesSeen, worstRoute, routeHides, can[DS_COUNT], need[DS_COUNT]; } NbDarkScore;
+typedef struct { int night, watched, lit, hides, sleeps, sleepsHidden, openCommon, homes, homesSeen, worstRoute, routeHides, can[DS_COUNT], need[DS_COUNT]; } NbDarkScore;
 static uint8_t nb_darkmap[NB_Z][NB_H][NB_W];
 #define DK_R 15
 
@@ -96,14 +99,23 @@ static NbDarkScore nb_dark(const Prefab *p) {
             }
         }
     }
+    // ---- LIT: the street lamps ----
+    for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; if (t->kind != NB_FURN || t->type != NKP_FURN_LAMP) continue;
+        for (int ty = t->y - 5; ty <= t->y + 5; ty++) for (int tx = t->x - 5; tx <= t->x + 5; tx++) {
+            if (!pf_in(p, tx, ty, t->z) || (tx - t->x) * (tx - t->x) + (ty - t->y) * (ty - t->y) > 25) continue;
+            int n = abs(tx - t->x) > abs(ty - t->y) ? abs(tx - t->x) : abs(ty - t->y), clear = 1;
+            for (int k = 1; k < n && clear; k++) { int x = t->x + (tx - t->x) * k / n, y = t->y + (ty - t->y) * k / n; if (dk_blinds(p, x, y, t->z)) clear = 0; }
+            if (clear) nb_darkmap[t->z][ty][tx] |= DK_LIT; } }
     // ---- HIDE, SLEEP ----
     for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
         uint8_t *f = &nb_darkmap[z][y][x]; const NbCell *c = &p->c[z][y][x];
         if (!(*f & DK_NIGHT) || c->cell == NK_CELL_DOOR) continue;
-        s.night++; if (*f & DK_WATCHED) s.watched++;
+        s.night++; if (*f & DK_WATCHED) s.watched++; if (*f & DK_LIT) s.lit++;
         int walls = 0; for (int d = 0; d < 4; d++) walls += dk_solid(p, x + dx[d], y + dy[d], z);
-        if (!(*f & DK_WATCHED) && walls >= 2) { *f |= DK_HIDE; s.hides++; }
-        if ((*f & DK_COVER) && walls >= 2 && !c->water && !nk_is_ramp(c->cell) && !nk_is_ladder(c->cell) && c->cell != NK_CELL_ELEVATOR && pf_thing_at(p, x, y, z) < 0) {
+        if (!(*f & (DK_WATCHED | DK_LIT)) && walls >= 2) { *f |= DK_HIDE; s.hides++; }
+        int th = pf_thing_at(p, x, y, z), r0 = c->room;
+        int bed = th >= 0 && p->thing[th].kind == NB_FURN && p->thing[th].type == NKP_FURN_BENCH && (!r0 || rk_outdoor(p->room[r0].kind)) && walls >= 1;   // a bench in a bus shelter
+        if ((*f & DK_COVER) && (walls >= 2 || bed) && !c->water && !nk_is_ramp(c->cell) && !nk_is_ladder(c->cell) && c->cell != NK_CELL_ELEVATOR && (th < 0 || bed)) {
             *f |= DK_SLEEP; s.sleeps++; if (!(*f & DK_WATCHED)) s.sleepsHidden++; }
     }
     // ---- the common parts open at night ----

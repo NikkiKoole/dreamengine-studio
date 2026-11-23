@@ -2,7 +2,7 @@
 // The world itself is drawn procedurally (cells, glyphs); these sprites are CHROME: one 16x16
 // pixel icon per building kind in the top bar, slot == the cart's bkind:
 //   0 galerijflat · 1 street row · 2 supermarket · 3 portiekflat · 4 cafe · 5 factory · 6 atelier
-//   7 camping · 8 night shelter · 9 prison · 10 station · 11 mall · 12 castle · 13 brutalist slab · 14 kommunalka · 15 dom-kommuna · 16 khrushchyovka · 17 microrayon · 18 factory-kitchen · 19 office block · 20 primary school · 21 GP practice · 22 hospital · 23 park · 24 night shop · 25 restaurant · 26 luxe restaurant · 27 brownstone · 28 villa · 29 police station · 30 koepel prison · 31 bar · 32 club · 33 coffeeshop   (bar order: 0 3 27 28 13 14 15 16 17 1 4 31 32 33 25 26 24 20 21 22 23 2 11 5 18 19 6 7 8 29 9 30 10 12; two rows of 17)
+//   7 camping · 8 night shelter · 9 prison · 10 station · 11 mall · 12 castle · 13 brutalist slab · 14 kommunalka · 15 dom-kommuna · 16 khrushchyovka · 17 microrayon · 18 factory-kitchen · 19 office block · 20 primary school · 21 GP practice · 22 hospital · 23 park · 24 night shop · 25 restaurant · 26 luxe restaurant · 27 brownstone · 28 villa · 29 police station · 30 koepel prison · 31 bar · 32 club · 33 coffeeshop · 34 public space   (bar order: 0 3 27 28 13 14 15 16 17 1 4 31 32 33 25 26 24 20 21 22 23 2 11 5 18 19 6 7 8 29 9 30 10 12 34; two rows of 18)
 // Transparent bg = index 0 (the colorkey); outlines use 16.
 // pico32 indices used: 4 brown · 5 dk-grey · 6 lt-grey · 7 white · 8 red · 9 orange · 10 yellow
 // · 11 green · 12 blue · 13 indigo · 20 dk-brown · 22 med-grey · 23 lt-yellow · 24 dk-red · 28 true blue.
@@ -497,8 +497,21 @@ function icon_coffeeshop() {
   return flat(outlined(g))
 }
 
+// 34: public space — a bus shelter under a street lamp at night, a bush beside it
+function icon_public() {
+  const g = blank()
+  rectfill(g, 0, 0, 15, 15, 1)                 // night
+  line(g, 2, 2, 2, 14, 5); rectfill(g, 1, 1, 3, 1, 10); pixel(g, 2, 2, 23)   // the lamp post, its light
+  line(g, 6, 7, 14, 7, 6)                      // the shelter's roof
+  rectfill(g, 7, 8, 13, 13, 12); line(g, 7, 11, 13, 11, 28)   // its glass back
+  line(g, 8, 12, 12, 12, 4)                    // the bench
+  rectfill(g, 0, 13, 4, 14, 3); pixel(g, 1, 12, 3); pixel(g, 3, 12, 11)   // a bush
+  line(g, 0, 15, 15, 15, 5)                    // the pavement
+  return flat(outlined(g))
+}
+
 module.exports = {
   screenW: 480, screenH: 300, scale: 3,
   cellW: 16, cellH: 16,
-  sprites: { 0: icon_galerij(), 1: icon_row(), 2: icon_market(), 3: icon_portiek(), 4: icon_cafe(), 5: icon_factory(), 6: icon_atelier(), 7: icon_camping(), 8: icon_shelter(), 9: icon_prison(), 10: icon_station(), 11: icon_mall(), 12: icon_castle(), 13: icon_unite(), 14: icon_kommunalka(), 15: icon_narkomfin(), 16: icon_khrushch(), 17: icon_microrayon(), 18: icon_fkitchen(), 19: icon_office(), 20: icon_school(), 21: icon_gp(), 22: icon_hospital(), 23: icon_park(), 24: icon_nightshop(), 25: icon_restaurant(), 26: icon_luxe(), 27: icon_brownstone(), 28: icon_villa(), 29: icon_police(), 30: icon_koepel(), 31: icon_bar(), 32: icon_club(), 33: icon_coffeeshop() },
+  sprites: { 0: icon_galerij(), 1: icon_row(), 2: icon_market(), 3: icon_portiek(), 4: icon_cafe(), 5: icon_factory(), 6: icon_atelier(), 7: icon_camping(), 8: icon_shelter(), 9: icon_prison(), 10: icon_station(), 11: icon_mall(), 12: icon_castle(), 13: icon_unite(), 14: icon_kommunalka(), 15: icon_narkomfin(), 16: icon_khrushch(), 17: icon_microrayon(), 18: icon_fkitchen(), 19: icon_office(), 20: icon_school(), 21: icon_gp(), 22: icon_hospital(), 23: icon_park(), 24: icon_nightshop(), 25: icon_restaurant(), 26: icon_luxe(), 27: icon_brownstone(), 28: icon_villa(), 29: icon_police(), 30: icon_koepel(), 31: icon_bar(), 32: icon_club(), 33: icon_coffeeshop(), 34: icon_public() },
 }

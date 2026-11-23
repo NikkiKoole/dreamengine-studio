@@ -875,6 +875,22 @@ the playground's fence and a deep ditch 6 m from it (playground), every tree cut
 house's toilets out (toilets), bins narrowing the main path (van), the main path fenced across (paths,
 van). 200 parks clean.
 
+## Night shop (`runtime/nkbuild/nightshop.h`, norms `nb_nightshop`)
+
+A Dutch avondwinkel (an off-licence): a narrow shop house (8-11 m), the shop open 16:00-01:00 when the
+supermarkets are shut, the shopkeeper's family living on the two floors above (`SHOP_NIGHTSHOP`, a
+household that runs a shop, like the street row's). Back to front: the STOCKROOM (the back door for the
+crates, the stair up to the flat walled off at its side); behind the counter the SPIRITS AND TOBACCO
+(proposed `SPIRITS_CABINET`); the COUNTER, a line of counters with tills wall to wall and a flap the
+shopkeeper lifts; the customers' side with open FRIDGES of beer and SHELVES of crisps and sweets; the shop
+window and the door. Upstairs: kitchen and living room, then bathroom and bedroom.
+
+**Night shop norms** (`nb_nightshop`): HOURS (open at 23:00 and at midnight, shut at 10:00: the evening
+licence), SPIRITS (at 23:00 no customer reaches a spirits cabinet, the shopkeeper reaches every one),
+SIGHT (a clear line from a till to the street door), COLD (beer in an open fridge customers reach).
+Proven able to fail (`neg25`): open from the morning, shut at 22:00 (hours), the flap left open, one
+cabinet out on the shop floor (spirits), shelves across the shop (sight), no fridges (cold). 200 clean.
+
 ## Variation (the seed decides the building, not just the furniture)
 
 Until the castle, the seed mostly moved doors and furniture; the shelter, the prison and the station
@@ -903,6 +919,7 @@ What the seed decides, per building:
 | garment atelier | mirror (the side alley on either side) |
 | camping | pitches 8-10 m wide, the main road left / central / right, mirror (the reception on either side) |
 | factory-kitchen | the three lines' order north to south, how far into the hall the hearths stand (0, 2 or 4 m) |
+| night shop | mirrored (the stair and the counter's flap on either side), the street door's place, a gondola down the middle (wide shops) |
 | park | the tea house east or west of the central path (the playground opposite), which sides have a gate and where, the pond's size and place, how densely the trees stand |
 | hospital | mirrored (the emergency and the operating suite at either end), the core off centre, the wards' room mix (4-bed and single rooms, 4-bed rooms with singles between, 4-bed rooms only) |
 | GP practice | mirrored (the pharmacy at either end), each treatment room left or right of its consulting room, the patients' wc and treatment room by the hall or at the far end |

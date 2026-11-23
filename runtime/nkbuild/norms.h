@@ -2099,4 +2099,58 @@ static NbParkScore nb_park(const Prefab *p) {
 #undef PK_ISPATH
     return s;
 }
+
+// ---------- NIGHT SHOP norms (unitShop SHOP_NIGHTSHOP) ----------
+//   HOURS    open at 23:00 and at midnight, shut by day (10:00): an evening shop's licence
+//   SPIRITS  at 23:00 no customer reaches a spirits or tobacco cabinet; the shopkeeper reaches every one
+//   SIGHT    a clear line of sight from the counter to the street door (no wall, no shelf in between)
+//   COLD     beer in an open fridge customers reach
+enum { NN_HOURS, NN_SPIRITS, NN_SIGHT, NN_COLD, NN_COUNT };
+static const char *nnn_name(int c) { static const char *n[] = { "hours", "spirits", "sight", "cold beer" }; return n[c]; }
+typedef struct { int shops, can[NN_COUNT], need[NN_COUNT]; } NbNightScore;
+static int nb_sight(const Prefab *p, int z, int ax, int ay, int bx, int by) {   // cells strictly between: no wall, no blocking thing
+    int n = abs(bx - ax) > abs(by - ay) ? abs(bx - ax) : abs(by - ay);
+    for (int i = 1; i < n; i++) {
+        int x = ax + (bx - ax) * i / n, y = ay + (by - ay) * i / n; const NbCell *c = &p->c[z][y][x];   // (rounded toward the start: a cell line)
+        if (nk_solid(c->cell) || c->cell == NKP_CELL_RAILING || (c->flags & NB_BLOCKED)) return 0;
+    }
+    return 1;
+}
+static NbNightScore nb_nightshop(const Prefab *p) {
+    NbNightScore s = { 0 };
+    char m[96];
+    int nu = p->nunit < 511 ? p->nunit : 511, u = 0;
+    for (int k = 1; k <= nu; k++) if (p->unitShop[k] == SHOP_NIGHTSHOP + 1) u = k;
+    if (!u) return s;
+    s.shops = 1; for (int c = 0; c < NN_COUNT; c++) s.need[c] = 1;
+    // HOURS: the shop floor from the street at 23, 0 and 10
+    int open23 = 0, open0 = 0, open10 = 0;
+    memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d);
+    for (int k = 0; k < 3; k++) { int hr = k == 0 ? 23 : k == 1 ? 0 : 10; nb_hour = hr; nb_walk(p, 0, WALK_NO_PAY);
+        int got = 0; for (int r = 1; r < p->nroom; r++) if (p->room[r].unit == u && p->room[r].kind == RK_SHOP && p->room[r].cells && of_room_reached(p, r)) got = 1;
+        if (k == 0) open23 = got; else if (k == 1) open0 = got; else open10 = got; }
+    s.can[NN_HOURS] = open23 && open0 && !open10;
+    if (!s.can[NN_HOURS]) { snprintf(m, sizeof m, "the shop %s at 23:00, %s at midnight, %s at 10:00", open23 ? "open" : "shut", open0 ? "open" : "shut", open10 ? "open" : "shut"); nb_note(NF_NORM, m); }
+    // SPIRITS + COLD (the 23:00 customer)
+    nb_hour = 23; nb_walk(p, 0, WALK_NO_PAY);
+    int custSpirits = 0, cabinets = 0, cold = 0;
+    for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; int r = p->c[t->z][t->y][t->x].room; if (!r || p->room[r].unit != u) continue;
+        if (t->kind == NB_FURN && t->type == NKP_FURN_SPIRITS) { cabinets++; if (nb_walk_reaches_thing(t)) custSpirits++; }
+        if (t->kind == NB_FURN && t->type == NKP_FURN_CHILLER && nb_walk_reaches_thing(t)) cold = 1; }
+    nb_hour = -1; nb_walk(p, u, WALK_ALL_EDGES);
+    int keeperMiss = 0;
+    for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; if (t->kind != NB_FURN || t->type != NKP_FURN_SPIRITS) continue; int r = p->c[t->z][t->y][t->x].room; if (!r || p->room[r].unit != u) continue;
+        if (!nb_walk_reaches_thing(t)) keeperMiss++; }
+    s.can[NN_SPIRITS] = cabinets && !custSpirits && !keeperMiss;
+    if (!s.can[NN_SPIRITS]) { snprintf(m, sizeof m, "%d of %d spirits cabinets in the customers' reach, %d out of the keeper's", custSpirits, cabinets, keeperMiss); nb_note(NF_NORM, m); }
+    s.can[NN_COLD] = cold; if (!cold) nb_note(NF_NORM, "no open fridge of beer for the customers");
+    // SIGHT: some till of the shop sees some street door of it
+    int sight = 0;
+    for (int i = 0; i < p->nthing && !sight; i++) { const NbThing *t = &p->thing[i]; int r = p->c[t->z][t->y][t->x].room; if (!r || p->room[r].unit != u || !nb_has_cap(t, NKP_CAP_SELLING)) continue;
+        for (int y = 0; y < p->h && !sight; y++) for (int x = 0; x < p->w && !sight; x++) {
+            const NbCell *c = &p->c[t->z][y][x]; if (c->cell != NK_CELL_DOOR || !(c->flags & NB_PUBLIC_HOURS) || !nb_door_of(p, r, x, y, t->z)) continue;
+            if (nb_sight(p, t->z, t->x, t->y, x, y) || nb_sight(p, t->z, x, y, t->x, t->y)) sight = 1; } }
+    s.can[NN_SIGHT] = sight; if (!sight) nb_note(NF_NORM, "the counter can't see the street door");
+    return s;
+}
 #endif

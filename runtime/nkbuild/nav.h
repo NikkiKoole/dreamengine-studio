@@ -157,7 +157,7 @@ enum {
     NKP_FURN_INTAKE_DESK, NKP_FURN_TEA_URN,
     NKP_FURN_TICKET_MACHINE, NKP_FURN_BENCH, NKP_FURN_BIN, NKP_FURN_DEPARTURES,
     NKP_FURN_WELL, NKP_FURN_ALTAR, NKP_FURN_TROUGH,
-    NKP_FURN_PORTER_DESK, NKP_FURN_COUCH, NKP_FURN_HOSPITAL_BED, NKP_FURN_OP_TABLE,
+    NKP_FURN_PORTER_DESK, NKP_FURN_COUCH, NKP_FURN_HOSPITAL_BED, NKP_FURN_OP_TABLE, NKP_FURN_SPIRITS,
     NKP_FURN_END
 };
 #define NK_IS_PROPOSED(id) ((id) >= NK_PROPOSED)
@@ -180,7 +180,7 @@ static const char *nk_furn_name(int f) {
     static const char *n[] = { "-","leaf pile","grass pile","plank bed","chair","toilet","table","tap" };
     static const char *p[] = { "DOUBLE_BED","WARDROBE","DESK","SOFA","TV","BATH","SINK","FRIDGE",
         "BIKE_RACK","MAILBOX","TILL","SHELF","CRATE","OVEN","FRYER","CHECKOUT","BELT","CHILLER","CART_BAY",
-        "BOTTLE_MACHINE","BEER_TAP","LOCKER","SEWING_MACHINE","CUTTING_TABLE","IRON","CLOTHES_RACK","MATTRESS","TENT","CAR","CAMP_STOVE","SHOWER","POWER_POST","INTAKE_DESK","TEA_URN","TICKET_MACHINE","BENCH","BIN","DEPARTURES","WELL","ALTAR","TROUGH","PORTER_DESK","COUCH","HOSPITAL_BED","OP_TABLE" };
+        "BOTTLE_MACHINE","BEER_TAP","LOCKER","SEWING_MACHINE","CUTTING_TABLE","IRON","CLOTHES_RACK","MATTRESS","TENT","CAR","CAMP_STOVE","SHOWER","POWER_POST","INTAKE_DESK","TEA_URN","TICKET_MACHINE","BENCH","BIN","DEPARTURES","WELL","ALTAR","TROUGH","PORTER_DESK","COUCH","HOSPITAL_BED","OP_TABLE","SPIRITS_CABINET" };
     if (f >= NK_PROPOSED && f < NKP_FURN_END) return p[f - NK_PROPOSED];
     return (f >= 0 && f < NK_FURN_TYPE_COUNT) ? n[f] : "?";
 }
@@ -274,11 +274,11 @@ typedef struct { uint8_t kind, pub, grp, who; int16_t unit; int8_t z; int16_t ce
 enum { WHO_ANY, WHO_MEN, WHO_WOMEN };   // NbRoom.who: a room for one side only (a shelter's wings)
 
 enum { SHOP_GROCER, SHOP_BAKER, SHOP_GREENGROCER, SHOP_SNACKBAR, SHOP_SUPERMARKET, SHOP_CAFE, SHOP_FACTORY, SHOP_ATELIER, SHOP_CAMPING, SHOP_SHELTER, SHOP_PRISON, SHOP_STATION,
-       SHOP_MALL, SHOP_FASHION, SHOP_SHOES, SHOP_ELECTRONICS, SHOP_BOOKS, SHOP_DRUGSTORE, SHOP_JEWELLER, SHOP_DEPT, SHOP_CASTLE, SHOP_KINDERGARTEN, SHOP_FKITCHEN, SHOP_FIRM, SHOP_OFFICES, SHOP_SCHOOL, SHOP_GP, SHOP_PHARMACY, SHOP_HOSPITAL, SHOP_PARK, SHOP_COUNT };
+       SHOP_MALL, SHOP_FASHION, SHOP_SHOES, SHOP_ELECTRONICS, SHOP_BOOKS, SHOP_DRUGSTORE, SHOP_JEWELLER, SHOP_DEPT, SHOP_CASTLE, SHOP_KINDERGARTEN, SHOP_FKITCHEN, SHOP_FIRM, SHOP_OFFICES, SHOP_SCHOOL, SHOP_GP, SHOP_PHARMACY, SHOP_HOSPITAL, SHOP_PARK, SHOP_NIGHTSHOP, SHOP_COUNT };
 static int shop_horeca(int k) { return k == SHOP_SNACKBAR || k == SHOP_CAFE || k == SHOP_SHELTER; }
 static int shop_sleeps(int k) { return k == SHOP_SHELTER || k == SHOP_PRISON || k == SHOP_CASTLE || k == SHOP_HOSPITAL; }   // sleeping is what this business is for   // serve to eat/drink there, not goods to take
 static const char *shop_name(int k) { static const char *n[] = { "grocer", "bakery", "greengrocer", "snack bar", "supermarket", "cafe", "factory", "garment atelier", "camping", "night shelter", "prison", "station",
-        "mall", "clothes shop", "shoe shop", "electronics", "bookshop", "drugstore", "jeweller", "department store", "castle", "kindergarten", "factory-kitchen", "firm", "business building", "primary school", "GP practice", "pharmacy", "hospital", "park" }; return (k >= 0 && k < SHOP_COUNT) ? n[k] : "?"; }
+        "mall", "clothes shop", "shoe shop", "electronics", "bookshop", "drugstore", "jeweller", "department store", "castle", "kindergarten", "factory-kitchen", "firm", "business building", "primary school", "GP practice", "pharmacy", "hospital", "park", "night shop" }; return (k >= 0 && k < SHOP_COUNT) ? n[k] : "?"; }
 
 // navkit's FurnitureDef has a `blocking` field (furniture.c: "a blocking cell would drop out of its
 // room"); none of its own furniture uses it yet. A shelf, a checkout, a belt DO block: you walk round
@@ -289,7 +289,7 @@ static int nb_blocking(int kind, int type) {
            type == NKP_FURN_CHILLER || type == NKP_FURN_CART_BAY || type == NKP_FURN_BOTTLE_MACHINE ||
            type == NKP_FURN_SEWING_MACHINE || type == NKP_FURN_CUTTING_TABLE || type == NKP_FURN_CLOTHES_RACK ||
            type == NKP_FURN_TENT || type == NKP_FURN_CAR || type == NKP_FURN_INTAKE_DESK ||
-           type == NKP_FURN_WELL || type == NKP_FURN_ALTAR || type == NKP_FURN_TROUGH || type == NKP_FURN_PORTER_DESK;
+           type == NKP_FURN_WELL || type == NKP_FURN_ALTAR || type == NKP_FURN_TROUGH || type == NKP_FURN_PORTER_DESK || type == NKP_FURN_SPIRITS;
 }
 
 typedef struct {

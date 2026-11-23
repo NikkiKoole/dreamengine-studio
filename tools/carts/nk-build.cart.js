@@ -2,7 +2,7 @@
 // The world itself is drawn procedurally (cells, glyphs); these sprites are CHROME: one 16x16
 // pixel icon per building kind in the top bar, slot == the cart's bkind:
 //   0 galerijflat · 1 street row · 2 supermarket · 3 portiekflat · 4 cafe · 5 factory · 6 atelier
-//   7 camping · 8 night shelter · 9 prison · 10 station · 11 mall · 12 castle · 13 brutalist slab · 14 kommunalka · 15 dom-kommuna · 16 khrushchyovka · 17 microrayon · 18 factory-kitchen · 19 office block · 20 primary school · 21 GP practice · 22 hospital · 23 park   (bar order: 0 3 13 14 15 16 17 1 4 20 21 22 23 2 11 5 18 19 6 7 8 9 10 12; two rows)
+//   7 camping · 8 night shelter · 9 prison · 10 station · 11 mall · 12 castle · 13 brutalist slab · 14 kommunalka · 15 dom-kommuna · 16 khrushchyovka · 17 microrayon · 18 factory-kitchen · 19 office block · 20 primary school · 21 GP practice · 22 hospital · 23 park · 24 night shop   (bar order: 0 3 13 14 15 16 17 1 4 24 20 21 22 23 2 11 5 18 19 6 7 8 9 10 12; two rows)
 // Transparent bg = index 0 (the colorkey); outlines use 16.
 // pico32 indices used: 4 brown · 5 dk-grey · 6 lt-grey · 7 white · 8 red · 9 orange · 10 yellow
 // · 11 green · 12 blue · 13 indigo · 20 dk-brown · 22 med-grey · 23 lt-yellow · 24 dk-red · 28 true blue.
@@ -371,8 +371,23 @@ function icon_park() {
   return flat(outlined(g))
 }
 
+// 24: a night shop — a narrow shop house at night: the lit shop window full of bottles, a red neon
+//     sign, the flat dark above it but for one window
+function icon_nightshop() {
+  const g = blank()
+  rectfill(g, 0, 0, 15, 15, 17)                // night
+  pixel(g, 1, 1, 7); pixel(g, 13, 2, 7)        // stars
+  rectfill(g, 3, 2, 12, 15, 4)                 // the shop house (brick)
+  rectfill(g, 5, 4, 6, 5, 20); rectfill(g, 9, 4, 10, 5, 10)   // the flat's windows, one lit
+  line(g, 4, 7, 11, 7, 8)                      // the neon sign
+  rectfill(g, 4, 9, 8, 13, 10)                 // the lit shop window
+  for (let x = 5; x <= 8; x++) pixel(g, x, 11, x % 2 ? 11 : 9)   // bottles on the shelf
+  rectfill(g, 10, 10, 11, 15, 20)              // the door
+  return flat(outlined(g))
+}
+
 module.exports = {
   screenW: 480, screenH: 300, scale: 3,
   cellW: 16, cellH: 16,
-  sprites: { 0: icon_galerij(), 1: icon_row(), 2: icon_market(), 3: icon_portiek(), 4: icon_cafe(), 5: icon_factory(), 6: icon_atelier(), 7: icon_camping(), 8: icon_shelter(), 9: icon_prison(), 10: icon_station(), 11: icon_mall(), 12: icon_castle(), 13: icon_unite(), 14: icon_kommunalka(), 15: icon_narkomfin(), 16: icon_khrushch(), 17: icon_microrayon(), 18: icon_fkitchen(), 19: icon_office(), 20: icon_school(), 21: icon_gp(), 22: icon_hospital(), 23: icon_park() },
+  sprites: { 0: icon_galerij(), 1: icon_row(), 2: icon_market(), 3: icon_portiek(), 4: icon_cafe(), 5: icon_factory(), 6: icon_atelier(), 7: icon_camping(), 8: icon_shelter(), 9: icon_prison(), 10: icon_station(), 11: icon_mall(), 12: icon_castle(), 13: icon_unite(), 14: icon_kommunalka(), 15: icon_narkomfin(), 16: icon_khrushch(), 17: icon_microrayon(), 18: icon_fkitchen(), 19: icon_office(), 20: icon_school(), 21: icon_gp(), 22: icon_hospital(), 23: icon_park(), 24: icon_nightshop() },
 }

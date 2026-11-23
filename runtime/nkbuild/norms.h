@@ -1279,4 +1279,45 @@ static NbMicroScore nb_microrayon(const Prefab *p) {
     if (close) { snprintf(m, sizeof m, "%d windows see another block %d m away (30 at least)", close, minGap); nb_note(NF_NORM, m); }
     return s;
 }
+
+// ---------- FACTORY-KITCHEN norms (the lines themselves: flow.h; the kitchen hall: the workplace norms) ----------
+//   SERVE  from every finished-food store the staff reach the servery without crossing the public canteen
+//          (up the dumbwaiter: food never goes through the diners)
+//   SEATS  the canteen seats at least 40 (a factory-kitchen's hall fed hundreds a sitting)
+enum { FKN_SERVE, FKN_SEATS, FKN_COUNT };
+static const char *fkn_name(int c) { static const char *n[] = { "serve", "seats" }; return n[c]; }
+typedef struct { int kitchens, stores, seats, can[FKN_COUNT], need[FKN_COUNT]; } NbFkScore;
+static NbFkScore nb_fkitchen(const Prefab *p) {
+    NbFkScore s = { 0 };
+    char m[96];
+    int u = 0; for (int k = 1; k <= p->nunit && k < 512; k++) if (p->unitShop[k] == SHOP_FKITCHEN + 1) u = k;
+    if (!u) return s;
+    s.kitchens = 1; for (int c = 0; c < FKN_COUNT; c++) s.need[c] = 1;
+    static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
+    // SERVE: one walk per finished store (a pile at the hall's east end holding a cooked item)
+    int served = 0;
+    for (int i = 0; i < p->npile; i++) {
+        const NbPile *P = &p->pile[i]; int r = p->c[P->z][P->y][P->x].room;
+        if (!r || p->room[r].unit != u || p->room[r].kind != RK_WORKHALL || P->nitem != 1) continue;
+        int it = P->item[0]; if (it != NK_ITEM_BREAD && it != NK_ITEM_COOKED_LENTILS && it != NK_ITEM_COOKED_MEAT) continue;
+        s.stores++;
+        memset(nb_seed, 0, sizeof nb_seed[0] * p->d); memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d);
+        for (int y = P->y; y < P->y + P->h; y++) for (int x = P->x; x < P->x + P->w; x++) if (pf_walkable(p, x, y, P->z)) nb_seed[P->z][y][x] = 1;
+        for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int q = p->c[z][y][x].room; if (q && p->room[q].pub) nb_avoid[z][y][x] = 1; }
+        nb_walk(p, u, WALK_SEEDED);
+        int ok = 0;
+        for (int z = 0; z < p->d && !ok; z++) for (int y = 0; y < p->h && !ok; y++) for (int x = 0; x < p->w && !ok; x++) { int q = p->c[z][y][x].room;
+            if (q && nb_walked[z][y][x] && p->room[q].kind == RK_PROKITCHEN && p->room[q].unit == u) ok = 1; }
+        served += ok;
+    }
+    s.can[FKN_SERVE] = s.stores && served == s.stores;
+    if (!s.can[FKN_SERVE]) { snprintf(m, sizeof m, "%d of %d food stores can't reach the servery without crossing the canteen", s.stores - served, s.stores); nb_note(NF_NORM, m); }
+    // SEATS
+    for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; int r = p->c[t->z][t->y][t->x].room;
+        if (!r || p->room[r].unit != u || !p->room[r].pub || t->kind != NB_FURN || t->type != NK_FURN_CHAIR) continue;
+        for (int d = 0; d < 4; d++) { int j = pf_thing_at(p, t->x + dx[d], t->y + dy[d], t->z); if (j >= 0 && p->thing[j].type == NK_FURN_TABLE && p->thing[j].kind == NB_FURN) { s.seats++; break; } } }
+    s.can[FKN_SEATS] = s.seats >= 40;
+    if (s.seats < 40) { snprintf(m, sizeof m, "the canteen seats %d (40 at least)", s.seats); nb_note(NF_NORM, m); }
+    return s;
+}
 #endif

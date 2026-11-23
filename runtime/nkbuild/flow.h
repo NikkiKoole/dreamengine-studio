@@ -77,7 +77,7 @@ static NbFlowScore nb_flow(const Prefab *p) {
         for (int k = 0; k < p->pile[i].nitem; k++) nb_pile_has[i][p->pile[i].item[k]] = 1;
     // fuel: a pile that takes a fuel item, reachable by the staff (haulers carry fuel to F tiles)
     int unit = 0;
-    for (int u = 1; u <= p->nunit && u < 512; u++) if (p->unitShop[u] == SHOP_FACTORY + 1) unit = u;
+    for (int u = 1; u <= p->nunit && u < 512; u++) if (p->unitShop[u] == SHOP_FACTORY + 1 || p->unitShop[u] == SHOP_FKITCHEN + 1) unit = u;   // whoever runs the lines
     nb_walk(p, unit, WALK_ALL_EDGES);
     int fuelPile = 0;
     for (int i = 0; i < p->npile; i++) {

@@ -106,6 +106,9 @@ static const NkRecipe NK_RECIPES[] = {
     { NK_WS_ROPE_MAKER, 2, "ropeMakerRecipes", "Braid Cordage",   NK_ITEM_SHORT_STRING, 3, NK_ITEM_CORDAGE,      1, 0 },
     { NK_WS_LOOM,       1, "loomRecipes",      "Weave from Cordage", NK_ITEM_CORDAGE,   2, NK_ITEM_CLOTH,        1, 0 },
     { NK_WS_TAILOR,     0, "tailorRecipes",    "Sew Grass Tunic", NK_ITEM_CLOTH,        3, NK_ITEM_GRASS_TUNIC,  1, 0 },
+    { NK_WS_HEARTH,     1, "hearthRecipes",    "Cook Meat",       NK_ITEM_RAW_MEAT,     2, NK_ITEM_COOKED_MEAT,  2, 0 },
+    { NK_WS_HEARTH,     2, "hearthRecipes",    "Bake Bread",      NK_ITEM_FLOUR,        2, NK_ITEM_BREAD,        2, 0 },
+    { NK_WS_HEARTH,     3, "hearthRecipes",    "Cook Lentils",    NK_ITEM_LENTILS,      4, NK_ITEM_COOKED_LENTILS, 2, 0 },
 };
 #define NK_NRECIPES ((int)(sizeof NK_RECIPES / sizeof NK_RECIPES[0]))
 static const NkRecipe *nk_recipe(int ws, int idx) {
@@ -270,11 +273,11 @@ typedef struct { uint8_t kind, pub, grp, who; int16_t unit; int8_t z; int16_t ce
 enum { WHO_ANY, WHO_MEN, WHO_WOMEN };   // NbRoom.who: a room for one side only (a shelter's wings)
 
 enum { SHOP_GROCER, SHOP_BAKER, SHOP_GREENGROCER, SHOP_SNACKBAR, SHOP_SUPERMARKET, SHOP_CAFE, SHOP_FACTORY, SHOP_ATELIER, SHOP_CAMPING, SHOP_SHELTER, SHOP_PRISON, SHOP_STATION,
-       SHOP_MALL, SHOP_FASHION, SHOP_SHOES, SHOP_ELECTRONICS, SHOP_BOOKS, SHOP_DRUGSTORE, SHOP_JEWELLER, SHOP_DEPT, SHOP_CASTLE, SHOP_KINDERGARTEN, SHOP_COUNT };
+       SHOP_MALL, SHOP_FASHION, SHOP_SHOES, SHOP_ELECTRONICS, SHOP_BOOKS, SHOP_DRUGSTORE, SHOP_JEWELLER, SHOP_DEPT, SHOP_CASTLE, SHOP_KINDERGARTEN, SHOP_FKITCHEN, SHOP_COUNT };
 static int shop_horeca(int k) { return k == SHOP_SNACKBAR || k == SHOP_CAFE || k == SHOP_SHELTER; }
 static int shop_sleeps(int k) { return k == SHOP_SHELTER || k == SHOP_PRISON || k == SHOP_CASTLE; }   // sleeping is what this business is for   // serve to eat/drink there, not goods to take
 static const char *shop_name(int k) { static const char *n[] = { "grocer", "bakery", "greengrocer", "snack bar", "supermarket", "cafe", "factory", "garment atelier", "camping", "night shelter", "prison", "station",
-        "mall", "clothes shop", "shoe shop", "electronics", "bookshop", "drugstore", "jeweller", "department store", "castle", "kindergarten" }; return (k >= 0 && k < SHOP_COUNT) ? n[k] : "?"; }
+        "mall", "clothes shop", "shoe shop", "electronics", "bookshop", "drugstore", "jeweller", "department store", "castle", "kindergarten", "factory-kitchen" }; return (k >= 0 && k < SHOP_COUNT) ? n[k] : "?"; }
 
 // navkit's FurnitureDef has a `blocking` field (furniture.c: "a blocking cell would drop out of its
 // room"); none of its own furniture uses it yet. A shelf, a checkout, a belt DO block: you walk round

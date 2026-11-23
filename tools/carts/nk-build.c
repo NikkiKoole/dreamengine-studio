@@ -1,7 +1,7 @@
 /* de:meta
 {
   "slug": "nk-build",
-  "title": "NavKit building generator: homes, street, shops, mall, works, camping, shelter, prison, station, castle, brutalist slab, kommunalka, dom-kommuna, khrushchyovka, microrayon",
+  "title": "NavKit building generator: homes, street, shops, mall, works, camping, shelter, prison, station, castle, brutalist slab, kommunalka, dom-kommuna, khrushchyovka, microrayon, factory-kitchen",
   "status": "active",
   "created": "2026-11-23",
   "kind": ["probe"],
@@ -10,7 +10,7 @@
   "lineage": "The stamping step navkit's island.md says is missing: lot in, building out, in navkit's own cell vocabulary (runtime/nkbuild/). First of a 1999 city catalogue; design in docs/design/nk-building-generator.md. The galerijflat archetype comes from docs/design/galerijflat.md.",
   "description": {
     "summary": "Rules grow 1999 Dutch buildings (a gallery-access flat, a street row of houses and shops) cell for cell in navkit's world format, and checks judge them as navkit would.",
-    "detail": "Lot in, building out: a plinth of storage boxes and a bike shed, a stair and lift core (stairs are navkit ramps, the roof hatch a ladder), an open gallery on every floor, and flats whose size picks a household that picks the furniture. Everything is navkit's CellType / MaterialType / FurnitureType / WorkshopType with the same numbers. What 1999 needs and navkit lacks (concrete, railings, sofas, double beds) is written as PROPOSED vocabulary and counted into the 'navkit would need' list. The checks re-run a faithful port of navkit's room detector: OK = navkit names the room right, GAP = navkit's vocabulary can't say it yet, BUG = the generator's fault (a leak, a merge, something unreachable). A STREET ROW (B) adds row houses and shops with a flat above (grocer, bakery, greengrocer, snack bar): doors carry locks, rooms are public or private, and the checks walk the street as a stranger (must never reach a private room), as each household (must reach every room it owns) and as a delivery from the back alley (must reach the stockroom without crossing the shop); each shop must be able to sell, show its goods and make them. A SUPERMARKET (B again) is self-service: in through a one-way turnstile, out only past a checkout; the checks prove goods can't leave without passing a till, every product is reachable, two carts can pass at every shelf, every till has room for a queue, the bottle machine is reachable and the staff have a wc, water and a seat at a table. A PORTIEKFLAT is the 1950s walk-up: stairwells side by side, two flats per landing, each stairwell with its own street door whose key only its own households hold; the checks prove a neighbour from the next stairwell can't get in and no household can walk into another's flat. A CAFE is a double-width corner lot of the street row: a bar with stools and a beer tap, tables, public toilets, a kitchen whose door opens behind the bar, a terrace on the pavement, the owner's flat above; the checks prove every guest seat is usable, there are enough guest toilets with a sink, and food reaches every table without passing the toilets. A FACTORY runs a production line of navkit's own workshops (sawmill and carpenter for furniture, a kiln for bricks, rope makers, a loom and a tailor for clothing) joined by conveyor belts, with hoppers, a raw and a finished store and loading doors on the yard; a check simulates the goods with navkit's belt rules (a line takes from the pile behind its start, a pile at its end must accept the load or it jams) and proves every workshop gets its input, the finished goods reach their store, and workers, fuel and lorries can get where they must. A GARMENT ATELIER comes legal or as a SWEATSHOP (M): the same back-street workshop with sewing machines upstairs; workplace NORMS (space per worker, toilets per worker, daylight, two independent ways out in a fire with no keys, nobody sleeping at work, a place to eat) pass for the legal one and name exactly what the sweatshop breaks. A CAMPING is a fenced field of pitches along gravel lanes, hedges between them, tents, touring caravans and mobile homes, taps and power posts in the hedge gaps, a sanitary block per band and a reception at the gate; camping norms check beds, a tap within 25 m, caravans within cable reach of power, sanitary within 100 m and enough of it, 3 m between neighbours' tents and caravans, and a fire engine that can get within hose reach of every one. A NIGHT SHELTER opens its street door from 17:00 to 09:00 (opening hours, checked with a clock), lets guests in only past an intake desk, has a soup kitchen and a men's and a women's wing that meet only on the landing; shelter norms check night access to every bed, closed by day, the intake, the two sides apart, space and a locker per bed, washing, two independent ways out of every dormitory, and seats to feed everyone in two sittings. A PRISON is the shelter turned inside out: a perimeter wall, a gatehouse with a staff sally port and a visitor airlock to the visiting room, two cell wings with their own yards and a sports field; doors pass inmates only in association hours, and secure doors are released by staff in a fire; prison norms check that no inmate reaches the street, the wings never meet, every way out runs through an airlock, visitors reach only the visiting room, every cell has two ways out in a fire, and cells, showers and yards are there. A STATION is 1:1 with navkit's own trains: real track and platform cells, judged by a port of navkit's stop detection, with a hall, a footbridge with stairs and lifts, and ticket barriers optional (Dutch stations had none in 1999); station norms check every platform is reached without walking on the tracks, step-free by lift, with two ways off, tickets before the barriers and no way past them. The port found a navkit bug (stops claiming backwards over each other on a platform below its track), since fixed in navkit and mirrored here. A SHOPPING MALL puts many businesses under one landlord: a covered arcade with a food court, a gallery upstairs round an atrium with escalators and a lift, a two-storey department store as the anchor, fire stairs, public toilets, and behind the shops a service corridor with a goods lift that every tenant's key opens; the shop checks run per tenant (no tenant gets into another's stockroom, deliveries come in the back), and mall norms check the public never reaches the service side, the hours (the arcade open at 19:00 with the shops shut, nothing at 22:00), every upstairs shop by the mall's own stairs and step-free, two independent ways out of the arcade, the gallery and every shop, toilets and a food court. Stairs follow navkit's ramp rule: a ramp is entered and left only at its ends. A CASTLE (a Dutch water castle, or M for a stone keep) is generated variation-first: the seed picks the moat, the gate's place, the great tower, which wall each range stands against, where the keep and the well go, and the panel says what it chose; a moat of navkit water and a drawbridge, a curtain wall with corner towers and a wall walk, ranges round a courtyard (great hall and kitchen, the lord, the garrison, chapel, stables); castle norms check the shut gate and the moat each keep everyone out on their own, the public reaches only the courtyard and chapel, the defenders reach every metre of the wall walk with no single door cutting it off, a well, food and beds for all, the lord apart from the barracks, and a keep entered only a storey up with its own water and stores. A BRUTALIST SLAB after Le Corbusier's Unite d'Habitation stands on pilotis: duplex flats interlock round an interior corridor on every third floor (one flat up a stair, its neighbour down one, each with windows on both facades), a shopping street runs through the middle of the block, a nursery and a paddling pool sit on the roof terrace; slab norms check every flat's door is reached step-free by lift, the public reaches the street but never a residents' corridor, shopkeepers can stock up the goods lift before opening, nowhere a resident walks borders a drop, and every corridor has two ways out. A KOMMUNALKA divides a pre-revolution apartment house's big flats among families: a room each behind its own key, a shared kitchen (a stove per two families, a table each), one bathroom and toilet per floor; the household checks count the shared rooms for the families of that floor, and kommunalka norms check 9 m2 a person, the stoves and tables, the morning queue for the bathroom and toilet, and two ways out (M crowds it: the norms say what breaks). A DOM-KOMMUNA after the Narkomfin building is a slab of split-level flats on pilotis, family flats with a kitchen and small flats without one, joined by a covered bridge to a communal block (canteen and kitchen, laundry, library, gym, nursery); the shared kitchen counts for every household, so a flat without a stove can cook exactly when the canteen serves it, and commune norms check the canteen seats half the commune, everything is reached indoors, and every corridor has two ways out. A KHRUSHCHYOVKA is assembled from a catalogue, the way the panel blocks were designed: three flat plans on a 4 m axis grid paired round stairs into typical sections, a row of sections picked by the seed, five storeys and no lift; panel norms check the lift rule, 9 m2 of living area a person, no bedroom passed through (the walk-through living room is the type's own), and every bearing wall on the grid. A MICRORAYON courtyard puts three of those blocks round a kindergarten, playgrounds and a gastronom on the corner (the blocks turned so every entrance faces the yard); district norms walk the ground from every entrance: the kindergarten within 300 m, the shop within 500, a playground within 60, and no window sees another block within 30 m.",
+    "detail": "Lot in, building out: a plinth of storage boxes and a bike shed, a stair and lift core (stairs are navkit ramps, the roof hatch a ladder), an open gallery on every floor, and flats whose size picks a household that picks the furniture. Everything is navkit's CellType / MaterialType / FurnitureType / WorkshopType with the same numbers. What 1999 needs and navkit lacks (concrete, railings, sofas, double beds) is written as PROPOSED vocabulary and counted into the 'navkit would need' list. The checks re-run a faithful port of navkit's room detector: OK = navkit names the room right, GAP = navkit's vocabulary can't say it yet, BUG = the generator's fault (a leak, a merge, something unreachable). A STREET ROW (B) adds row houses and shops with a flat above (grocer, bakery, greengrocer, snack bar): doors carry locks, rooms are public or private, and the checks walk the street as a stranger (must never reach a private room), as each household (must reach every room it owns) and as a delivery from the back alley (must reach the stockroom without crossing the shop); each shop must be able to sell, show its goods and make them. A SUPERMARKET (B again) is self-service: in through a one-way turnstile, out only past a checkout; the checks prove goods can't leave without passing a till, every product is reachable, two carts can pass at every shelf, every till has room for a queue, the bottle machine is reachable and the staff have a wc, water and a seat at a table. A PORTIEKFLAT is the 1950s walk-up: stairwells side by side, two flats per landing, each stairwell with its own street door whose key only its own households hold; the checks prove a neighbour from the next stairwell can't get in and no household can walk into another's flat. A CAFE is a double-width corner lot of the street row: a bar with stools and a beer tap, tables, public toilets, a kitchen whose door opens behind the bar, a terrace on the pavement, the owner's flat above; the checks prove every guest seat is usable, there are enough guest toilets with a sink, and food reaches every table without passing the toilets. A FACTORY runs a production line of navkit's own workshops (sawmill and carpenter for furniture, a kiln for bricks, rope makers, a loom and a tailor for clothing) joined by conveyor belts, with hoppers, a raw and a finished store and loading doors on the yard; a check simulates the goods with navkit's belt rules (a line takes from the pile behind its start, a pile at its end must accept the load or it jams) and proves every workshop gets its input, the finished goods reach their store, and workers, fuel and lorries can get where they must. A GARMENT ATELIER comes legal or as a SWEATSHOP (M): the same back-street workshop with sewing machines upstairs; workplace NORMS (space per worker, toilets per worker, daylight, two independent ways out in a fire with no keys, nobody sleeping at work, a place to eat) pass for the legal one and name exactly what the sweatshop breaks. A CAMPING is a fenced field of pitches along gravel lanes, hedges between them, tents, touring caravans and mobile homes, taps and power posts in the hedge gaps, a sanitary block per band and a reception at the gate; camping norms check beds, a tap within 25 m, caravans within cable reach of power, sanitary within 100 m and enough of it, 3 m between neighbours' tents and caravans, and a fire engine that can get within hose reach of every one. A NIGHT SHELTER opens its street door from 17:00 to 09:00 (opening hours, checked with a clock), lets guests in only past an intake desk, has a soup kitchen and a men's and a women's wing that meet only on the landing; shelter norms check night access to every bed, closed by day, the intake, the two sides apart, space and a locker per bed, washing, two independent ways out of every dormitory, and seats to feed everyone in two sittings. A PRISON is the shelter turned inside out: a perimeter wall, a gatehouse with a staff sally port and a visitor airlock to the visiting room, two cell wings with their own yards and a sports field; doors pass inmates only in association hours, and secure doors are released by staff in a fire; prison norms check that no inmate reaches the street, the wings never meet, every way out runs through an airlock, visitors reach only the visiting room, every cell has two ways out in a fire, and cells, showers and yards are there. A STATION is 1:1 with navkit's own trains: real track and platform cells, judged by a port of navkit's stop detection, with a hall, a footbridge with stairs and lifts, and ticket barriers optional (Dutch stations had none in 1999); station norms check every platform is reached without walking on the tracks, step-free by lift, with two ways off, tickets before the barriers and no way past them. The port found a navkit bug (stops claiming backwards over each other on a platform below its track), since fixed in navkit and mirrored here. A SHOPPING MALL puts many businesses under one landlord: a covered arcade with a food court, a gallery upstairs round an atrium with escalators and a lift, a two-storey department store as the anchor, fire stairs, public toilets, and behind the shops a service corridor with a goods lift that every tenant's key opens; the shop checks run per tenant (no tenant gets into another's stockroom, deliveries come in the back), and mall norms check the public never reaches the service side, the hours (the arcade open at 19:00 with the shops shut, nothing at 22:00), every upstairs shop by the mall's own stairs and step-free, two independent ways out of the arcade, the gallery and every shop, toilets and a food court. Stairs follow navkit's ramp rule: a ramp is entered and left only at its ends. A CASTLE (a Dutch water castle, or M for a stone keep) is generated variation-first: the seed picks the moat, the gate's place, the great tower, which wall each range stands against, where the keep and the well go, and the panel says what it chose; a moat of navkit water and a drawbridge, a curtain wall with corner towers and a wall walk, ranges round a courtyard (great hall and kitchen, the lord, the garrison, chapel, stables); castle norms check the shut gate and the moat each keep everyone out on their own, the public reaches only the courtyard and chapel, the defenders reach every metre of the wall walk with no single door cutting it off, a well, food and beds for all, the lord apart from the barracks, and a keep entered only a storey up with its own water and stores. A BRUTALIST SLAB after Le Corbusier's Unite d'Habitation stands on pilotis: duplex flats interlock round an interior corridor on every third floor (one flat up a stair, its neighbour down one, each with windows on both facades), a shopping street runs through the middle of the block, a nursery and a paddling pool sit on the roof terrace; slab norms check every flat's door is reached step-free by lift, the public reaches the street but never a residents' corridor, shopkeepers can stock up the goods lift before opening, nowhere a resident walks borders a drop, and every corridor has two ways out. A KOMMUNALKA divides a pre-revolution apartment house's big flats among families: a room each behind its own key, a shared kitchen (a stove per two families, a table each), one bathroom and toilet per floor; the household checks count the shared rooms for the families of that floor, and kommunalka norms check 9 m2 a person, the stoves and tables, the morning queue for the bathroom and toilet, and two ways out (M crowds it: the norms say what breaks). A DOM-KOMMUNA after the Narkomfin building is a slab of split-level flats on pilotis, family flats with a kitchen and small flats without one, joined by a covered bridge to a communal block (canteen and kitchen, laundry, library, gym, nursery); the shared kitchen counts for every household, so a flat without a stove can cook exactly when the canteen serves it, and commune norms check the canteen seats half the commune, everything is reached indoors, and every corridor has two ways out. A KHRUSHCHYOVKA is assembled from a catalogue, the way the panel blocks were designed: three flat plans on a 4 m axis grid paired round stairs into typical sections, a row of sections picked by the seed, five storeys and no lift; panel norms check the lift rule, 9 m2 of living area a person, no bedroom passed through (the walk-through living room is the type's own), and every bearing wall on the grid. A MICRORAYON courtyard puts three of those blocks round a kindergarten, playgrounds and a gastronom on the corner (the blocks turned so every entrance faces the yard); district norms walk the ground from every entrance: the kindergarten within 300 m, the shop within 500, a playground within 60, and no window sees another block within 30 m. A FACTORY-KITCHEN (fabrika-kukhnya, Leningrad 1930) cooks for a whole district: three hearth lines in navkit's own terms (a raw store, a belt into a hopper, a hearth baking bread, cooking lentil soup or meat, a belt to a finished-food store with a dispatch door for the thermos containers), a dumbwaiter up to the servery, and a public canteen over the whole upper floor with its own stair and guest toilets; the goods check simulates every line, and kitchen norms check that every food store reaches the servery without crossing the canteen and that the canteen seats at least forty.",
     "controls": "click a building icon in the top bar (or B) ·  Q / E level down / up · SPACE new seed · [ ] floors (row: lots, market/factory: depth, cafe: neighbours) · M mix (factory: product, atelier: legal / sweatshop, camping: tents / caravans) · - = lot width (portiek: stairwells) · M mix · R core / entrance side · TAB overlay (plan / navkit verdict / navkit rooms / reach / access) · L legend on/off · wheel or Z / X zoom · right-drag pan · hover a cell for details"
   }
 }
@@ -41,6 +41,7 @@ de:meta */
 #include "nkbuild/narkomfin.h"
 #include "nkbuild/khrushch.h"
 #include "nkbuild/microrayon.h"
+#include "nkbuild/fkitchen.h"
 
 // nk-build — the building generator bench. See runtime/nkbuild/*.h for the contract.
 //
@@ -68,10 +69,11 @@ static KommLot qlot = { 40, 4, 0, 1 };
 static NarkLot nlot = { 70, 1 };
 static KhrLot hlot = { 3, 5, 1 };
 static MicroLot rlot2 = { 2, 1 };
-#define NKINDS 18
-static const char *KIND_NAME[NKINDS] = { "GALERIJFLAT", "STREET ROW", "SUPERMARKET", "PORTIEKFLAT", "CAFE", "FACTORY", "GARMENT ATELIER", "CAMPING", "NIGHT SHELTER", "PRISON", "STATION", "SHOPPING MALL", "CASTLE", "BRUTALIST SLAB", "KOMMUNALKA", "DOM-KOMMUNA", "KHRUSHCHYOVKA", "MICRORAYON" };
-static const int BAR_ORDER[NKINDS] = { 0, 3, 13, 14, 15, 16, 17, 1, 4, 2, 11, 5, 6, 7, 8, 9, 10, 12 };   // homes (+ the slab), street + cafe, shops (market, mall), works, camping, shelter, prison, station, castle
-static int bkind = 0;   // 0 = galerijflat, 1 = street row, 2 = supermarket, 3 = portiekflat, 4 = cafe, 5 = factory, 6 = atelier, 7 = camping, 8 = night shelter, 9 = prison, 10 = station, 11 = mall, 12 = castle, 13 = brutalist slab (unite), 14 = kommunalka, 15 = dom-kommuna (narkomfin), 16 = khrushchyovka, 17 = microrayon
+static FkLot fklot = { 64, 1 };
+#define NKINDS 19
+static const char *KIND_NAME[NKINDS] = { "GALERIJFLAT", "STREET ROW", "SUPERMARKET", "PORTIEKFLAT", "CAFE", "FACTORY", "GARMENT ATELIER", "CAMPING", "NIGHT SHELTER", "PRISON", "STATION", "SHOPPING MALL", "CASTLE", "BRUTALIST SLAB", "KOMMUNALKA", "DOM-KOMMUNA", "KHRUSHCHYOVKA", "MICRORAYON", "FACTORY-KITCHEN" };
+static const int BAR_ORDER[NKINDS] = { 0, 3, 13, 14, 15, 16, 17, 1, 4, 2, 11, 5, 18, 6, 7, 8, 9, 10, 12 };   // homes (+ the slab), street + cafe, shops (market, mall), works (+ the factory-kitchen), camping, shelter, prison, station, castle
+static int bkind = 0;   // 0 = galerijflat, 1 = street row, 2 = supermarket, 3 = portiekflat, 4 = cafe, 5 = factory, 6 = atelier, 7 = camping, 8 = night shelter, 9 = prison, 10 = station, 11 = mall, 12 = castle, 13 = brutalist slab (unite), 14 = kommunalka, 15 = dom-kommuna (narkomfin), 16 = khrushchyovka, 17 = microrayon, 18 = factory-kitchen
 static NbScore score;
 static NbHomeScore homes;
 static NbAccessScore access;
@@ -88,6 +90,7 @@ static NbKommScore kommS;
 static NbDomScore domS;
 static NbKhrScore khrS;
 static NbMicroScore microS;
+static NbFkScore fkS;
 static int level = 1, overlay = 0, zoom = 0, legend = 1;
 static float panX = 0, panY = 0;
 static int seedsTried, seedsBuggy, seedsWorst;
@@ -97,7 +100,7 @@ static const char *OVL[] = { "plan", "navkit verdict", "navkit rooms", "reach", 
 static char genome[256];   // what the seed chose for the building on show (the sweep overwrites nb_genome)
 static void rebuild(void) {
     nb_gen_reset();
-    if (bkind == 0) gal_build(&pf, &lot); else if (bkind == 1) { if (rlot.corner) row_corner_build(&pf, &rlot); else row_build(&pf, &rlot); } else if (bkind == 2) market_build(&pf, &mlot); else if (bkind == 3) port_build(&pf, &plot); else if (bkind == 4) row_build(&pf, &clot); else if (bkind == 5) factory_build(&pf, &flot); else if (bkind == 6) atelier_build(&pf, &alot); else if (bkind == 7) camping_build(&pf, &klot); else if (bkind == 8) shelter_build(&pf, &slot); else if (bkind == 9) prison_build(&pf, &plot2); else if (bkind == 10) station_build(&pf, &tlot); else if (bkind == 11) { if (wlot.lshape) mall_l_build(&pf, &wlot); else mall_build(&pf, &wlot); } else if (bkind == 12) castle_build(&pf, &xlot); else if (bkind == 13) unite_build(&pf, &ulot); else if (bkind == 14) komm_build(&pf, &qlot); else if (bkind == 15) nark_build(&pf, &nlot); else if (bkind == 16) khr_build(&pf, &hlot); else mr_build(&pf, &rlot2);
+    if (bkind == 0) gal_build(&pf, &lot); else if (bkind == 1) { if (rlot.corner) row_corner_build(&pf, &rlot); else row_build(&pf, &rlot); } else if (bkind == 2) market_build(&pf, &mlot); else if (bkind == 3) port_build(&pf, &plot); else if (bkind == 4) row_build(&pf, &clot); else if (bkind == 5) factory_build(&pf, &flot); else if (bkind == 6) atelier_build(&pf, &alot); else if (bkind == 7) camping_build(&pf, &klot); else if (bkind == 8) shelter_build(&pf, &slot); else if (bkind == 9) prison_build(&pf, &plot2); else if (bkind == 10) station_build(&pf, &tlot); else if (bkind == 11) { if (wlot.lshape) mall_l_build(&pf, &wlot); else mall_build(&pf, &wlot); } else if (bkind == 12) castle_build(&pf, &xlot); else if (bkind == 13) unite_build(&pf, &ulot); else if (bkind == 14) komm_build(&pf, &qlot); else if (bkind == 15) nark_build(&pf, &nlot); else if (bkind == 16) khr_build(&pf, &hlot); else if (bkind == 17) mr_build(&pf, &rlot2); else fk_build(&pf, &fklot);
     snprintf(genome, sizeof genome, "%s", nb_genome);
     score = nb_judge(&pf);
     homes = nb_homes(&pf);
@@ -115,6 +118,7 @@ static void rebuild(void) {
     domS = nb_domkommuna(&pf);
     khrS = nb_khrushch(&pf, bkind == 16 ? kh_axis0 : -1);
     microS = nb_microrayon(&pf);
+    fkS = nb_fkitchen(&pf);
     nb_wishlist(&pf);
     nb_wish_caps(&pf);
     if (level >= pf.d) level = pf.d - 1;
@@ -124,7 +128,7 @@ static void rebuild(void) {
 // ~0.15 s of them (a big L-mall's checks take ~20 ms a seed): a lot change never freezes the bench.
 static void sweep(void) {
     float t0 = now();
-    static Prefab tmp; GalLot l = lot; RowLot r = rlot; MarketLot mk = mlot; PortLot pt = plot; RowLot cf = clot; FactoryLot fc = flot; AtelierLot at = alot; CampLot kc = klot; ShelterLot sh = slot; PrisonLot pr = plot2; StationLot tl = tlot; MallLot wl = wlot; CastleLot xl = xlot; UniteLot ul = ulot; KommLot ql = qlot; NarkLot nl = nlot; KhrLot hl = hlot; MicroLot ml2 = rlot2; seedsTried = 40; seedsBuggy = 0; seedsWorst = 0;
+    static Prefab tmp; GalLot l = lot; RowLot r = rlot; MarketLot mk = mlot; PortLot pt = plot; RowLot cf = clot; FactoryLot fc = flot; AtelierLot at = alot; CampLot kc = klot; ShelterLot sh = slot; PrisonLot pr = plot2; StationLot tl = tlot; MallLot wl = wlot; CastleLot xl = xlot; UniteLot ul = ulot; KommLot ql = qlot; NarkLot nl = nlot; KhrLot hl = hlot; MicroLot ml2 = rlot2; FkLot fk = fklot; seedsTried = 40; seedsBuggy = 0; seedsWorst = 0;
     for (int s = 1; s <= seedsTried; s++) {
         if (bkind == 0) { l.seed = 1000 + s; gal_build(&tmp, &l); }
         else if (bkind == 1) { r.seed = 1000 + s; if (r.corner) row_corner_build(&tmp, &r); else row_build(&tmp, &r); }
@@ -143,7 +147,8 @@ static void sweep(void) {
         else if (bkind == 14) { ql.seed = 1000 + s; komm_build(&tmp, &ql); }
         else if (bkind == 15) { nl.seed = 1000 + s; nark_build(&tmp, &nl); }
         else if (bkind == 16) { hl.seed = 1000 + s; khr_build(&tmp, &hl); }
-        else { ml2.seed = 1000 + s; mr_build(&tmp, &ml2); }
+        else if (bkind == 17) { ml2.seed = 1000 + s; mr_build(&tmp, &ml2); }
+        else { fk.seed = 1000 + s; fk_build(&tmp, &fk); }
         NbScore sc = nb_judge(&tmp);
         NbHomeScore hs = nb_homes(&tmp);
         NbAccessScore as = nb_access(&tmp);
@@ -153,6 +158,7 @@ static void sweep(void) {
         for (int c = 0; c < SC_COUNT; c++) if (c != SC_STAFF) fail |= as.can[c] < as.need[c];   // staff welfare is a norm, not a bug
         for (int c = 0; c < FC_COUNT; c++) fail |= fs.can[c] < fs.need[c];
         if (bkind == 5) fail |= fac_routeFail > 0;
+        if (bkind == 18) fail |= fk_routeFail > 0;
         if (!(bkind == 6 && alot.sweat) && !(bkind == 14 && qlot.crowded)) {   // a broken norm is a failure too, except in a deliberate sweatshop or crowded kommunalka
             NbNormScore ns = nb_norms(&tmp); NbCampScore cs = nb_camp(&tmp); NbShelterScore ss = nb_shelter(&tmp);
             for (int c = 0; c < SH_COUNT; c++) fail |= ss.can[c] < ss.need[c];
@@ -165,6 +171,7 @@ static void sweep(void) {
             NbDomScore ds = nb_domkommuna(&tmp); for (int c = 0; c < DK_COUNT; c++) fail |= ds.can[c] < ds.need[c];
             NbKhrScore hs = nb_khrushch(&tmp, bkind == 16 ? kh_axis0 : -1); for (int c = 0; c < KN_COUNT; c++) fail |= hs.can[c] < hs.need[c];
             NbMicroScore mrs = nb_microrayon(&tmp); for (int c = 0; c < MR_COUNT; c++) fail |= mrs.can[c] < mrs.need[c];
+            NbFkScore fks = nb_fkitchen(&tmp); for (int c = 0; c < FKN_COUNT; c++) fail |= fks.can[c] < fks.need[c];
             for (int c = 0; c < NC_COUNT; c++) fail |= ns.can[c] < ns.need[c];
             for (int c = 0; c < CC_COUNT; c++) fail |= cs.can[c] < cs.need[c];
             fail |= as.can[SC_STAFF] < as.need[SC_STAFF];
@@ -192,6 +199,10 @@ void update(void) {
         if (keyp('=') && lot.lotW < NB_W) { lot.lotW += 2; lotChanged = 1; }
         if (keyp('M')) { lot.mix = (lot.mix + 1) % 3; lotChanged = 1; }
         if (keyp('R')) { lot.towerRight ^= 1; lotChanged = 1; }
+    } else if (bkind == 18) {
+        if (keyp(KEY_SPACE)) { fklot.seed++; changed = 1; }
+        if (keyp('-') && fklot.width > 48) { fklot.width -= 4; lotChanged = 1; }
+        if (keyp('=') && fklot.width < 124) { fklot.width += 4; lotChanged = 1; }
     } else if (bkind == 17) {
         if (keyp(KEY_SPACE)) { rlot2.seed++; changed = 1; }
         if (keyp('-') && rlot2.sections > 1) { rlot2.sections--; lotChanged = 1; }
@@ -510,20 +521,20 @@ static void draw_topbar(void) {
     static const UiSprStyle st = { CLR_DARKER_GREY, CLR_DARK_BLUE, CLR_DARK_GREY, CLR_LIGHT_GREY, CLR_YELLOW, CLR_ORANGE };
     int hover = -1;
     for (int i = 0; i < NKINDS; i++) {
-        int k = BAR_ORDER[i], bx = 3 + i * 19, by = 1;
-        if (ui_spr_button_styled(k, bx, by, 18, 20, bkind == k, st)) wantKind = k;
-        if (mouse_x() >= bx && mouse_x() < bx + 18 && mouse_y() >= by && mouse_y() < by + 20) hover = k;   // icons 19 apart: seventeen of them
+        int k = BAR_ORDER[i], bx = 3 + i * 18, by = 1;
+        if (ui_spr_button_styled(k, bx, by, 17, 20, bkind == k, st)) wantKind = k;
+        if (mouse_x() >= bx && mouse_x() < bx + 17 && mouse_y() >= by && mouse_y() < by + 20) hover = k;   // icons 18 apart: nineteen of them
     }
     font(FONT_SMALL);
-    int x = 3 + NKINDS * 19 + 5;
+    int x = 3 + NKINDS * 18 + 5;
     if (hover >= 0 && hover != bkind) print(KIND_NAME[hover], x, 4, CLR_LIGHT_YELLOW);   // (the bar is full: just the name)
     else print(KIND_NAME[bkind], x, 4, CLR_ORANGE);
     int z = level;
-    print(z == pf.d - 1 ? str("z%d/%d roof", z, pf.d - 1) : str("z%d/%d", z, pf.d - 1), x, 12, CLR_LIGHT_GREY);
+    print(z == pf.d - 1 ? str("Q/E z%d/%d roof", z, pf.d - 1) : str("Q/E z%d/%d", z, pf.d - 1), x, 12, CLR_LIGHT_GREY);
     const char *ov = str("TAB %s", OVL[overlay]);
-    print(ov, SCREEN_W - 3 - text_width(ov), 4, CLR_WHITE);
-    const char *lg = legend ? "L panel Q/E level" : "L legend Q/E level";
-    print(lg, SCREEN_W - 3 - text_width(lg), 12, CLR_LIGHT_GREY);
+    print(ov, SCREEN_W - 3 - text_width(ov), 12, CLR_WHITE);
+    const char *lg = legend ? "L panel" : "L legend";
+    print(lg, SCREEN_W - 3 - text_width(lg), 4, CLR_LIGHT_GREY);
 }
 
 // hover: two lines along the bottom of the map. Line 1 = the cell and its room; line 2 = the
@@ -618,7 +629,18 @@ static void draw_panel(void) {
     int x = 4, y = y0 + 11;
     static const char *MIX[] = { "small flats", "mixed", "family flats" };
     static const char *RMIX[] = { "all houses", "corner shops", "shopping street" };
-    if (bkind == 17) {
+    if (bkind == 18) {
+        print("FACTORY-KITCHEN", x, y, CLR_ORANGE); y += 9;
+        print(str("site %dx%d m", pf.w, pf.h), x, y, CLR_WHITE); y += 7;
+        print(str("seed %u", fklot.seed), x, y, CLR_WHITE); y += 9;
+        print(str("%d hearth lines", fk_lines), x, y, CLR_LIGHT_GREY); y += 7;
+        print(str("%d food stores", fkS.stores), x, y, CLR_LIGHT_GREY); y += 7;
+        print(str("canteen seats %d", fkS.seats), x, y, CLR_LIGHT_GREY); y += 7;
+        print("canteen open 11-20", x, y, CLR_LIGHT_GREY); y += 7;
+        y = SCREEN_H - 23;
+        print("-= width SPC seed", x, y, CLR_DARK_GREY); y += 7;
+        print("Q/E level TAB view", x, y, CLR_DARK_GREY);
+    } else if (bkind == 17) {
         print("MICRORAYON", x, y, CLR_ORANGE); y += 9;
         print(str("site %dx%d m", pf.w, pf.h), x, y, CLR_WHITE); y += 7;
         print(str("seed %u", rlot2.seed), x, y, CLR_WHITE); y += 9;
@@ -886,6 +908,11 @@ static void draw_panel(void) {
             const char *t = flow.can[c] == flow.need[c] ? fc_name(c) : str("%s %d/%d", fc_name(c), flow.can[c], flow.need[c]);
             hx = print(t, hx, y, flow.can[c] == flow.need[c] ? CLR_MEDIUM_GREEN : CLR_RED) + 5;
         }
+        y += 7;
+    }
+    if (fkS.kitchens) {
+        int hx = x; hx = print("kitchen norms:", hx, y, CLR_WHITE) + 4;
+        for (int c = 0; c < FKN_COUNT; c++) hx = print(fkn_name(c), hx, y, fkS.can[c] == fkS.need[c] ? CLR_MEDIUM_GREEN : CLR_ORANGE) + 5;
         y += 7;
     }
     if (microS.districts) {

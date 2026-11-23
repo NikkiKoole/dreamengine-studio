@@ -673,8 +673,31 @@ across the whole site (half the entrances cut off; a first fence with a gap only
 gastronom's door shut to the public, a garage block 12 m in front of the north block's windows. 100
 districts clean.
 
-**The socialist series**, in the order agreed: kommunalka, dom-kommuna, khrushchyovka, microrayon done;
-the factory-kitchen next.
+## Factory-kitchen: a fabrika-kukhnya (`runtime/nkbuild/fkitchen.h`, norms `nb_fkitchen`)
+
+The Leningrad and Samara factory-kitchens of 1929-31 cooked for a whole district, so that the women of
+the dom-kommuna were freed from the stove. Built as a FACTORY in navkit's own terms (it reuses
+`factory.h`'s routing and is judged by `flow.h`): the ground floor is the KITCHEN HALL with three
+production LINES side by side, each a raw store at the west wall with a loading door, a belt into a
+hopper, a HEARTH with navkit's own bill ("Bake Bread", "Cook Lentils", "Cook Meat": the three hearth
+recipes are now mirrored in `NK_RECIPES`), and a belt from its output tile to a finished-food store at the
+east wall with a DISPATCH door (the thermos containers went out to the district's canteens). The quern
+has no output tile (navkit drops its flour on its own work tile, where no belt can start), so flour
+arrives ready milled. A DUMBWAITER beside the finished stores lifts food to the SERVERY; the public
+CANTEEN fills the whole upper floor (tables of four, guest toilets, a till at the counter, its own stair
+from the street, open 11-20). South of the hall a staff annex: changing room, wc, office, staff room,
+a staff street door. `flow.h` now counts a factory-kitchen as the business that runs the lines, and
+`access.h` asks it to SELL (not show goods or take deliveries through the shop).
+
+**Kitchen norms**: SERVE, every finished-food store reaches the servery without crossing the public
+canteen (the dumbwaiter's job); SEATS, at least 40 at table. The workplace norms (space, toilets,
+daylight, two ways out) judge the kitchen hall. Proven able to fail (`neg19`): the dumbwaiter taken out
+(serve: "3 of 3 food stores can't reach the servery"), a belt cell missing (the load dumped on the
+floor), the bread hearth's bill set to Cook Meat (one hearth never gets its item), all but nine of the
+canteen's tables gone (36 seats), the guest toilets taken out. 200 factory-kitchens clean.
+
+**The socialist series**, in the order agreed, is done: kommunalka, dom-kommuna, khrushchyovka,
+microrayon, factory-kitchen.
 
 ## Variation (the seed decides the building, not just the furniture)
 
@@ -703,6 +726,7 @@ What the seed decides, per building:
 | factory | the line's row in the hall, the gap between workshops (when the lot allows), the order of the office annex's rooms. No mirror: navkit's workshop templates have one orientation, so a mirrored line would put the belts on the wrong tiles |
 | garment atelier | mirror (the side alley on either side) |
 | camping | pitches 8-10 m wide, the main road left / central / right, mirror (the reception on either side) |
+| factory-kitchen | the three lines' order north to south, how far into the hall the hearths stand (0, 2 or 4 m) |
 
 Found by the wider sweeps: a family's table could fail to fit in a tight galerij living room (the
 random tries missed; an exhaustive pass now follows them), and a real hole in the reach check: a flat

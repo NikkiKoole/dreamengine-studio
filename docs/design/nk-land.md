@@ -1,7 +1,7 @@
 # nk-land: the countryside, stamped in navkit's own cells
 
 STATUS: BUILDING (2026-11-24). The land half of the nk-build catalogue, in its own cart (`tools/carts/nk-land.c`).
-First kind: the **stolp farm**. 200 farms clean; every farm norm proven able to fail.
+Two kinds: the **stolp farm** and the **polder**. 200 of each clean; every norm proven able to fail.
 
 The city cart ([nk-building-generator.md](nk-building-generator.md)) filled its top bar at 36 kinds. The
 countryside gets a cart of its own on the same bench: `runtime/nkbuild/bench.h` holds the map and its views
@@ -67,10 +67,49 @@ farmer still walks through), the wheat field's gate opened to the herd and the g
 a trough taken out of the stable (stalls), a vierkant of 3 x 3 m (hay), the milk room's outer door bricked up
 (milk). The milk room reached only through the kitchen fails too, on the tanker. 200 farms clean.
 
+## The polder (`runtime/nkbuild/polder.h`, norms `nb_polder`)
+
+Land below the water, kept dry. North to south: the BOEZEM (the storage canal, water high, 7/7); the DIKE
+(earth: solid at z 0, its crown a walkable path at z 1, reached by a ramp from the tocht's bank), with the
+GEMAAL built into it (`RK_PUMPHOUSE`: its two `PUMP`s lift the polder's water over the dike) and a POLDERMOLEN
+on the crown (`RK_MILL`: three floors on navkit ladders, the cap above, kept turning by volunteers); the
+KWELSLOOT along the dike's foot, catching the seepage; then the polder itself: long STRIPS, pasture or
+arable, between SLOTEN that run into the TOCHT, the 4 m main drain to the gemaal; a farm track either side of
+the tocht, the ditches passing under it in CULVERTS (`CULVERT`, proposed: navkit can't put water under a
+path, so a culvert is a thing on a dry track cell that water passes); a fence and a gate along each strip;
+pollard willows along the road ditch; the polder road. Two farmers hold the strips west and east of the
+tocht, the water board the gemaal, the banks and the mill; all three hold the key of the tracks' gates. The
+seed picks the soil, the season, which strips are arable and what they grow, and where the mill stands;
+the lot sets the strips (4 of 16 m to 6 of 10 m).
+
+**Polder norms** (`nb_polder`), read off the water's own shape (components of wet cells, a culvert passing
+water):
+- DIKE: the polder's water and the boezem's never meet (the dike holds; only the pump lifts one into the
+  other).
+- DRAIN: all the polder's water is one water that reaches the gemaal's intake: no ditch drains nowhere.
+- OUTLET: the gemaal lets out into the boezem.
+- DRAINED: no field more than 10 m from a ditch (our rule: a strip is 20-30 m between two sloten). It is
+  what made the kwelsloot necessary: without it the strip along the dike was 16 m from any water.
+- FIELDS: every arable cell farmable by navkit's rule, tilled and sown.
+- REACH: each farmer gets from the road to every strip of his, and the keeper to the pump.
+- WIND: the molenbiotoop, the Dutch rule that keeps a mill's wind free: no tree, hedge or other building
+  within 15 m (our scale; the real rule runs out to 400 m with a height that rises with the distance). The
+  generator plants its willows outside it.
+
+Proven able to fail (`neg36`), each alone unless said: a breach in the dike (dike, and drain: the two
+waters become one), a pond dug in a pasture without a culvert to a ditch (drain), land filled in front of
+the gemaal's outlet (outlet), a sloot filled in so two strips become one field (drained; access flags the
+farmers in each other's strips too), a concrete pad on the arable strip (fields), the track's gate on a
+lock nobody holds (reach), a tree planted in the mill's wind (wind).
+
+The polder found a limit in the prefab: a thing's type was one byte, and the proposed furniture had reached
+255 (the milk tank); the pump and the culvert wrapped round to 0 and 1, silently. `NbThing.type` is two bytes
+now, every array indexed by a type is `NB_TYPES` long, and a static assert fails the build if the furniture
+ever outgrows it. Nothing before the polder had crossed 255; the city cart's frames are unchanged.
+
 ## Next
 
-In this cart, proposed in order: a POLDER with its pumping station (gemaal) and windmill, water as the
-material; VOLKSTUINEN (allotments: many small owners, sheds, a shared gate); the PARK and the CAMPING moved
+In this cart, proposed in order: VOLKSTUINEN (allotments: many small owners, sheds, a shared gate); the PARK and the CAMPING moved
 over from the city cart; then greenhouses (the Westland), an orchard, a kinderboerderij, a dairy farm with a
 milking parlour and cubicle shed, woods, heath and dunes, a nature reserve with a bird hide, a salt marsh on
 navkit's tides. Readings that fit the land: a season reading (frost, flooding, what grows when), a grazing

@@ -32,7 +32,7 @@ static const char *hh_name(int h) { static const char *n[] = { "single", "couple
 typedef struct { int z, x0, x1, beds, household, kids, mirrored, entryFirst; int id; } GalUnit;   // entryFirst: front door at the flat's edge (portiek)
 static GalUnit gal_units[512]; static int gal_nunits;
 static int gal_misfit;   // furniture items that found no place (a NOTE, not a failure)
-static int gal_misfit_by[2][256];   // [kind][type] -> count, to say WHAT didn't fit
+static int gal_misfit_by[2][NB_TYPES];   // [kind][type] -> count, to say WHAT didn't fit
 
 // ---------- furniture placement: keep the room walkable from its doors ----------
 enum { PL_WALL, PL_ANY, PL_NEXT, PL_OPEN };   // against a wall / anywhere / next to an item / off the walls
@@ -112,7 +112,7 @@ static int gal_place(Prefab *p, NbRng *rng, int room, int z, int x0, int y0, int
         if (gal_room_ok(p, room, z, x0, y0, x1, y1)) return k;
         p->nthing--;
     }
-    gal_misfit++; gal_misfit_by[kind][type & 255]++;
+    gal_misfit++; gal_misfit_by[kind][type < NB_TYPES ? type : 0]++;
     return -1;
 }
 

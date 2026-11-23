@@ -215,7 +215,7 @@ static int room_tint(int kind) {
     case RK_CELL: return CLR_PEACH; case RK_DAYROOM: case RK_VISIT: return CLR_LIME_GREEN; case RK_SLUIS: return CLR_DARK_PURPLE;
     case RK_CONTROL: return CLR_LIGHT_YELLOW; case RK_FIELD: return CLR_MEDIUM_GREEN; case RK_YARD: return CLR_MEDIUM_GREY;
     case RK_CONCOURSE: return CLR_LIGHT_YELLOW; case RK_PLATFORM: return CLR_LIGHT_GREY; case RK_BRIDGE: return CLR_WHITE; case RK_TICKETS: return CLR_INDIGO; case RK_ARCADE: return CLR_LIGHT_YELLOW; case RK_GREATHALL: return CLR_LIME_GREEN; case RK_TOWER: case RK_GATEHOUSE: return CLR_MEDIUM_GREY; case RK_WALLWALK: return CLR_LIGHT_GREY; case RK_CHAPEL: return CLR_PINK; case RK_STABLE: return CLR_BROWN; case RK_GUARD: return CLR_LIGHT_YELLOW; case RK_STREET: return CLR_LIGHT_YELLOW; case RK_NURSERY: return CLR_PINK; case RK_GYM: return CLR_MEDIUM_GREEN; case RK_LAUNDRY: return CLR_BLUE; case RK_LIBRARY: return CLR_INDIGO; case RK_PLAYGROUND: return CLR_LIGHT_PEACH; case RK_SERVICE: case RK_DOCK: return CLR_MEDIUM_GREY; case RK_CHANGING: return CLR_LIGHT_YELLOW; case RK_BUREAU: return CLR_LIGHT_YELLOW; case RK_SHOWROOM: return CLR_LIME_GREEN; case RK_CLASSROOM: return CLR_LIGHT_PEACH; case RK_CONSULT: return CLR_LIGHT_YELLOW; case RK_EXAM: return CLR_PINK; case RK_WAITING: return CLR_LIME_GREEN; case RK_WARD: return CLR_LIGHT_PEACH; case RK_THEATRE: return CLR_TRUE_BLUE; case RK_SLUICE: return CLR_MAUVE; case RK_TRANSFER: return CLR_DARK_PURPLE; case RK_RECOVERY: return CLR_PINK; case RK_FOYER: return CLR_LIGHT_YELLOW; case RK_LAWN: return CLR_MEDIUM_GREEN; case RK_PATH: return CLR_LIGHT_PEACH; case RK_POND: return CLR_BLUE; case RK_CLOAK: return CLR_MAUVE; case RK_COLD: return CLR_BLUE; case RK_STOOP: return CLR_BROWN; case RK_FIREESC: return CLR_DARK_GREY; case RK_GARAGE: return CLR_MEDIUM_GREY; case RK_STUDY: return CLR_LIGHT_YELLOW;
-    case RK_BARN: return CLR_LIGHT_PEACH; case RK_DAIRY: return CLR_BLUE; case RK_PASTURE: return CLR_GREEN; case RK_ARABLE: return CLR_DARK_BROWN; default: return CLR_LIGHT_GREY;
+    case RK_BARN: return CLR_LIGHT_PEACH; case RK_DAIRY: return CLR_BLUE; case RK_PASTURE: return CLR_GREEN; case RK_ARABLE: return CLR_DARK_BROWN; case RK_PUMPHOUSE: return CLR_LIGHT_GREY; case RK_MILL: return CLR_LIGHT_PEACH; default: return CLR_LIGHT_GREY;
     }
 }
 // access view: who may be here. public = green, the building's common parts = grey, a household's
@@ -747,7 +747,7 @@ static void draw_panel(void) {
     print(str("%d seeds like this: %d with a bug", seedsTried, seedsBuggy), x, y, seedsBuggy ? CLR_RED : CLR_MEDIUM_GREEN); y += 7;
     if (gal_misfit) {
         char b[160]; int n = snprintf(b, sizeof b, "no spot:");
-        for (int k = 0; k < 2; k++) for (int t = 0; t < 256; t++) if (gal_misfit_by[k][t] && n < 150)
+        for (int k = 0; k < 2; k++) for (int t = 0; t < NB_TYPES; t++) if (gal_misfit_by[k][t] && n < 150)
             n += snprintf(b + n, sizeof b - n, " %s x%d", k == NB_WS ? nk_ws_name(t) : nk_furn_name(t), gal_misfit_by[k][t]);
         print(b, x, y, CLR_LIGHT_GREY); y += 7;
     }
@@ -845,7 +845,7 @@ static void draw_legend(void) {
             if (z > 0 && (nk_blocks(pf.c[z - 1][y][x].cell) || pf.c[z - 1][y][x].cell == NK_CELL_DOOR)) holeOverWall = 1; else if (z > 0) openAir = 1;
         }
     }
-    static uint8_t thingHas[3][256]; memset(thingHas, 0, sizeof thingHas);
+    static uint8_t thingHas[3][NB_TYPES]; memset(thingHas, 0, sizeof thingHas);
     for (int i = 0; i < pf.nthing; i++) if (pf.thing[i].z == z) thingHas[pf.thing[i].kind][pf.thing[i].type] = 1;
     int worksHere = 0, beltsHere = 0, pilesHere = 0, wsType[NK_WS_TYPE_COUNT] = { 0 };
     for (int i = 0; i < pf.nworks; i++) if (pf.works[i].z == z) { worksHere = 1; wsType[pf.works[i].type] = 1; }
@@ -945,11 +945,11 @@ static void draw_legend(void) {
     }
     // ---- furniture: navkit's own, then the proposed (pink: navkit lacks it) ----
     int anyNav = 0, anyProp = 0;
-    for (int k = 0; k < 2; k++) for (int t = 0; t < 256; t++) if (thingHas[k][t]) { if (k == NB_FURN && NK_IS_PROPOSED(t)) anyProp = 1; else anyNav = 1; }
+    for (int k = 0; k < 2; k++) for (int t = 0; t < NB_TYPES; t++) if (thingHas[k][t]) { if (k == NB_FURN && NK_IS_PROPOSED(t)) anyProp = 1; else anyNav = 1; }
     if (anyNav) {
         lg_sec("NAVKIT");
-        for (int t = 0; t < 256; t++) if (thingHas[NB_FURN][t] && !NK_IS_PROPOSED(t)) lg_gl(NB_FURN, t, nk_furn_name(t));
-        for (int t = 0; t < 256; t++) if (thingHas[NB_WS][t]) lg_gl(NB_WS, t, nk_ws_name(t));
+        for (int t = 0; t < NB_TYPES; t++) if (thingHas[NB_FURN][t] && !NK_IS_PROPOSED(t)) lg_gl(NB_FURN, t, nk_furn_name(t));
+        for (int t = 0; t < NB_TYPES; t++) if (thingHas[NB_WS][t]) lg_gl(NB_WS, t, nk_ws_name(t));
     }
     if (anyProp) {
         lg_sec("PROPOSED");

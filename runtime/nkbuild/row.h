@@ -27,6 +27,7 @@ typedef struct {
     int mix;             // 0 = all houses, 1 = corner shops + houses, 2 = shopping street
     uint32_t seed;
     int force;           // SHOP_* + 1: lot 0 is that shop, the rest houses (the cafe on its own); 0 = by mix
+    int corner;          // 1 = a CORNER block: a second row turns up the east street (row_corner_build)
 } RowLot;
 // the shops a street-row lot can be (a supermarket has its own building)
 static const int ROW_SHOPS[] = { SHOP_GROCER, SHOP_BAKER, SHOP_GREENGROCER, SHOP_SNACKBAR, SHOP_CAFE };
@@ -34,7 +35,7 @@ static const int ROW_SHOPS[] = { SHOP_GROCER, SHOP_BAKER, SHOP_GREENGROCER, SHOP
 
 enum { LOT_HOUSE, LOT_SHOP };
 typedef struct { int kind, shop, x0, x1, e, unit, household, kids, people, tall; } RowLotInfo;
-static RowLotInfo row_lots[16]; static int row_nlots;
+static RowLotInfo row_lots[16]; static int row_nlots, row_yF;   // row_yF: the front wall's row of the last row built
 
 // one lot's walls on one level (party walls are shared with the neighbours: both sides draw them)
 static void row_shell(Prefab *p, RowLotInfo *L, int z, int yB, int yF) {
@@ -339,7 +340,7 @@ static void row_build(Prefab *p, const RowLot *R) {
     pf_clear(p, W, H, 4);
     gal_nunits = 0; gal_misfit = 0; memset(gal_misfit_by, 0, sizeof gal_misfit_by);
     row_nlots = n;
-    const int yFence = 2, yF = yB + 12;
+    const int yFence = 2, yF = yB + 12; row_yF = yF;
     int x = m + 1;
     for (int i = 0; i < n; i++) {
         RowLotInfo *L = &row_lots[i];
@@ -364,6 +365,39 @@ static void row_build(Prefab *p, const RowLot *R) {
     }
     p->ndwell = p->nunit;
     p->entX = row_lots[0].e; p->entY = yF + 1;
+    pf_finish(p);
+}
+
+// A CORNER block (an irregular lot): the row along the south street (leg A, its corner lots shops when
+// the mix has them), and a second row turned a quarter to face the east street (leg B), continuing north
+// from leg A's corner. Their gardens back onto the inner block, open ground the alleys reach.
+static Prefab row_legA, row_legB;
+static int row_corner_a, row_corner_b;
+static void row_corner_build(Prefab *p, const RowLot *R) {
+    RowLot A = *R; A.corner = 0;
+    int xEndA;
+    for (;;) {   // leg A gives up lots until leg B's pavement still fits east of it (the prefab is 128 m)
+        row_build(&row_legA, &A); row_corner_a = row_nlots;
+        xEndA = row_lots[row_nlots - 1].x1 + 1;   // leg A's east end wall
+        if (xEndA <= NB_W - 9 || A.lots <= 2) break;
+        A.lots--;
+    }
+    char ga[256]; snprintf(ga, sizeof ga, "%s", nb_genome);
+    // leg B: as many lots as fit north of leg A (its length runs up the east street)
+    RowLot B = *R; B.corner = 0; B.force = 0; B.seed = R->seed * 7 + 3;
+    int room = NB_H - row_legA.h;
+    for (B.lots = R->lots; B.lots >= 2; B.lots--) { row_build(&row_legB, &B); if (row_legB.w <= room) break; }
+    if (B.lots < 2) { *p = row_legA; snprintf(nb_genome, sizeof nb_genome, "%s, no room to turn the corner", ga); return; }
+    row_corner_b = row_nlots;
+    // leg B's front wall flush with leg A's end wall; its pavement runs on past it as the east street
+    int ox = xEndA - row_yF; if (ox < 8) ox = 8;
+    int W = ox + row_legB.h > row_legA.w ? ox + row_legB.h : row_legA.w, H = row_legB.w + row_legA.h;
+    if (W > NB_W) W = NB_W;
+    pf_clear(p, W, H, row_legA.d > row_legB.d ? row_legA.d : row_legB.d);
+    pf_blit(p, &row_legB, ox, 0, 1);
+    pf_blit(p, &row_legA, 0, H - row_legA.h, 0);
+    p->entX = row_legA.entX; p->entY = H - row_legA.h + row_legA.entY;
+    nb_gen_reset(); NB_GEN("a corner: %d lots on the south street, %d on the east street; %s", row_corner_a, row_corner_b, ga);
     pf_finish(p);
 }
 #endif

@@ -388,6 +388,36 @@ static int pf_public_open(const Prefab *p, int x, int y, int z) {
     for (int i = 0; i < p->nhours; i++) if (p->hours[i].x == x && p->hours[i].y == y && p->hours[i].z == z) { o = p->hours[i].open; c = p->hours[i].close; }
     return o < c ? (nb_hour >= o && nb_hour < c) : (nb_hour >= o || nb_hour < c);
 }
+// copy prefab `s` into `d` at (ox, oy), turned a quarter (rot 1: s's street side, +y, faces d's +x) or
+// not (rot 0). Rooms and households are appended (ids renumbered, door locks with them; group keys
+// stay); ramps, things, stockpiles and opening hours turn with it. Workshops and belts only unturned.
+static void pf_blit(Prefab *d, const Prefab *s, int ox, int oy, int rot) {
+    int roomOff = d->nroom - 1, unitOff = d->nunit;
+#define BL_X(x, y) (rot ? ox + (y) : ox + (x))
+#define BL_Y(x, y) (rot ? oy + s->w - 1 - (x) : oy + (y))
+    for (int z = 0; z < s->d && z < d->d; z++) for (int y = 0; y < s->h; y++) for (int x = 0; x < s->w; x++) {
+        int dx = BL_X(x, y), dy = BL_Y(x, y); if (!pf_in(d, dx, dy, z)) continue;
+        NbCell c = s->c[z][y][x];
+        if (c.room) c.room += roomOff;
+        if (c.cell == NK_CELL_DOOR && c.lock > 0 && c.lock < NB_BLDKEY) c.lock += unitOff;
+        if (rot && nk_is_ramp(c.cell)) { static const uint8_t T[4] = { NK_CELL_RAMP_W, NK_CELL_RAMP_N, NK_CELL_RAMP_E, NK_CELL_RAMP_S };
+            c.cell = T[c.cell - NK_CELL_RAMP_N]; }
+        d->c[z][dy][dx] = c;
+    }
+    for (int r = 1; r < s->nroom && d->nroom < NB_MAXROOM; r++) { NbRoom R = s->room[r]; if (R.unit > 0) R.unit += unitOff; d->room[d->nroom++] = R; }
+    for (int u = 1; u <= s->nunit && d->nunit < 511; u++) { int k = ++d->nunit;
+        d->unitPeople[k] = s->unitPeople[u]; d->unitShop[k] = s->unitShop[u]; d->unitGroup[k] = s->unitGroup[u]; d->unitCamp[k] = s->unitCamp[u]; }
+    d->ndwell += s->ndwell;
+    for (int i = 0; i < s->nthing && d->nthing < NB_MAXTHING; i++) { NbThing t = s->thing[i]; int x = t.x, y = t.y; t.x = BL_X(x, y); t.y = BL_Y(x, y); d->thing[d->nthing++] = t; }
+    for (int i = 0; i < s->npile && d->npile < NB_MAXPILE; i++) { NbPile P = s->pile[i];
+        if (rot) { int x = P.x, y = P.y, w = P.w, h = P.h; P.x = ox + y; P.y = oy + s->w - (x + w); P.w = h; P.h = w; } else { P.x += ox; P.y += oy; }
+        d->pile[d->npile++] = P; }
+    for (int i = 0; i < s->nhours && d->nhours < 64; i++) { NbHours H = s->hours[i]; int x = H.x, y = H.y; H.x = BL_X(x, y); H.y = BL_Y(x, y); d->hours[d->nhours++] = H; }
+    if (!rot) { for (int i = 0; i < s->nworks && d->nworks < 64; i++) { NbWorks w = s->works[i]; w.x += ox; w.y += oy; d->works[d->nworks++] = w; }
+                for (int i = 0; i < s->nbelt && d->nbelt < 1024; i++) { NbBelt b = s->belt[i]; b.x += ox; b.y += oy; d->belt[d->nbelt++] = b; } }
+#undef BL_X
+#undef BL_Y
+}
 // call when a generator is done: caches which cells hold blocking furniture (NB_BLOCKED)
 static void pf_finish(Prefab *p) {
     for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) p->c[z][y][x].flags &= ~NB_BLOCKED;

@@ -79,7 +79,7 @@ static const char *OVL[] = { "plan", "navkit verdict", "navkit rooms", "reach", 
 static char genome[256];   // what the seed chose for the building on show (the sweep overwrites nb_genome)
 static void rebuild(void) {
     nb_gen_reset();
-    if (bkind == 0) gal_build(&pf, &lot); else if (bkind == 1) row_build(&pf, &rlot); else if (bkind == 2) market_build(&pf, &mlot); else if (bkind == 3) port_build(&pf, &plot); else if (bkind == 4) row_build(&pf, &clot); else if (bkind == 5) factory_build(&pf, &flot); else if (bkind == 6) atelier_build(&pf, &alot); else if (bkind == 7) camping_build(&pf, &klot); else if (bkind == 8) shelter_build(&pf, &slot); else if (bkind == 9) prison_build(&pf, &plot2); else if (bkind == 10) station_build(&pf, &tlot); else if (bkind == 11) mall_build(&pf, &wlot); else castle_build(&pf, &xlot);
+    if (bkind == 0) gal_build(&pf, &lot); else if (bkind == 1) { if (rlot.corner) row_corner_build(&pf, &rlot); else row_build(&pf, &rlot); } else if (bkind == 2) market_build(&pf, &mlot); else if (bkind == 3) port_build(&pf, &plot); else if (bkind == 4) row_build(&pf, &clot); else if (bkind == 5) factory_build(&pf, &flot); else if (bkind == 6) atelier_build(&pf, &alot); else if (bkind == 7) camping_build(&pf, &klot); else if (bkind == 8) shelter_build(&pf, &slot); else if (bkind == 9) prison_build(&pf, &plot2); else if (bkind == 10) station_build(&pf, &tlot); else if (bkind == 11) mall_build(&pf, &wlot); else castle_build(&pf, &xlot);
     snprintf(genome, sizeof genome, "%s", nb_genome);
     score = nb_judge(&pf);
     homes = nb_homes(&pf);
@@ -102,7 +102,7 @@ static void sweep(void) {
     static Prefab tmp; GalLot l = lot; RowLot r = rlot; MarketLot mk = mlot; PortLot pt = plot; RowLot cf = clot; FactoryLot fc = flot; AtelierLot at = alot; CampLot kc = klot; ShelterLot sh = slot; PrisonLot pr = plot2; StationLot tl = tlot; MallLot wl = wlot; CastleLot xl = xlot; seedsTried = 40; seedsBuggy = 0; seedsWorst = 0;
     for (int s = 1; s <= seedsTried; s++) {
         if (bkind == 0) { l.seed = 1000 + s; gal_build(&tmp, &l); }
-        else if (bkind == 1) { r.seed = 1000 + s; row_build(&tmp, &r); }
+        else if (bkind == 1) { r.seed = 1000 + s; if (r.corner) row_corner_build(&tmp, &r); else row_build(&tmp, &r); }
         else if (bkind == 2) { mk.seed = 1000 + s; market_build(&tmp, &mk); }
         else if (bkind == 3) { pt.seed = 1000 + s; port_build(&tmp, &pt); }
         else if (bkind == 4) { cf.seed = 1000 + s; row_build(&tmp, &cf); }
@@ -228,6 +228,7 @@ void update(void) {
         if (keyp('[') && rlot.lots > 2) { rlot.lots--; lotChanged = 1; }
         if (keyp(']') && rlot.lots < 11) { rlot.lots++; lotChanged = 1; }
         if (keyp('M')) { rlot.mix = (rlot.mix + 1) % 3; lotChanged = 1; }
+        if (keyp('C')) { rlot.corner ^= 1; lotChanged = 1; }
     }
     if (keyp(KEY_TAB)) overlay = (overlay + 1) % NOVL;
     if (keyp('L')) legend ^= 1;
@@ -695,17 +696,19 @@ static void draw_panel(void) {
         print("R entrance TAB view", x, y, CLR_DARK_GREY);
     } else if (bkind == 1) {
         print("STREET ROW", x, y, CLR_ORANGE); y += 9;
-        print(str("%d lots, %dx%d m", row_nlots, pf.w, pf.h), x, y, CLR_WHITE); y += 7;
+        if (rlot.corner) { print(str("corner %dx%d m", pf.w, pf.h), x, y, CLR_WHITE); y += 7; }
+        else { print(str("%d lots, %dx%d m", row_nlots, pf.w, pf.h), x, y, CLR_WHITE); y += 7; }
         print(str("seed %u", rlot.seed), x, y, CLR_WHITE); y += 7;
         print(str("mix: %s", RMIX[rlot.mix]), x, y, CLR_WHITE); y += 9;
-        for (int i = 0; i < row_nlots && y < SCREEN_H - 30; i++) {
+        if (rlot.corner) { print(str("%d lots south", row_corner_a), x, y, CLR_LIGHT_GREY); y += 7; print(str("%d lots east", row_corner_b), x, y, CLR_LIGHT_GREY); y += 7; }
+        else for (int i = 0; i < row_nlots && y < SCREEN_H - 30; i++) {
             RowLotInfo *L = &row_lots[i];
             print(str("%d %s", L->unit, L->kind == LOT_SHOP ? shop_name(L->shop) : "house"), x, y, L->kind == LOT_SHOP ? CLR_LIME_GREEN : CLR_LIGHT_GREY);
             print(str("%d", L->people), x + 82, y, CLR_DARK_GREY); y += 7;
         }
         y = SCREEN_H - 23;
         print("B kind  SPC seed", x, y, CLR_DARK_GREY); y += 7;
-        print("[] lots  M mix", x, y, CLR_DARK_GREY); y += 7;
+        print("[] lots M mix C corner", x, y, CLR_DARK_GREY); y += 7;
         print("Q/E level TAB view", x, y, CLR_DARK_GREY);
     } else {
     print("GALERIJFLAT", x, y, CLR_ORANGE); y += 9;

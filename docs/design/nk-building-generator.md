@@ -565,8 +565,15 @@ counted as reachable by stairs if ANY of its rooms was, so a flat cut off upstai
 through its storage box in the plinth. A household now counts only if every room it owns is reached
 (the old "ramp removed" sabotage test passed for that reason; it now fails as it should).
 
-Next: the mall's L-shape, irregular lots
-(corners, L-shapes).
+**Irregular lots, first one: the CORNER block** (street row, C in the cart). `pf_blit` (nav.h) copies a
+prefab into another, optionally turned a quarter, renumbering rooms and households (door locks with
+them) and turning ramps, things, stockpiles and opening hours. The corner is leg A along the south
+street plus leg B, a second row turned to face the east street, its front wall flush with leg A's end
+wall; leg A's back alley opens onto the east street between them, so every garden gate keeps its
+alley. 200 corner blocks clean (stairs-only reach included, so the turned ramps work).
+
+Next: an L-shaped mall (two arcades meeting at a node, the same blit), more irregular lots (an L-shaped
+plot, a wedge).
 
 ## Build order (each one adds what later ones need)
 

@@ -11,12 +11,13 @@
   "description": {
     "summary": "Rules grow 1999 Dutch buildings (a gallery-access flat, a street row of houses and shops) cell for cell in navkit's world format, and checks judge them as navkit would.",
     "detail": "Lot in, building out: a plinth of storage boxes and a bike shed, a stair and lift core (stairs are navkit ramps, the roof hatch a ladder), an open gallery on every floor, and flats whose size picks a household that picks the furniture. Everything is navkit's CellType / MaterialType / FurnitureType / WorkshopType with the same numbers. What 1999 needs and navkit lacks (concrete, railings, sofas, double beds) is written as PROPOSED vocabulary and counted into the 'navkit would need' list. The checks re-run a faithful port of navkit's room detector: OK = navkit names the room right, GAP = navkit's vocabulary can't say it yet, BUG = the generator's fault (a leak, a merge, something unreachable). A STREET ROW (B) adds row houses and shops with a flat above (grocer, bakery, greengrocer, snack bar): doors carry locks, rooms are public or private, and the checks walk the street as a stranger (must never reach a private room), as each household (must reach every room it owns) and as a delivery from the back alley (must reach the stockroom without crossing the shop); each shop must be able to sell, show its goods and make them. A SUPERMARKET (B again) is self-service: in through a one-way turnstile, out only past a checkout; the checks prove goods can't leave without passing a till, every product is reachable, two carts can pass at every shelf, every till has room for a queue, the bottle machine is reachable and the staff have a wc, water and a seat at a table.",
-    "controls": "B galerijflat / street row / supermarket · Q / E level down / up · SPACE new seed · [ ] floors (row: lots, market: depth) · - = lot width · M mix · R core / entrance side · TAB overlay (plan / navkit verdict / navkit rooms / reach / access) · L legend on/off · wheel or Z / X zoom · right-drag pan · hover a cell for details"
+    "controls": "click a building icon in the top bar (or B) ·  Q / E level down / up · SPACE new seed · [ ] floors (row: lots, market: depth) · - = lot width · M mix · R core / entrance side · TAB overlay (plan / navkit verdict / navkit rooms / reach / access) · L legend on/off · wheel or Z / X zoom · right-drag pan · hover a cell for details"
   }
 }
 de:meta */
 #include <stdio.h>
 #include "studio.h"
+#include "ui.h"          // ui_spr_button_styled: the building-kind icons in the top bar
 #include "nkbuild/nav.h"
 #include "nkbuild/check.h"
 #include "nkbuild/galerij.h"
@@ -30,7 +31,8 @@ de:meta */
 //   [ map: one z-level, top-down, navkit-style; the street runs along the bottom              ]
 //   [ lot + controls | navkit's verdict, findings counted | navkit would need (wishlist)       ]
 
-#define MAPH 176
+#define TB   22     // the top bar: building-kind icons, what you are looking at
+#define MAPH 176   // the map runs from TB down to here
 static Prefab pf;
 static GalLot lot = { 70, 22, 4, 1, 0, 1 };
 static RowLot rlot = { 6, 1, 1 };
@@ -72,13 +74,16 @@ static void sweep(void) {
     }
 }
 
-void init(void) { rebuild(); sweep(); rebuild(); }
+void init(void) { colorkey(0); rebuild(); sweep(); rebuild(); }   // index 0 = transparent for the icons
+static int wantKind = -1;   // set by a top-bar click in draw(), applied in update()
+static void set_kind(int k) { bkind = k; level = bkind ? 0 : 1; panX = panY = 0; }
 
 void update(void) {
     int changed = 0, lotChanged = 0;
     if (keyp('Q') && level > 0) level--;
     if (keyp('E') && level < pf.d - 1) level++;
-    if (keyp('B')) { bkind = (bkind + 1) % 3; level = bkind ? 0 : 1; panX = panY = 0; lotChanged = 1; }
+    if (keyp('B')) { set_kind((bkind + 1) % 3); lotChanged = 1; }
+    if (wantKind >= 0) { if (wantKind != bkind) { set_kind(wantKind); lotChanged = 1; } wantKind = -1; }
     if (bkind == 0) {
         if (keyp(KEY_SPACE)) { lot.seed++; changed = 1; }
         if (keyp('[') && lot.floors > 1) { lot.floors--; lotChanged = 1; }
@@ -175,11 +180,11 @@ static char thing_glyph(const NbThing *t, int *col) {
 }
 
 static void draw_map(void) {
-    int fit = SCREEN_W / pf.w; int fh = MAPH / (pf.h ? pf.h : 1); if (fh < fit) fit = fh; if (fit < 2) fit = 2;
+    int fit = SCREEN_W / pf.w; int fh = (MAPH - TB) / (pf.h ? pf.h : 1); if (fh < fit) fit = fh; if (fit < 2) fit = 2;
     cs = fit + zoom; if (cs < 2) cs = 2;
-    ox = (SCREEN_W - pf.w * cs) / 2 + (int)panX; oy = (MAPH - pf.h * cs) / 2 + (int)panY;
-    clip(0, 0, SCREEN_W, MAPH);
-    rectfill(0, 0, SCREEN_W, MAPH, level == 0 ? CLR_DARK_GREEN : CLR_DARKER_BLUE);
+    ox = (SCREEN_W - pf.w * cs) / 2 + (int)panX; oy = TB + (MAPH - TB - pf.h * cs) / 2 + (int)panY;
+    clip(0, TB, SCREEN_W, MAPH - TB);
+    rectfill(0, TB, SCREEN_W, MAPH - TB, level == 0 ? CLR_DARK_GREEN : CLR_DARKER_BLUE);
     int z = level;
     for (int y = 0; y < pf.h; y++) for (int x = 0; x < pf.w; x++) {
         const NbCell *c = &pf.c[z][y][x];
@@ -238,14 +243,31 @@ static void draw_map(void) {
         rect(ox + s->x * cs, oy + s->y * cs, s->w * cs, s->h * cs, CLR_GREEN);
     }
     clip(0, 0, 0, 0);
+}
+
+// ---------- the top bar: one cute pixel icon per building kind, then what you're looking at ----------
+static const char *KIND_NAME[] = { "GALERIJFLAT", "STREET ROW", "SUPERMARKET" };
+static void draw_topbar(void) {
+    rectfill(0, 0, SCREEN_W, TB, CLR_BROWNISH_BLACK);
+    line(0, TB - 1, SCREEN_W, TB - 1, CLR_DARKER_GREY);
+    static const UiSprStyle st = { CLR_DARKER_GREY, CLR_DARK_BLUE, CLR_DARK_GREY, CLR_LIGHT_GREY, CLR_YELLOW, CLR_ORANGE };
+    int hover = -1;
+    for (int k = 0; k < 3; k++) {
+        int bx = 3 + k * 24, by = 1;
+        if (ui_spr_button_styled(k, bx, by, 20, 20, bkind == k, st)) wantKind = k;
+        if (mouse_x() >= bx && mouse_x() < bx + 20 && mouse_y() >= by && mouse_y() < by + 20) hover = k;
+    }
     font(FONT_SMALL);
-    static const char *KIND[] = { "GALERIJFLAT", "STREET ROW", "SUPERMARKET" };
-    print(str("%s  z %d/%d  %s", KIND[bkind], z, pf.d - 1,
-              z == 0 ? (bkind ? "ground floor" : "ground: plinth") : z == pf.d - 1 ? "roof" : bkind ? "upstairs" : "dwelling floor"), 3, 3, CLR_WHITE);
-    const char *ov = str("overlay: %s (TAB)", OVL[overlay]);
-    print(ov, SCREEN_W - 3 - text_width(ov), 3, CLR_WHITE);
-    const char *lg = legend ? "L: hide legend" : "L: legend";
-    print(lg, SCREEN_W - 3 - text_width(lg), 10, CLR_LIGHT_YELLOW);
+    int x = 3 + 3 * 24 + 6;
+    if (hover >= 0 && hover != bkind) print(str("show the %s", KIND_NAME[hover]), x, 4, CLR_LIGHT_YELLOW);
+    else print(KIND_NAME[bkind], x, 4, CLR_ORANGE);
+    int z = level;
+    print(str("level %d of %d: %s", z, pf.d - 1, z == 0 ? (bkind == 0 ? "ground, the plinth" : "ground floor") : z == pf.d - 1 ? "roof" :
+              bkind == 0 ? "a dwelling floor" : "upstairs"), x, 12, CLR_LIGHT_GREY);
+    const char *ov = str("view: %s (TAB)", OVL[overlay]);
+    print(ov, SCREEN_W - 3 - text_width(ov), 4, CLR_WHITE);
+    const char *lg = legend ? "L hides the legend  Q/E level" : "L shows the legend  Q/E level";
+    print(lg, SCREEN_W - 3 - text_width(lg), 12, CLR_LIGHT_GREY);
 }
 
 // hover: two lines along the bottom of the map. Line 1 = the cell and its room; line 2 = the
@@ -253,7 +275,7 @@ static void draw_map(void) {
 static void hover_line(int y) {
     (void)y;
     int mx = mouse_x(), my = mouse_y();
-    if (my >= MAPH || cs <= 0) return;
+    if (my >= MAPH || my < TB || cs <= 0) return;
     int x = (mx - ox) / cs, yy = (my - oy) / cs, z = level;
     if (mx < ox || my < oy || !pf_in(&pf, x, yy, z)) return;
     const NbCell *c = &pf.c[z][yy][x];
@@ -302,7 +324,7 @@ static void hover_line(int y) {
             if (hm->people) m += snprintf(b + m, sizeof b - m, "  beds %d/%d  at table %d/%d", hm->sleeps, hm->people, hm->tableSeats, hm->people);
         }
     }
-    int lines = b[0] ? 2 : 1, top = my > MAPH / 2 ? 18 : MAPH - 1 - lines * 8;   // stay out of the way of the pointer
+    int lines = b[0] ? 2 : 1, top = my > (TB + MAPH) / 2 ? TB : MAPH - 1 - lines * 8;   // stay out of the way of the pointer
     rectfill(0, top, SCREEN_W, lines * 8 + 1, CLR_BLACK);
     print(a, 3, top + 2, CLR_LIGHT_YELLOW);
     if (b[0]) print(b, 3, top + 10, CLR_WHITE);
@@ -555,7 +577,10 @@ static void draw_legend(void) {
 
 void draw(void) {
     cls(CLR_BLACK);
+    ui_begin();                 // ui.h: snapshot input before the top-bar buttons
     draw_map();
+    draw_topbar();
     if (legend) draw_legend(); else draw_panel();
     font(FONT_NORMAL);
+    ui_end();                   // ui.h: resolve clicks against the buttons drawn above
 }

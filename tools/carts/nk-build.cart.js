@@ -1,1 +1,64 @@
-module.exports = { screenW: 480, screenH: 300, scale: 3 };
+// config for nk-build.c — the building-kind toolbar icons, drawn with sprite-draw.js.
+// The world itself is drawn procedurally (cells, glyphs); these sprites are CHROME: one 16x16
+// pixel icon per building kind in the top bar, slot == the cart's bkind:
+//   0 galerijflat · 1 street row · 2 supermarket
+// Transparent bg = index 0 (the colorkey); outlines use 16.
+// pico32 indices used: 4 brown · 5 dk-grey · 6 lt-grey · 7 white · 8 red · 9 orange · 10 yellow
+// · 11 green · 12 blue · 13 indigo · 20 dk-brown · 22 med-grey · 23 lt-yellow · 24 dk-red · 28 true blue.
+// Iterate: node tools/sprite-preview.js nk-build   (then Read the PNG).
+
+const { blank, pixel, rectfill, line, trifill, outlined, flat } = require('../sprite-draw.js')
+
+// 0: a galerijflat — a long concrete slab, gallery bands across it, lit kitchen windows,
+//    the stair/lift tower sticking up at one end
+function icon_galerij() {
+  const g = blank()
+  rectfill(g, 4, 4, 14, 14, 6)                 // the slab
+  rectfill(g, 1, 2, 4, 14, 22)                 // the tower, taller
+  rectfill(g, 2, 3, 3, 3, 13)                  // lift machine room light
+  for (const y of [6, 9, 12]) line(g, 4, y, 14, y, 5)          // gallery floor bands
+  for (const y of [5, 8, 11]) for (let x = 5; x <= 13; x += 2) pixel(g, x, y, (x * 7 + y) % 3 ? 23 : 10)   // windows, some lit
+  line(g, 2, 5, 2, 13, 12)                     // glazed stairwell
+  rectfill(g, 4, 13, 14, 14, 13)               // plinth: storage doors
+  for (let x = 5; x <= 13; x += 2) pixel(g, x, 14, 5)
+  return flat(outlined(g))
+}
+
+// 1: a street row — three narrow Dutch gabled houses, the right one a shop with a striped awning
+function icon_row() {
+  const g = blank()
+  const houses = [[0, 4, 4], [5, 9, 24], [10, 14, 20]]        // x0, x1, brick colour
+  for (const [a, b, c] of houses) {
+    rectfill(g, a, 7, b, 14, c)                               // the front
+    trifill(g, a, 7, b, 7, (a + b) >> 1, 3, c)                // the gable
+    pixel(g, (a + b) >> 1, 5, 23)                             // attic window
+  }
+  for (const [a] of houses.slice(0, 2)) { rectfill(g, a + 1, 8, a + 3, 9, 12); rectfill(g, a + 1, 11, a + 1, 14, 20) }   // windows + doors
+  rectfill(g, 2, 12, 3, 13, 12); rectfill(g, 7, 12, 8, 13, 12)
+  for (let x = 10; x <= 14; x++) { pixel(g, x, 9, x % 2 ? 8 : 7); pixel(g, x, 10, x % 2 ? 8 : 7) }   // shop awning
+  rectfill(g, 11, 11, 14, 14, 12)                             // shop window
+  pixel(g, 10, 12, 9); pixel(g, 10, 13, 9)                    // a crate of oranges outside
+  return flat(outlined(g))
+}
+
+// 2: a supermarket — a wide low hall, a red sign band, a glass front with a door, a cart outside
+function icon_market() {
+  const g = blank()
+  rectfill(g, 0, 6, 15, 13, 6)                 // the hall
+  rectfill(g, 0, 4, 15, 6, 8)                  // sign band
+  for (let x = 2; x <= 13; x += 2) pixel(g, x, 5, 10)        // the name, in yellow dots
+  rectfill(g, 1, 8, 14, 12, 12)                // glass front
+  for (let x = 3; x <= 13; x += 3) line(g, x, 8, x, 12, 28)  // window mullions
+  rectfill(g, 10, 9, 11, 12, 7)                // the doors
+  // a shopping cart in front
+  line(g, 1, 11, 6, 11, 7); line(g, 2, 12, 5, 12, 7); line(g, 1, 11, 2, 13, 7)
+  pixel(g, 2, 14, 16); pixel(g, 5, 14, 16); line(g, 6, 11, 7, 10, 7)
+  line(g, 0, 14, 15, 14, 5)                    // pavement
+  return flat(outlined(g))
+}
+
+module.exports = {
+  screenW: 480, screenH: 300, scale: 3,
+  cellW: 16, cellH: 16,
+  sprites: { 0: icon_galerij(), 1: icon_row(), 2: icon_market() },
+}

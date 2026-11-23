@@ -699,6 +699,48 @@ canteen's tables gone (36 seats), the guest toilets taken out. 200 factory-kitch
 **The socialist series**, in the order agreed, is done: kommunalka, dom-kommuna, khrushchyovka,
 microrayon, factory-kitchen.
 
+## Office block, after the Groot Handelsgebouw (`runtime/nkbuild/office.h`, norms `nb_office`)
+
+Rotterdam's Groot Handelsgebouw (Maaskant and Van Tijen, opened 1953; built for the wholesalers bombed
+out in 1940) was then the largest collective business building in the Netherlands: hundreds of firms
+under one roof, lorries driving into the building, galleries round its inner court, the roof meant as
+public space. What the generator takes from it, at the bench's scale (72-124 m, 2-6 storeys):
+
+- many FIRMS (`SHOP_FIRM`) under one LANDLORD (`SHOP_OFFICES`): each an OFFICE FLOOR (`RK_BUREAU`, a
+  workplace: desks in two rows by the facade windows), a SHOWROOM for the buyers (public in office hours,
+  samples on racks or shelves, a shop window onto the gallery) and a STOREROOM;
+- two long wings round an INNER COURT, with GALLERIES along the court on every floor (a ring: the end
+  cores carry it round); the firms' doors open onto them;
+- the LORRIES' YARD: on the ground floor the court is the yard, entered and left through PASSAGES under
+  the two end cores (a lorry drives in from one side street and out at the other);
+- END CORES: a stair, the shared toilets (on the ground floor, where the passage runs, they move beside
+  the goods dock), a GOODS LIFT on the tenants' key;
+- the HALL on the station square: street doors, a PORTER'S DESK (proposed `PORTER_DESK`) beside the one
+  door through to the lift lobby (two lifts, the main stair); upstairs the lift lobby opens onto the
+  gallery, with the landlord's meeting room behind;
+- the ROOF a terrace round the court, with the staff CANTEEN pavilion (sized from the desks).
+
+**Office norms** (`nb_office`): PORTER (with the cells beside the porter's desk closed, no visitor gets
+upstairs), VISITORS (at noon every showroom is open to a visitor and nothing private is), CLOSED (at 22:00
+nothing indoors), STEP-FREE (every upstairs showroom by lift), GOODS (every storeroom reached by trolley
+from the yard: no steps, never through the hall, a lobby, a showroom or another firm), LORRIES (a 3 x 3
+vehicle through the building, side street to side street), TWO DOORS (an office of 10+ desks has two
+doors that each lead out on their own; replaces the workplace ESCAPE norm for firms, whose doors are
+locked to the walk of the fleeing), ESCAPE (galleries, lobbies, the hall, the terrace and the canteen:
+two exits, no single door on both ways), DAYLIGHT (every desk within 6 m of a glass window of its own
+room: the reason for the court), TOILETS (shared, per floor, one per 15 desks, and a sink), CANTEEN (seats
+for an eighth of the desks). The workplace norms judge each office floor too: a desk is now one worker's
+place, and a group's shared toilets count for its firms.
+
+Proven able to fail (`neg20`): a back door from the yard into the lift lobby (porter, closed), the
+passenger lifts out (step-free: 33 showrooms), one goods lift out (passes: the gallery ring reaches the
+other) and both out (goods), the east passage bricked up (lorries), offices reached only through their
+showroom (two doors), the corner stairs locked from the galleries (escape: the porter's door then lies on
+both ways out), the north facade bricked up on a floor (daylight, and the workplace daylight), half a
+floor's toilets gone, half the canteen's tables gone, the showrooms kept locked (visitors), the street
+doors left unlocked (closed). 200 office blocks clean. The dom-kommuna's norms used to fire on any
+shared canteen: they now need households in its group.
+
 ## Variation (the seed decides the building, not just the furniture)
 
 Until the castle, the seed mostly moved doors and furniture; the shelter, the prison and the station
@@ -727,6 +769,7 @@ What the seed decides, per building:
 | garment atelier | mirror (the side alley on either side) |
 | camping | pitches 8-10 m wide, the main road left / central / right, mirror (the reception on either side) |
 | factory-kitchen | the three lines' order north to south, how far into the hall the hearths stand (0, 2 or 4 m) |
+| office block | the court's depth (10-14 m), the firms' width (8-12 m, so their number), the hall off centre, which side of it the canteen stands, each firm's storeroom left or right of its showroom |
 
 Found by the wider sweeps: a family's table could fail to fit in a tight galerij living room (the
 random tries missed; an exhaustive pass now follows them), and a real hole in the reach check: a flat
@@ -768,8 +811,8 @@ Next: more irregular lots (an L-shaped plot, a wedge).
 2. ~~Cafe / eetcafe~~: public toilets, seats counted against guests, kitchen behind the bar serving out.
 3. ~~Small factory~~: production chains (goods in, stations in order, goods out; navkit's workshops and
    belts), loading docks, dirty zones.
-4. **Office block**: a reception desk that gates who goes further, desk workplaces (the escape-route
-   norm already exists: the atelier brought it).
+4. ~~Office block~~ (after the Groot Handelsgebouw): a porter's desk that gates who goes further, desk
+   workplaces, many firms under one landlord, lorries into the court.
 5. ~~Night shelter~~ (city-1999's own): opening hours that matter, intake desk, dormitories, lockers,
    soup kitchen.
 6. **Primary school**: two user groups (pupils, staff), ratios (a wc per 15 pupils, seats per class),

@@ -214,6 +214,8 @@ static NbAccessScore nb_access(const Prefab *p) {
         if (p->unitShop[u] - 1 == SHOP_KINDERGARTEN) nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DISPLAY] = nb_shop_need[u][SC_DELIVER] = 0;   // it minds children
         if (p->unitShop[u] - 1 == SHOP_CASTLE) nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DISPLAY] = nb_shop_need[u][SC_DELIVER] = 0;   // a castle keeps, it doesn't sell
         if (p->unitShop[u] - 1 == SHOP_MALL) nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DISPLAY] = nb_shop_need[u][SC_DELIVER] = 0;   // the landlord sells nothing
+        if (p->unitShop[u] - 1 == SHOP_OFFICES) nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DISPLAY] = nb_shop_need[u][SC_DELIVER] = 0;   // the building's landlord
+        if (p->unitShop[u] - 1 == SHOP_FIRM) nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DELIVER] = 0;   // a wholesaler shows samples, takes orders; nb_office judges the goods route
         nb_shop_can[u][SC_SELL] = sell;
         nb_shop_need[u][SC_SEATS] = seats > 0; nb_shop_can[u][SC_SEATS] = seats > 0 && !seatsBad;
         if (seatsBad) for (int k = 0; k < seatsBad; k++) nb_note(NF_BUG, "a guest seat no one can use");

@@ -355,13 +355,15 @@ static int pf_thing_at(const Prefab *p, int x, int y, int z) {
     return -1;
 }
 
-// navkit IsCellWalkableAtEx (cell_defs.h), minus fog/water/workshop-block (a fresh stamp has none).
+// navkit IsCellWalkableAtEx (cell_defs.h), minus fog and ice (a fresh stamp has none).
 // Outside the prefab: z 0 is ground (navkit's implicit bedrock), above that is open air.
+#define NB_WATER_BLOCKS 4   // navkit WATER_BLOCKS_MOVEMENT: wade through 1-3, never through 4+ (a ditch, a moat)
 static int pf_walkable(const Prefab *p, int x, int y, int z) {
     if (z < 0 || z >= p->d) return 0;
     if (x < 0 || y < 0 || x >= p->w || y >= p->h) return z == 0;
     const NbCell *c = &p->c[z][y][x];
     if (nk_blocks(c->cell) || (c->flags & NB_BLOCKED)) return 0;
+    if (c->water >= NB_WATER_BLOCKS) return 0;
     if (nk_is_ladder(c->cell) || c->cell == NK_CELL_ELEVATOR || nk_is_ramp(c->cell)) return 1;
     if (c->cell == NK_CELL_DOOR) return 1;
     if (nk_solid(c->cell)) return 0;

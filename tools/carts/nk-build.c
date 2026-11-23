@@ -681,7 +681,7 @@ static void draw_panel(void) {
 }
 
 // ---------- the legend: swaps in for the bottom panel (L), follows the TAB view ----------
-static int lx, ly, lcol;
+static int lx, ly;
 static void lg_head(const char *t) { print(t, lx, ly, CLR_ORANGE); ly += 9; }
 static void lg_col(int x) { lx = x; ly = MAPH + 12; }
 static void lg_swatch(int col, int inner, const char *label) {   // inner = -1: none
@@ -696,109 +696,126 @@ static void lg_glyph(int kind, int type, const char *label) {
     if (NK_IS_PROPOSED(type) && kind == NB_FURN) pset(lx + 6, ly - 1, CLR_PINK);
     print(label, lx + 11, ly, NK_IS_PROPOSED(type) && kind == NB_FURN ? CLR_PINK : CLR_WHITE); ly += 8;
 }
+// The legend lists ONLY what is on the level you are looking at: it scans the cells, rooms, furniture,
+// workshops, belts and stockpiles of this z-level and draws one entry per thing present, flowing
+// through as many columns as it needs. The non-plan views (TAB) explain their own colours.
+static int lg_colno;
+static void lg_flow(int need) { if (ly + need > SCREEN_H - 2) { lg_colno++; lx = 4 + lg_colno * 119; ly = MAPH + 12; } }
+static void lg_sec(const char *t) { lg_flow(16); print(t, lx, ly, CLR_ORANGE); ly += 9; }
+static void lg_sw(int col, int inner, const char *label) { lg_flow(7); lg_swatch(col, inner, label); }
+static void lg_gl(int kind, int type, const char *label) { lg_flow(8); lg_glyph(kind, type, label); }
+static const char *lg_pretty(const char *n) {   // "DOUBLE_BED" -> "double bed"
+    static char b[32]; int i = 0;
+    for (; n[i] && i < 31; i++) b[i] = n[i] == '_' ? ' ' : (n[i] >= 'A' && n[i] <= 'Z') ? n[i] + 32 : n[i];
+    b[i] = 0; return b;
+}
 static void draw_legend(void) {
     rectfill(0, MAPH, SCREEN_W, SCREEN_H - MAPH, CLR_BROWNISH_BLACK);
     font(FONT_SMALL);
-    lx = 4; ly = MAPH + 12;
-    lg_head("CELLS");
-    lg_swatch(CLR_DARK_BROWN, -1, "brick wall");
-    lg_swatch(CLR_DARK_GREY, -1, "concrete wall");
-    rectfill(lx, ly, 7, 6, CLR_BLUE); rectfill(lx + 1, ly + 3, 5, 1, CLR_WHITE); print("window", lx + 11, ly, CLR_WHITE); ly += 8;
-    lg_swatch(CLR_ORANGE, -1, "door");
-    lg_swatch(CLR_LIGHT_GREY, CLR_DARKER_BLUE, "railing");
-    lg_swatch(CLR_TRUE_BLUE, -1, "lift shaft");
-    lg_swatch(CLR_GREEN, -1, "turnstile (in)");
-    rectfill(lx, ly, 7, 6, CLR_YELLOW); line(lx + 3, ly + 1, lx + 3, ly + 1, CLR_DARK_BROWN); line(lx + 2, ly + 2, lx + 4, ly + 2, CLR_DARK_BROWN);
-    line(lx + 1, ly + 3, lx + 5, ly + 3, CLR_DARK_BROWN); print("stair, arrow=up", lx + 11, ly, CLR_WHITE); ly += 8;
-    rectfill(lx, ly, 7, 6, CLR_PEACH); for (int i = 1; i < 6; i += 2) line(lx, ly + i, lx + 6, ly + i, CLR_DARK_BROWN); print("ladder to roof", lx + 11, ly, CLR_WHITE); ly += 8;
-    lg_swatch(CLR_DARKER_GREY, -1, "wall one below");
-    lg_swatch(CLR_DARKER_BLUE, -1, "open air");
-    lg_swatch(CLR_DARK_GREEN, CLR_GREEN, "hedge (bush)");
-    lg_col(100);
-    if (overlay == 0) {
-        lg_head("ROOMS (floor)");
-        lg_swatch(CLR_LIGHT_PEACH, -1, "living room");
-        lg_swatch(CLR_PEACH, -1, "bedroom");
-        lg_swatch(CLR_LIGHT_YELLOW, -1, "kitchen");
-        lg_swatch(CLR_BLUE, -1, "bathroom / wc");
-        lg_swatch(CLR_MEDIUM_GREY, -1, "hall / corridor");
-        lg_swatch(CLR_LIGHT_GREY, -1, "lobby + stairs");
-        lg_swatch(CLR_INDIGO, -1, "storage box");
-        lg_swatch(CLR_MAUVE, -1, "bike shed/stock");
-        lg_swatch(CLR_LIME_GREEN, -1, "shop/cafe/terrace");
-        lg_swatch(CLR_ORANGE, -1, "bakehouse");
-        lg_swatch(CLR_MEDIUM_GREEN, -1, "garden");
-        lg_swatch(CLR_WHITE, -1, "gallery/balcony");
-        lg_swatch(CLR_LIGHT_YELLOW, -1, "staff room/office");
-        rect(lx, ly, 7, 6, CLR_GREEN); print("stockpile zone", lx + 11, ly, CLR_WHITE); ly += 8;
-    } else if (overlay == 1) {
-        lg_head("NAVKIT VERDICT");
-        lg_swatch(CLR_MEDIUM_GREEN, -1, "OK: navkit knows");
-        lg_swatch(CLR_YELLOW, -1, "GAP: navkit has");
-        print("no word for it", lx + 11, ly, CLR_LIGHT_GREY); ly += 8;
-        lg_swatch(CLR_RED, -1, "BUG: our fault");
-        print("leak / no way in", lx + 11, ly, CLR_LIGHT_GREY); ly += 8;
-        ly += 4; print("the reasons: press", lx, ly, CLR_LIGHT_GREY); ly += 7;
-        print("L for the panel", lx, ly, CLR_LIGHT_GREY);
-    } else if (overlay == 2) {
-        lg_head("NAVKIT'S ROOMS");
-        print("navkit's own room", lx, ly, CLR_LIGHT_GREY); ly += 7;
-        print("detector says:", lx, ly, CLR_LIGHT_GREY); ly += 9;
-        lg_swatch(CLR_PEACH, -1, "BEDROOM 1 bed");
-        lg_swatch(CLR_PINK, -1, "BARRACKS 2+ beds");
-        lg_swatch(CLR_ORANGE, -1, "KITCHEN");
-        lg_swatch(CLR_LIME_GREEN, -1, "DINING tbl+chair");
-        lg_swatch(CLR_INDIGO, -1, "STORAGE pile");
-        lg_swatch(CLR_BLUE, CLR_GREEN, "GENERIC: own");
-        print("colour per room", lx + 11, ly, CLR_LIGHT_GREY); ly += 8;
-        lg_swatch(CLR_DARK_GREY, -1, "not a room");
-    } else if (overlay == 4) {
-        lg_head("ACCESS: WHO MAY");
-        lg_swatch(CLR_GREEN, -1, "public (a shop)");
-        lg_swatch(CLR_MEDIUM_GREY, -1, "building, shared");
-        lg_swatch(CLR_PEACH, CLR_BLUE, "a household's:");
-        print("colour per home", lx + 11, ly, CLR_LIGHT_GREY); ly += 9;
-        print("DOORS", lx, ly, CLR_ORANGE); ly += 8;
-        lg_swatch(CLR_ORANGE, -1, "never locked");
-        lg_swatch(CLR_RED, -1, "household key");
-        lg_swatch(CLR_DARK_PURPLE, -1, "building key");
-        lg_swatch(CLR_YELLOW, -1, "open hours");
-    } else {
-        lg_head("REACH");
-        lg_swatch(CLR_MEDIUM_GREEN, -1, "walkable from");
-        print("the street", lx + 11, ly, CLR_LIGHT_GREY); ly += 8;
-        lg_swatch(CLR_RED, -1, "can't get here");
+    lg_colno = 0; lx = 4; ly = MAPH + 12;
+    int z = level;
+    // ---- what is on this level ----
+    int wallMat[256] = { 0 }, cellHas[256] = { 0 }, holeOverWall = 0, openAir = 0, gravel = 0, kindHas[RK_COUNT] = { 0 };
+    for (int y = 0; y < pf.h; y++) for (int x = 0; x < pf.w; x++) {
+        const NbCell *c = &pf.c[z][y][x];
+        cellHas[c->cell & 255] = 1;
+        if (c->cell == NK_CELL_WALL) wallMat[c->wallMat & 255] = 1;
+        if (c->room) kindHas[pf.room[c->room].kind] = 1;
+        if (!c->room && (c->flags & NB_FLOOR) && c->floorMat == NK_MAT_GRAVEL) gravel = 1;
+        if (!pf_walkable(&pf, x, y, z) && c->cell == NK_CELL_AIR) {
+            if (z > 0 && (nk_blocks(pf.c[z - 1][y][x].cell) || pf.c[z - 1][y][x].cell == NK_CELL_DOOR)) holeOverWall = 1; else if (z > 0) openAir = 1;
+        }
     }
-    lg_col(214);
-    lg_head("FURNITURE (navkit)");
-    lg_glyph(NB_FURN, NK_FURN_PLANK_BED, "bed");
-    lg_glyph(NB_FURN, NK_FURN_TABLE, "table");
-    lg_glyph(NB_FURN, NK_FURN_CHAIR, "chair");
-    lg_glyph(NB_FURN, NK_FURN_TOILET, "toilet");
-    lg_glyph(NB_FURN, NK_FURN_TAP, "tap");
-    lg_glyph(NB_WS, NK_WS_STOVE, "stove (workshop)");
-    lg_glyph(NB_WS, NK_WS_COUNTER, "counter (workshop)");
-    ly += 2;
-    lg_swatch(CLR_DARK_BLUE, -1, "workshop machinery");
-    lg_swatch(CLR_ORANGE, -1, "work tile (X)");
-    lg_swatch(CLR_GREEN, -1, "output (O) / fuel");
-    rectfill(lx, ly, 7, 6, CLR_DARKER_GREY); line(lx + 1, ly + 3, lx + 5, ly + 3, CLR_YELLOW); pset(lx + 4, ly + 2, CLR_YELLOW); pset(lx + 4, ly + 4, CLR_YELLOW);
-    print("conveyor belt", lx + 11, ly, CLR_WHITE); ly += 7;
-    lg_swatch(CLR_DARK_PEACH, -1, "workroom");
-    lg_col(322);
-    lg_head("PROPOSED (not in navkit)");
-    static const struct { int type; const char *label; } PROP[] = {
-        { NKP_FURN_DOUBLE_BED, "dbl bed" }, { NKP_FURN_WARDROBE, "wardrobe" }, { NKP_FURN_DESK, "desk" }, { NKP_FURN_SOFA, "sofa" },
-        { NKP_FURN_TV, "TV" }, { NKP_FURN_FRIDGE, "fridge" }, { NKP_FURN_BATH, "bath" }, { NKP_FURN_SINK, "sink" }, { NKP_FURN_BIKE_RACK, "bikes" },
-        { NKP_FURN_MAILBOX, "mailbox" }, { NKP_FURN_TILL, "till" }, { NKP_FURN_SHELF, "shelf" }, { NKP_FURN_CRATE, "crate" },
-        { NKP_FURN_OVEN, "oven" }, { NKP_FURN_FRYER, "fryer" }, { NKP_FURN_CHECKOUT, "checkout" }, { NKP_FURN_BELT, "belt" },
-        { NKP_FURN_CHILLER, "chiller" }, { NKP_FURN_CART_BAY, "carts" }, { NKP_FURN_BOTTLE_MACHINE, "bottles" }, { NKP_FURN_BEER_TAP, "beer tap" },
-        { NKP_FURN_LOCKER, "locker" }, { NKP_FURN_SEWING_MACHINE, "sewing" }, { NKP_FURN_CUTTING_TABLE, "cut table" }, { NKP_FURN_IRON, "iron" },
-        { NKP_FURN_CLOTHES_RACK, "clothes" }, { NKP_FURN_MATTRESS, "mattress" }, { NKP_FURN_TENT, "tent" }, { NKP_FURN_CAR, "car" },
-        { NKP_FURN_CAMP_STOVE, "camp stove" }, { NKP_FURN_SHOWER, "shower" }, { NKP_FURN_POWER_POST, "power" } };
-    for (int i = 0; i < (int)(sizeof PROP / sizeof PROP[0]); i++) {
-        if (i % 11 == 0) { lx = 322 + (i / 11) * 53; ly = MAPH + 21; }
-        lg_glyph(NB_FURN, PROP[i].type, PROP[i].label);
+    static uint8_t thingHas[2][256]; memset(thingHas, 0, sizeof thingHas);
+    for (int i = 0; i < pf.nthing; i++) if (pf.thing[i].z == z) thingHas[pf.thing[i].kind][pf.thing[i].type] = 1;
+    int worksHere = 0, beltsHere = 0, pilesHere = 0, wsType[NK_WS_TYPE_COUNT] = { 0 };
+    for (int i = 0; i < pf.nworks; i++) if (pf.works[i].z == z) { worksHere = 1; wsType[pf.works[i].type] = 1; }
+    for (int i = 0; i < pf.nbelt; i++) if (pf.belt[i].z == z) beltsHere = 1;
+    for (int i = 0; i < pf.npile; i++) if (pf.pile[i].z == z) pilesHere = 1;
+    // ---- cells ----
+    lg_sec("CELLS");
+    if (wallMat[NK_MAT_BRICK]) lg_sw(CLR_DARK_BROWN, -1, "brick wall");
+    if (wallMat[NKP_MAT_CONCRETE]) lg_sw(CLR_DARK_GREY, -1, "concrete wall");
+    if (wallMat[NK_MAT_PINE]) lg_sw(CLR_BROWN, -1, "wooden wall/fence");
+    if (wallMat[NK_MAT_IRON]) lg_sw(CLR_DARKER_GREY, -1, "metal wall");
+    if (cellHas[NK_CELL_WINDOW]) { lg_flow(8); rectfill(lx, ly, 7, 6, CLR_BLUE); rectfill(lx + 1, ly + 3, 5, 1, CLR_WHITE); print("window", lx + 11, ly, CLR_WHITE); ly += 8; }
+    if (cellHas[NK_CELL_DOOR]) lg_sw(CLR_ORANGE, -1, "door");
+    if (cellHas[NKP_CELL_RAILING]) lg_sw(CLR_LIGHT_GREY, CLR_DARKER_BLUE, "railing");
+    if (cellHas[NK_CELL_ELEVATOR]) lg_sw(CLR_TRUE_BLUE, -1, "lift shaft");
+    if (cellHas[NKP_CELL_TURNSTILE]) lg_sw(CLR_GREEN, -1, "turnstile (in)");
+    if (cellHas[NK_CELL_RAMP_N] || cellHas[NK_CELL_RAMP_S] || cellHas[NK_CELL_RAMP_E] || cellHas[NK_CELL_RAMP_W]) {
+        lg_flow(8); rectfill(lx, ly, 7, 6, CLR_YELLOW); line(lx + 3, ly + 1, lx + 3, ly + 1, CLR_DARK_BROWN); line(lx + 2, ly + 2, lx + 4, ly + 2, CLR_DARK_BROWN);
+        line(lx + 1, ly + 3, lx + 5, ly + 3, CLR_DARK_BROWN); print("stair, arrow=up", lx + 11, ly, CLR_WHITE); ly += 8; }
+    if (cellHas[NK_CELL_LADDER_UP] || cellHas[NK_CELL_LADDER_DOWN] || cellHas[NK_CELL_LADDER_BOTH]) {
+        lg_flow(8); rectfill(lx, ly, 7, 6, CLR_PEACH); for (int i = 1; i < 6; i += 2) line(lx, ly + i, lx + 6, ly + i, CLR_DARK_BROWN); print("ladder", lx + 11, ly, CLR_WHITE); ly += 8; }
+    if (cellHas[NK_CELL_BUSH]) lg_sw(CLR_DARK_GREEN, CLR_GREEN, "hedge (bush)");
+    if (gravel) lg_sw(CLR_MEDIUM_GREY, -1, "gravel road");
+    if (holeOverWall) lg_sw(CLR_DARKER_GREY, -1, "wall one below");
+    if (openAir) lg_sw(CLR_DARKER_BLUE, -1, "open air / a well");
+    if (z == 0) lg_sw(CLR_DARK_GREEN, -1, "ground outside");
+    // ---- the view's colours ----
+    if (overlay == 0) {
+        lg_sec("ROOMS");
+        int done[RK_COUNT] = { 0 };
+        for (int k = 1; k < RK_COUNT; k++) {
+            if (!kindHas[k] || done[k]) continue;
+            int col = room_tint(k); char lab[40]; int n = snprintf(lab, sizeof lab, "%s", rk_name(k));
+            for (int k2 = k + 1; k2 < RK_COUNT; k2++) if (kindHas[k2] && !done[k2] && room_tint(k2) == col) {
+                done[k2] = 1; if (n < 22) n += snprintf(lab + n, sizeof lab - n, "/%s", rk_name(k2)); }
+            if (n > 22) { lab[21] = '.'; lab[22] = 0; }
+            lg_sw(col, -1, lab);
+        }
+        if (pilesHere) { lg_flow(8); rect(lx, ly, 7, 6, CLR_GREEN); print("stockpile zone", lx + 11, ly, CLR_WHITE); ly += 8; }
+    } else if (overlay == 1) {
+        lg_sec("NAVKIT VERDICT");
+        lg_sw(CLR_MEDIUM_GREEN, -1, "OK: navkit knows");
+        lg_sw(CLR_YELLOW, -1, "GAP: no word for it");
+        lg_sw(CLR_RED, -1, "BUG: our fault");
+    } else if (overlay == 2) {
+        lg_sec("NAVKIT'S ROOMS");
+        lg_sw(CLR_PEACH, -1, "BEDROOM 1 bed");
+        lg_sw(CLR_PINK, -1, "BARRACKS 2+ beds");
+        lg_sw(CLR_ORANGE, -1, "KITCHEN");
+        lg_sw(CLR_LIME_GREEN, -1, "DINING tbl+chair");
+        lg_sw(CLR_INDIGO, -1, "STORAGE pile");
+        lg_sw(CLR_BLUE, CLR_GREEN, "GENERIC: own colour");
+        lg_sw(CLR_DARK_GREY, -1, "not a room");
+    } else if (overlay == 4) {
+        lg_sec("ACCESS: WHO MAY");
+        lg_sw(CLR_GREEN, -1, "public");
+        lg_sw(CLR_MEDIUM_GREY, -1, "shared");
+        lg_sw(CLR_PEACH, CLR_BLUE, "a household (colour)");
+        lg_sec("DOORS");
+        lg_sw(CLR_ORANGE, -1, "never locked");
+        lg_sw(CLR_RED, -1, "household key");
+        lg_sw(CLR_DARK_PURPLE, -1, "building key");
+        lg_sw(CLR_YELLOW, -1, "open hours");
+    } else {
+        lg_sec("REACH");
+        lg_sw(CLR_MEDIUM_GREEN, -1, "walkable from street");
+        lg_sw(CLR_RED, -1, "can't get here");
+    }
+    // ---- production ----
+    if (worksHere || beltsHere) {
+        lg_sec("PRODUCTION");
+        for (int t = 0; t < NK_WS_TYPE_COUNT; t++) if (wsType[t]) {
+            lg_flow(8); rectfill(lx, ly - 1, 7, 7, CLR_DARK_BLUE); char s2[2] = { (char)(nk_ws_name(t)[0] - 32), 0 };
+            font(FONT_TINY); print(s2, lx + 2, ly, CLR_WHITE); font(FONT_SMALL); print(nk_ws_name(t), lx + 11, ly, CLR_WHITE); ly += 8; }
+        if (worksHere) { lg_sw(CLR_ORANGE, -1, "work tile"); lg_sw(CLR_GREEN, -1, "output tile"); }
+        if (beltsHere) { lg_flow(7); rectfill(lx, ly, 7, 6, CLR_DARKER_GREY); line(lx + 1, ly + 3, lx + 5, ly + 3, CLR_YELLOW); pset(lx + 4, ly + 2, CLR_YELLOW); pset(lx + 4, ly + 4, CLR_YELLOW);
+                         print("conveyor belt", lx + 11, ly, CLR_WHITE); ly += 7; }
+    }
+    // ---- furniture: navkit's own, then the proposed (pink: navkit lacks it) ----
+    int anyNav = 0, anyProp = 0;
+    for (int k = 0; k < 2; k++) for (int t = 0; t < 256; t++) if (thingHas[k][t]) { if (k == NB_FURN && NK_IS_PROPOSED(t)) anyProp = 1; else anyNav = 1; }
+    if (anyNav) {
+        lg_sec("NAVKIT");
+        for (int t = 0; t < 256; t++) if (thingHas[NB_FURN][t] && !NK_IS_PROPOSED(t)) lg_gl(NB_FURN, t, nk_furn_name(t));
+        for (int t = 0; t < 256; t++) if (thingHas[NB_WS][t]) lg_gl(NB_WS, t, nk_ws_name(t));
+    }
+    if (anyProp) {
+        lg_sec("PROPOSED");
+        for (int t = NK_PROPOSED; t < NKP_FURN_END; t++) if (thingHas[NB_FURN][t]) lg_gl(NB_FURN, t, lg_pretty(nk_furn_name(t)));
     }
     hover_line(MAPH + 2);
 }

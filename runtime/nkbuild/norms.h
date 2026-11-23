@@ -1009,4 +1009,62 @@ static NbUniteScore nb_unite(const Prefab *p) {
       if (why == 2) { snprintf(m, sizeof m, "a %s: both ways out pass the same door", p->room[bad].kind == RK_STREET ? "shopping street" : "corridor"); nb_note(NF_NORM, m); } }
     return s;
 }
+
+// ---------- KOMMUNALKA norms: per communal apartment (a group: its families and its shared rooms) ----------
+//   SPACE    every family room: at least 9 m2 a person (the Soviet sanitary norm)
+//   STOVES   a stove for every two families in the shared kitchen
+//   TABLES   a kitchen table for every family
+//   MORNING  everyone through between 06:00 and 09:00: 10 minutes at a washing place (a bath, a sink,
+//            the kitchen sink too) and 6 at a toilet: 18 people a washing place, 30 a toilet
+//   ESCAPE   the apartment's corridor: two independent ways out (the paradnaya, the back stair)
+enum { KM_SPACE, KM_STOVES, KM_TABLES, KM_MORNING, KM_ESCAPE, KM_COUNT };
+static const char *km_name(int c) { static const char *n[] = { "space", "stoves", "kitchen tables", "morning queue", "escape" }; return n[c]; }
+typedef struct { int flats, families, people, can[KM_COUNT], need[KM_COUNT]; } NbKommScore;
+static NbKommScore nb_kommunalka(const Prefab *p) {
+    NbKommScore s = { 0 };
+    char m[96];
+    int nu = p->nunit < 511 ? p->nunit : 511;
+    // an apartment = a group with a shared KITCHEN (unit 0, grp g) and households of that group
+    static int fam[256], ppl[256], stoves[256], tables[256], wash[256], wcs[256], kitchen[256];
+    memset(fam, 0, sizeof fam); memset(ppl, 0, sizeof ppl); memset(stoves, 0, sizeof stoves); memset(tables, 0, sizeof tables);
+    memset(wash, 0, sizeof wash); memset(wcs, 0, sizeof wcs); memset(kitchen, 0, sizeof kitchen);
+    for (int r = 1; r < p->nroom; r++) if (p->room[r].kind == RK_KITCHEN && p->room[r].unit == 0 && p->room[r].grp && p->room[r].cells) kitchen[p->room[r].grp] = 1;
+    int any = 0; for (int g = 1; g < 256; g++) any |= kitchen[g];
+    if (!any) return s;
+    for (int u = 1; u <= nu; u++) { int g = p->unitGroup[u]; if (p->unitShop[u] || !p->unitPeople[u] || !kitchen[g]) continue; fam[g]++; ppl[g] += p->unitPeople[u]; s.families++; s.people += p->unitPeople[u]; }
+    for (int i = 0; i < p->nthing; i++) {
+        const NbThing *t = &p->thing[i]; int r = p->c[t->z][t->y][t->x].room;
+        if (!r || p->room[r].unit != 0 || !p->room[r].grp) continue;
+        int g = p->room[r].grp;
+        if (p->room[r].kind == RK_KITCHEN && nb_has_cap(t, NK_CAP_HEAT_SOURCE)) stoves[g]++;
+        if (p->room[r].kind == RK_KITCHEN && t->kind == NB_FURN && t->type == NK_FURN_TABLE) tables[g]++;
+        if (nb_has_cap(t, NKP_CAP_WASHING)) wash[g]++;
+        if (nb_has_cap(t, NKP_CAP_TOILET)) wcs[g]++;
+    }
+    for (int c = 0; c < KM_COUNT; c++) s.need[c] = 1;
+    int space = 1, st = 1, tb = 1, morn = 1;
+    for (int g = 1; g < 256; g++) {
+        if (!kitchen[g] || !fam[g]) continue;
+        s.flats++;
+        if (stoves[g] * 2 < fam[g]) { st = 0; snprintf(m, sizeof m, "%d stoves for %d families (one for every two)", stoves[g], fam[g]); nb_note(NF_NORM, m); }
+        if (tables[g] < fam[g]) { tb = 0; snprintf(m, sizeof m, "%d kitchen tables for %d families", tables[g], fam[g]); nb_note(NF_NORM, m); }
+        if (ppl[g] > 18 * wash[g]) { morn = 0; snprintf(m, sizeof m, "%d people, %d washing places: the morning queue overruns", ppl[g], wash[g]); nb_note(NF_NORM, m); }
+        if (ppl[g] > 30 * wcs[g]) { morn = 0; snprintf(m, sizeof m, "%d people, %d toilet%s: the morning queue overruns", ppl[g], wcs[g], wcs[g] == 1 ? "" : "s"); nb_note(NF_NORM, m); }
+    }
+    // SPACE: a family's own rooms' area against its people
+    static int area[512]; memset(area, 0, sizeof area);
+    for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int r = p->c[z][y][x].room;
+        if (r && p->room[r].unit > 0 && p->room[r].unit < 512) area[p->room[r].unit]++; }
+    int crowdedN = 0;
+    for (int u = 1; u <= nu; u++) { int g = p->unitGroup[u]; if (p->unitShop[u] || !p->unitPeople[u] || !kitchen[g]) continue;
+        if (area[u] < 9 * p->unitPeople[u]) crowdedN++; }
+    if (crowdedN) { space = 0; snprintf(m, sizeof m, "%d families below 9 m2 a person", crowdedN); nb_note(NF_NORM, m); }
+    s.can[KM_SPACE] = space; s.can[KM_STOVES] = st; s.can[KM_TABLES] = tb; s.can[KM_MORNING] = morn;
+    { static uint8_t want[NB_MAXROOM]; memset(want, 0, sizeof want);
+      for (int r = 1; r < p->nroom; r++) want[r] = p->room[r].kind == RK_HALL && p->room[r].unit == 0 && p->room[r].grp && kitchen[p->room[r].grp];
+      int why, n, bad = nb_escape_rooms(p, want, 0, 0, &why, &n); s.can[KM_ESCAPE] = !bad;
+      if (why == 1) { snprintf(m, sizeof m, "an apartment corridor: %d way%s out in a fire (2 needed)", n, n == 1 ? "" : "s"); nb_note(NF_NORM, m); }
+      if (why == 2) nb_note(NF_NORM, "an apartment corridor: both ways out pass the same door"); }
+    return s;
+}
 #endif

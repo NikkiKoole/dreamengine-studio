@@ -134,11 +134,16 @@ static NbHomeScore nb_homes(const Prefab *p) {
     for (int u = 1; u <= nu; u++) { memset(&nb_home[u], 0, sizeof nb_home[u]); nb_home[u].people = p->unitPeople[u]; }
     for (int i = 0; i < p->nthing; i++) {
         const NbThing *t = &p->thing[i];
-        int u = nb_unit_of(p, t); if (u < 1 || u > nu) continue;
+        int u0 = nb_unit_of(p, t);
         int rr = p->c[t->z][t->y][t->x].room;
         if (rr && (rk_work(p->room[rr].kind) || p->room[rr].pub)) continue;   // the shop's things aren't the home's
+        // a SHARED room (no owner, a group's: a kommunalka's kitchen, bathroom, toilet) serves every household
+        // of that group: its stove, sink, toilet count for each of them (beds and table seats stay their own)
+        int shared = u0 == 0 && rr && p->room[rr].grp;
+        for (int u = shared ? 1 : u0; u <= (shared ? nu : u0); u++) {
+        if (u < 1 || u > nu || (shared && p->unitGroup[u] != p->room[rr].grp)) continue;
         NbHome *h = &nb_home[u];
-        h->sleeps += nb_has_cap(t, NK_CAP_SLEEPING);
+        if (!shared) h->sleeps += nb_has_cap(t, NK_CAP_SLEEPING);
         if (nb_has_cap(t, NKP_CAP_COLD_STORAGE)) h->can[HC_COLD] = 1;
         if (nb_has_cap(t, NKP_CAP_WASHING)) h->can[HC_WASH] = 1;
         if (nb_has_cap(t, NKP_CAP_TOILET)) h->can[HC_WC] = 1;
@@ -149,12 +154,13 @@ static NbHomeScore nb_homes(const Prefab *p) {
             if (inRoom) h->can[HC_COOK] = 1;
             else if (inSquare) h->squareOnly = 1;
         }
-        if (t->kind == NB_FURN && t->type == NK_FURN_TABLE) {   // a chair on a side cell = a seat at the table
+        if (!shared && t->kind == NB_FURN && t->type == NK_FURN_TABLE) {   // a chair on a side cell = a seat at the table
             static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
             for (int d = 0; d < 4; d++) {
                 int j = pf_thing_at(p, t->x + dx[d], t->y + dy[d], t->z);
                 if (j >= 0 && p->thing[j].kind == NB_FURN && p->thing[j].type == NK_FURN_CHAIR) h->tableSeats++;
             }
+        }
         }
     }
     char m[96];

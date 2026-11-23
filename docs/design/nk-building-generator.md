@@ -580,6 +580,35 @@ The seed varies the flats' width (5-6 m), the loggias' depth (1-2 m), which band
 the central core's place, a pool or not; the lot gives the length and the number of duplex bands (1-4;
 4 bands is 15 storeys).
 
+## Kommunalka (`runtime/nkbuild/kommunalka.h`, norms `nb_kommunalka` in `norms.h`)
+
+The first of the socialist buildings (the order agreed: kommunalka, Narkomfin dom-kommuna,
+Khrushchyovka, microrayon, factory-kitchen). A pre-revolution apartment house (a dokhodny dom): the
+PARADNAYA (grand front stair) from the street, the CHORNY KHOD (back service stair) down to the
+courtyard, and on every floor one big flat divided among several families. A long corridor; family rooms
+off both sides, the big old rooms often split by a board PARTITION into two families; one shared KITCHEN
+by the back stair with a fixed arrangement (a stove line under the windows, a family table each along the
+corridor wall and an island row, the sink and the counter); one BATHROOM and one TOILET, plus the
+servants' toilet off the kitchen when a floor has more than 30 people. Each family room is everything at
+once (beds, a table, a wardrobe, its own fridge) behind the family's own key; the corridor, kitchen,
+bathroom and toilets are shared: unit 0, the apartment's group, behind a door only that floor's families
+open. The paradnaya and back stair are the building's (public).
+
+The household check learnt SHARED rooms: a room with no owner but a group serves every household of that
+group (stove, sink, toilet count for each; beds and table seats stay their own). The generator plans each
+floor's rooms first and un-splits partitions until the families fit the kitchen (a stove place per two
+families, a table place each); a wider building gets a bigger kitchen. CROWDED (M, like the sweatshop):
+every old room split, people at 5 m2 each, a stove per four families, a table per two.
+
+**Kommunalka norms**, per apartment: SPACE (9 m2 a person, the Soviet sanitary norm), STOVES (one per two
+families), KITCHEN TABLES (one each), MORNING QUEUE (everyone through 06:00-09:00: 10 minutes at a washing
+place, the kitchen sink included, 6 at a toilet), ESCAPE (the corridor: the paradnaya and the back stair
+through the kitchen, independently). Normal kommunalkas break nothing, crowded ones exactly space, stoves
+and kitchen tables (200 sweep). Proven able to fail (`neg15`): a stove out, a kitchen table out, the
+kitchen sink out (that floor's families can't cook), every toilet out, a family taking in three relatives,
+the kitchen's back door walled up, the apartment's doors left unlocked (the other floors' families walk in:
+72 group leaks).
+
 ## Variation (the seed decides the building, not just the furniture)
 
 Until the castle, the seed mostly moved doors and furniture; the shelter, the prison and the station

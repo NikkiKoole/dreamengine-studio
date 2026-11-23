@@ -173,11 +173,13 @@ static NbScore nb_judge(Prefab *p) {
     NbScore s = { 0 };
     nb_detect(p); nb_nfind = 0;
     // stairs only first (the lift is out of order): which flats can you still walk to?
-    static uint8_t stairUnit[512]; memset(stairUnit, 0, sizeof stairUnit);
+    // a household counts only if EVERY room it owns is reached (a flat cut off upstairs must not count
+    // through its storage box in the plinth)
+    static uint8_t stairRoom[NB_MAXROOM]; memset(stairRoom, 0, sizeof stairRoom);
     nb_reach(p, 0);
     for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
         int r = p->c[z][y][x].room;
-        if (r && nb_reachable[z][y][x] && p->room[r].unit > 0 && p->room[r].unit < 512) stairUnit[p->room[r].unit] = 1;
+        if (r && nb_reachable[z][y][x]) stairRoom[r] = 1;
     }
     nb_reach(p, 1); nb_untyped[0] = 0; nb_nuntyped = 0;
     static int owner[2048];   // detected id -> first intended room seen in it (merge detection)
@@ -219,9 +221,13 @@ static NbScore nb_judge(Prefab *p) {
         if (J->verdict == NF_OK) s.ok++; else if (J->verdict == NF_GAP) s.gap++; else s.bug++;
     }
     // per unit: is its front door reachable (any of its rooms reachable counts as the unit)
-    static uint8_t ureach[512];
-    memset(ureach, 0, sizeof ureach);
-    for (int r = 1; r < p->nroom; r++) if (p->room[r].unit > 0 && p->room[r].unit < 512 && nb_judged[r].reach) ureach[p->room[r].unit] = 1;
+    static uint8_t ureach[512], stairUnit[512], owns[512];
+    memset(ureach, 1, sizeof ureach); memset(stairUnit, 1, sizeof stairUnit); memset(owns, 0, sizeof owns);
+    for (int r = 1; r < p->nroom; r++) {
+        int u = p->room[r].unit; if (u <= 0 || u >= 512 || !p->room[r].cells) continue;
+        owns[u] = 1; if (!nb_judged[r].reach) ureach[u] = 0; if (!stairRoom[r]) stairUnit[u] = 0;
+    }
+    for (int u = 0; u < 512; u++) if (!owns[u]) ureach[u] = stairUnit[u] = 0;
     s.units = p->nunit;
     for (int u = 1; u <= p->nunit && u < 512; u++) { s.unitsReach += ureach[u]; s.unitsStairs += stairUnit[u]; }
     if (s.unitsStairs < s.unitsReach) { char m2[96]; snprintf(m2, sizeof m2, "%d flats only reachable by lift", s.unitsReach - s.unitsStairs); nb_note(NF_BUG, m2); s.bug++; }

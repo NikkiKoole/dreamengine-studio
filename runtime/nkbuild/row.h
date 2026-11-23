@@ -33,7 +33,7 @@ static const int ROW_SHOPS[] = { SHOP_GROCER, SHOP_BAKER, SHOP_GREENGROCER, SHOP
 #define ROW_NSHOPS 5
 
 enum { LOT_HOUSE, LOT_SHOP };
-typedef struct { int kind, shop, x0, x1, e, unit, household, kids, people; } RowLotInfo;
+typedef struct { int kind, shop, x0, x1, e, unit, household, kids, people, tall; } RowLotInfo;
 static RowLotInfo row_lots[16]; static int row_nlots;
 
 // one lot's walls on one level (party walls are shared with the neighbours: both sides draw them)
@@ -135,7 +135,7 @@ static void row_cafe_ground(Prefab *p, NbRng *rng, RowLotInfo *L, int yB, int fr
 static void row_lot(Prefab *p, NbRng *rng, RowLotInfo *L, int yB, int yF) {
     const int mBrick = NK_MAT_BRICK, mCon = NKP_MAT_CONCRETE, mWood = NK_MAT_PINE;
     int u = L->unit, w = L->x1 - L->x0 + 1, e = L->e, ep = e == L->x0 ? e + 1 : e - 1;
-    int top = L->kind == LOT_SHOP ? 2 : 1;          // highest storey with rooms
+    int top = L->kind == LOT_SHOP || L->tall ? 2 : 1;   // highest storey with rooms (a tall house has a second floor)
 #define Y(ly) (yB + 1 + (ly))
     // the band rooms span x0..x1 except the side column (and its wall) where marked
     int fa = e == L->x0 ? ep + 1 : L->x0, fb = e == L->x0 ? L->x1 : ep - 1;   // front rooms' x range
@@ -277,7 +277,7 @@ static void row_lot(Prefab *p, NbRng *rng, RowLotInfo *L, int yB, int yF) {
         int sep = e == L->x0 ? na1 + 1 : na0 - 1;
         gal_vwall(p, sep, Y(0), Y(4), z, mBrick);
         int wideKind = L->kind == LOT_HOUSE ? RK_BEDROOM : z == 1 ? RK_KITCHEN : RK_BEDROOM;
-        int narrowKind = L->kind == LOT_SHOP && z == 2 ? RK_STORAGE : RK_BATH;
+        int narrowKind = z == 2 ? RK_STORAGE : RK_BATH;   // the second floor's narrow room: the box room
         int wide = pf_room(p, wideKind, u, z), nar = pf_room(p, narrowKind, u, z);
         for (int ly = 0; ly <= 4; ly++) {
             for (int x = wa0; x <= wa1; x++) pf_at(p, x, Y(ly), z)->room = wide;
@@ -321,24 +321,31 @@ static void row_build(Prefab *p, const RowLot *R) {
         if (R->force) { L->kind = i == 0 ? LOT_SHOP : LOT_HOUSE; L->shop = i == 0 ? R->force - 1 : -1; }
     }
     // lot widths, to size the prefab: a cafe takes a double lot
+    // VARIATION: stairs mirrored in pairs or all on one side, the gardens' depth, houses 6-8 m wide,
+    // some houses a storey taller
+    nb_gen_reset();
+    int same = nb_pick(&rng, 2), gardenX = nb_pick(&rng, 3), tallOdds = nb_pick(&rng, 3), ntall = 0, nhouse = 0;
     int widths[16], total = 0;
     for (int i = 0; i < n; i++) {
-        widths[i] = row_lots[i].shop == SHOP_CAFE ? 13 + nb_rnd(&rng, 3) : 6 + nb_rnd(&rng, 2);
+        widths[i] = row_lots[i].shop == SHOP_CAFE ? 13 + nb_rnd(&rng, 3) : 6 + nb_rnd(&rng, nb_vary ? 3 : 2);
         total += widths[i] + 1;
+        row_lots[i].tall = row_lots[i].kind == LOT_HOUSE && tallOdds && nb_rnd(&rng, 4) < tallOdds;
+        ntall += row_lots[i].tall; nhouse += row_lots[i].kind == LOT_HOUSE;
     }
-    const int m = 1, H = 24;
+    const int m = 1, yB = 7 + gardenX, H = yB + 17;
+    NB_GEN("stairs %s, gardens %d m, %d of %d houses a storey taller", same ? "all on one side" : "mirrored in pairs", yB - 3, ntall, nhouse);
     int W = m + 1 + total + m;
     if (W > NB_W) W = NB_W;
     pf_clear(p, W, H, 4);
     gal_nunits = 0; gal_misfit = 0; memset(gal_misfit_by, 0, sizeof gal_misfit_by);
     row_nlots = n;
-    const int yFence = 2, yB = 7, yF = 19;
+    const int yFence = 2, yF = yB + 12;
     int x = m + 1;
     for (int i = 0; i < n; i++) {
         RowLotInfo *L = &row_lots[i];
         L->x0 = x; L->x1 = x + widths[i] - 1; x = L->x1 + 2;
         if (L->x1 + 1 >= W) { row_nlots = i; break; }
-        L->e = (i & 1) ? L->x1 : L->x0;
+        L->e = (i & 1) && !same ? L->x1 : L->x0;
         L->unit = ++p->nunit;
         int r = nb_rnd(&rng, 10);
         if (L->kind == LOT_SHOP) L->household = r < 3 ? HH_SINGLE : r < 7 ? HH_COUPLE : HH_FAMILY;

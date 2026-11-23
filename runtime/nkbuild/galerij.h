@@ -247,6 +247,15 @@ static void gal_unit(Prefab *p, NbRng *rng, GalUnit *u, int yB, int yF) {
                 for (int c = 0; c < seats; c++)
                     seated += gal_place(p, rng, r, z, a, y0, b, y1, NB_FURN, NK_FURN_CHAIR, PL_NEXT, p->thing[t].x, p->thing[t].y) >= 0;
             }
+            // the random tries can miss in a tight room: then try every spot in turn (a table where everyone fits, if one exists)
+            for (int ty = y0; ty <= y1 && seated < seats; ty++) for (int tx = a; tx <= b && seated < seats; tx++) {
+                p->nthing = mark; seated = 0;
+                if (!gal_free(p, tx, ty, z, r) || pf_thing(p, NB_FURN, NK_FURN_TABLE, tx, ty, z) < 0) continue;
+                if (!gal_room_ok(p, r, z, a, y0, b, y1)) continue;
+                int t = p->nthing - 1;
+                for (int c = 0; c < seats; c++)
+                    seated += gal_place(p, rng, r, z, a, y0, b, y1, NB_FURN, NK_FURN_CHAIR, PL_NEXT, p->thing[t].x, p->thing[t].y) >= 0;
+            }
             if (seated == seats) gal_misfit = miss;   // the failed tries were search, not misfits
             else gal_misfit_by[NB_FURN][NK_FURN_CHAIR] = gal_misfit_by[NB_FURN][NK_FURN_CHAIR] > 0 ? gal_misfit_by[NB_FURN][NK_FURN_CHAIR] : 1;
             PUT(NB_FURN, NKP_FURN_SOFA, PL_WALL);
@@ -297,6 +306,10 @@ static void gal_build(Prefab *p, const GalLot *L) {
     int yB = m + 3, yF = yB + 11, x0 = m, x1 = W - 1 - m;
     int hallY = yB + 6;
     if (yF + 4 > H || x1 - x0 < 6 + 11) return;   // lot too small: empty prefab (the cart says so)
+    // VARIATION: a second (escape) stair at the far end of a long block, the gallery 2 or 3 m deep
+    nb_gen_reset();
+    int two = x1 - x0 >= 50 && nb_pick(&rng, 2), gw = 2 + (yF + 5 <= H ? nb_pick(&rng, 2) : 0);
+    int xe = two ? x1 - 4 : x1;   // the far party wall: the second stair's, or the end wall
 
     // ---- shell on every level: end walls, back/front walls, party walls come with the units ----
     for (int z = 0; z <= F; z++) {
@@ -320,17 +333,27 @@ static void gal_build(Prefab *p, const GalLot *L) {
         }
         pf_door(p, x0 + 2, yF, z, z == 0 ? NB_BLDKEY : 0, 0);   // street door: building key; gallery doors open
         (void)s2;
+        if (two) {   // the second stair: a 3 m core at the far end, stairs only (the same switchback, mirrored)
+            gal_vwall(p, xe, yB, yF, z, mCon);
+            int st = pf_room(p, RK_STAIR, 0, z);
+            gal_rect(p, x1 - 3, yB + 1, x1 - 1, yF - 1, z, mCon, st);
+            int a2 = x1 - 1, b2 = x1 - 2;
+            if (z >= 1) { int col = (z - 1) % 2 == 0 ? a2 : b2; NbCell *c = pf_at(p, col, s1, z); c->flags = 0; c->room = 0; }
+            if (z < F) { int col = z % 2 == 0 ? a2 : b2; pf_set(p, col, s1, z, z % 2 == 0 ? NK_CELL_RAMP_N : NK_CELL_RAMP_S, mCon); }
+            pf_door(p, x1 - 2, yF, z, z == 0 ? NB_BLDKEY : 0, 0);
+        }
     }
     p->entX = x0 + 2; p->entY = yF + 1;
     pf_thing(p, NB_FURN, NKP_FURN_MAILBOX, x0 + 1, yF - 1, 0);
 
     // ---- plinth (z 0): storage boxes both sides of a corridor, a bike shed, a back door ----
-    int px0 = x0 + 6, px1 = x1 - 1;
+    int px0 = x0 + 6, px1 = xe - 1;
     int corr = pf_room(p, RK_HALL, 0, 0);
     gal_hwall(p, px0, px1, yB + 5, 0, mBrick); gal_hwall(p, px0, px1, yB + 7, 0, mBrick);
     gal_rect(p, px0, hallY, px1, hallY, 0, mCon, corr);
     gal_door(p, x0 + 5, hallY, 0);              // lobby -> corridor
-    pf_door(p, x1, hallY, 0, NB_BLDKEY, 0);     // corridor -> outside at the far end
+    if (two) gal_door(p, xe, hallY, 0);           // corridor -> the second stair (and out by its street door)
+    else pf_door(p, x1, hallY, 0, NB_BLDKEY, 0);     // corridor -> outside at the far end
     int boxes = 0, nbox = 0; static int boxRoom[256], boxDoorX[256], boxDoorY[256];
     for (int band = 0; band < 2; band++) {
         int y0 = band ? yB + 8 : yB + 1, y1 = band ? yB + 10 : yB + 4, wy = band ? yB + 7 : yB + 5;
@@ -359,7 +382,7 @@ static void gal_build(Prefab *p, const GalLot *L) {
     }
 
     // ---- dwelling floors: choose the unit row once (walls stack), households per flat ----
-    int ux = x0 + 6, L0 = x1 - 1 - ux + 1;   // interior run between core party wall and end wall
+    int ux = x0 + 6, L0 = xe - 1 - ux + 1;   // interior run between the core's party wall and the far wall
     int widths[32], bedsOf[32], n = 0, used = -1;
     int wSmall = L->mix == 0 ? 6 : L->mix == 1 ? 3 : 1, wMid = 3, wBig = L->mix == 2 ? 6 : L->mix == 1 ? 2 : 1;
     while (n < 32) {
@@ -387,11 +410,14 @@ static void gal_build(Prefab *p, const GalLot *L) {
         }
         // the gallery: open-air access deck with a railing along the street side
         int g = pf_room(p, RK_GALLERY, 0, z);
-        gal_rect(p, x0 + 1, yF + 1, x1 - 1, yF + 2, z, mCon, g);
-        for (int k = x0; k <= x1; k++) pf_set(p, k, yF + 3, z, NKP_CELL_RAILING, NK_MAT_IRON);
-        for (int y = yF + 1; y <= yF + 2; y++) { pf_set(p, x0, y, z, NKP_CELL_RAILING, NK_MAT_IRON); pf_set(p, x1, y, z, NKP_CELL_RAILING, NK_MAT_IRON); }
+        gal_rect(p, x0 + 1, yF + 1, x1 - 1, yF + gw, z, mCon, g);
+        for (int k = x0; k <= x1; k++) pf_set(p, k, yF + gw + 1, z, NKP_CELL_RAILING, NK_MAT_IRON);
+        for (int y = yF + 1; y <= yF + gw; y++) { pf_set(p, x0, y, z, NKP_CELL_RAILING, NK_MAT_IRON); pf_set(p, x1, y, z, NKP_CELL_RAILING, NK_MAT_IRON); }
     }
     p->ndwell = p->nunit;
+    { int nb[4] = { 0 }; for (int i = 0; i < n; i++) nb[bedsOf[i]]++;
+      NB_GEN("%d flats a floor (%d one-bed, %d two-bed, %d three-bed), %s, gallery %d m", n, nb[1], nb[2], nb[3],
+             two ? "a second stair at the far end" : "one stair", gw); }
     // every flat gets a storage box (box i -> flat i+1), locked with its key; spares take the building key
     for (int i = 0; i < nbox; i++) {
         int owner = i < p->nunit ? i + 1 : 0;

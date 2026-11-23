@@ -41,14 +41,20 @@ static void port_build(Prefab *p, const PortLot *L) {
     int n = L->portieken < 1 ? 1 : L->portieken > 4 ? 4 : L->portieken;
     const int m = 1, mBrick = NK_MAT_BRICK, mCon = NKP_MAT_CONCRETE;
     // flat widths per portiek (both flats of a stairwell the same, mirrored), shrunk until the row fits
-    int beds[4], width[4], W;
+    // VARIATION: the two flats of a landing may differ (a one-bed beside a three-bed)
+    nb_gen_reset();
+    int beds[4], width[4], bedsB[4], widthB[4], W, unequal = 0;
     for (;;) {
-        W = m + 1;
+        W = m + 1; unequal = 0;
         for (int i = 0; i < n; i++) {
             int r = nb_rnd(&rng, 10);
             beds[i] = L->mix == 0 ? (r < 7 ? 1 : 2) : L->mix == 2 ? (r < 5 ? 3 : 2) : (r < 3 ? 1 : r < 7 ? 2 : 3);
             width[i] = gal_unit_width(beds[i]) + nb_rnd(&rng, 2);
-            W += width[i] + 1 + 5 + 1 + width[i] + 1;
+            bedsB[i] = beds[i]; widthB[i] = width[i];
+            if (nb_pick(&rng, 2)) { int r2 = nb_rnd(&rng, 10);
+                bedsB[i] = L->mix == 0 ? (r2 < 7 ? 1 : 2) : L->mix == 2 ? (r2 < 5 ? 3 : 2) : (r2 < 3 ? 1 : r2 < 7 ? 2 : 3);
+                widthB[i] = gal_unit_width(bedsB[i]) + nb_rnd(&rng, 2); unequal += bedsB[i] != beds[i]; }
+            W += width[i] + 1 + 5 + 1 + widthB[i] + 1;
         }
         W += m;
         if (W <= NB_W || n == 1) break;
@@ -62,7 +68,7 @@ static void port_build(Prefab *p, const PortLot *L) {
     for (int g = 0; g < n; g++) {
         int a0 = x, a1 = a0 + width[g] - 1;        // flat A interior
         int c0 = a1 + 2;                           // core interior c0..c0+4
-        int b0 = c0 + 6, b1 = b0 + width[g] - 1;   // flat B interior
+        int b0 = c0 + 6, b1 = b0 + widthB[g] - 1;  // flat B interior
         x = b1 + 2;
         int s0 = yB + 6, s1 = yB + 7;              // the stair well: rows s0..s0+2, cols c0 (a), c0+1 (b)
         for (int z = 0; z < F; z++) {
@@ -73,7 +79,7 @@ static void port_build(Prefab *p, const PortLot *L) {
             // the two flats of this landing
             for (int side = 0; side < 2; side++) {
                 GalUnit *u = &gal_units[gal_nunits++];
-                u->z = z; u->beds = beds[g]; u->entryFirst = 1;
+                u->z = z; u->beds = side ? bedsB[g] : beds[g]; u->entryFirst = 1;
                 u->x0 = side ? b0 : a0; u->x1 = side ? b1 : a1;
                 u->mirrored = side == 0;           // A: its local x 0 (the entry) is at its right edge, by the core
                 port_household(u, &rng);
@@ -116,6 +122,7 @@ static void port_build(Prefab *p, const PortLot *L) {
         }
     }
     p->ndwell = p->nunit;
+    { int f = 0; for (int g = 0; g < n; g++) f += 2; NB_GEN("%d flats a floor, %d stairwell%s with unequal flats", f, unequal, unequal == 1 ? "" : "s"); }
     pf_finish(p);
 }
 #endif

@@ -1215,6 +1215,10 @@ The archetype from [galerijflat.md](galerijflat.md), in plan:
 
 ## What the first building found (navkit would need)
 
+The full list, for every building kind and kept in step with the code, is generated:
+[nk-navkit-wishlist.md](nk-navkit-wishlist.md) (`node tools/gen-navkit-wishlist.js`; `--check` is a repo-doctor gate).
+What follows is the first building's list, kept as history.
+
 Counted per building in the cart; the shape of the list at 4 floors, 70 m lot:
 
 - **Materials**: CONCRETE (every slab, party wall and core).

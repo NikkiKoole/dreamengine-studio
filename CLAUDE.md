@@ -197,6 +197,7 @@ tools/     repo-root CLI tools (plain node, CommonJS). Header = contract.
              cart-info.js    one cart: screen size, de:source drift vs .c, registration
              cart-todos.js   view over every cart's de:meta.todo[]
              nkbuild-sync.js is runtime/nkbuild/nav.h still a 1:1 mirror of navkit (enums, workshop templates, recipes; skips without navkit)
+             gen-navkit-wishlist.js GENERATE design/nk-navkit-wishlist.md: what navkit lacks, measured from every nkbuild building; --check
              cart-analyze.js complexity + global-state report, ranks spec-worthiness; --selfcheck
              cart-index.js   "what cart teaches X" + coverage
              cart-dupes.js   cross-cart duplication finder; --selfcheck

@@ -914,6 +914,29 @@ Proven able to fail (`neg26`): half the kitchen taken for storage (kitchen), the
 dining room (cloakroom), a door straight from the kitchen (screened), the dining floor packed with
 tables (space, at 1.7 m2 a cover). 200 restaurants clean, both modes.
 
+## Brownstones: a New York row (`runtime/nkbuild/brownstone.h`, norms `nb_brownstone`)
+
+A row of 3-6 rowhouses of the 1870s-90s, faced in brown sandstone (navkit's `SANDSTONE`), each on an 8 m
+lot, four storeys: the GARDEN LEVEL (the ground floor here; entered from the areaway under the stoop),
+the PARLOR FLOOR up the STOOP (`RK_STOOP`: a ramp from the sidewalk to a landing at the front door), two
+bedroom floors. Inside, along one party wall, the stair HALL the full depth with a bathroom behind the
+stair on every floor; beside it a FRONT and a REAR room joined by a wide door (the double parlor). Behind:
+the YARD, fenced, a gate at the back. The seed makes each house SINGLE (one family), CONVERTED (a garden
+apartment, the owners' triplex above it, the stair from the garden level closed off) or FLATS (one a
+floor off a common stair hall, the stoop door on the house's key). A house of more than one household gets
+a FIRE ESCAPE (`RK_FIREESC`): an iron balcony off every upper household's rear room (a door with a panic
+latch), ladders down into the yard, which is then the house's common yard.
+
+The escape check learnt one thing for it: upstairs, a door onto a stoop is a way out (the stoop runs down
+to the street), and exits are now counted on every level (only that door qualifies above the ground).
+
+**Brownstone norms** (`nb_brownstone`): STOOPS (every stoop reached from the sidewalk, a door at its top,
+the garden level's door under it), EGRESS (in a house of more than one household, every household's rooms
+above the garden level reach two ways out in a fire, the stair and the fire escape, no door on both),
+DAYLIGHT (a window in every bedroom and living room). Proven able to fail (`neg27`): the flats' fire
+escape doors bricked up, the ladders taken off (egress), a stoop torn down (stoops), the garden door
+bricked up (stoops), a floor's front windows bricked up (daylight). 200 rows clean.
+
 ## Variation (the seed decides the building, not just the furniture)
 
 Until the castle, the seed mostly moved doors and furniture; the shelter, the prison and the station
@@ -942,6 +965,7 @@ What the seed decides, per building:
 | garment atelier | mirror (the side alley on either side) |
 | camping | pitches 8-10 m wide, the main road left / central / right, mirror (the reception on either side) |
 | factory-kitchen | the three lines' order north to south, how far into the hall the hearths stand (0, 2 or 4 m) |
+| brownstones | each house single, converted or flats; each house's hall (and stair) on the left or the right |
 | restaurant | mirrored (the bar and the toilets on either side), a terrace (plain, most seeds), the tables' grid offset |
 | night shop | mirrored (the stair and the counter's flap on either side), the street door's place, a gondola down the middle (wide shops) |
 | park | the tea house east or west of the central path (the playground opposite), which sides have a gate and where, the pond's size and place, how densely the trees stand |

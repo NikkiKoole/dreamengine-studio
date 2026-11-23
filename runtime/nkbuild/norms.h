@@ -30,8 +30,12 @@ static int nb_station_places(const NbThing *t) {
 }
 // is this door an exit to the outside (one side is open ground outside the building)?
 static int nb_is_exit(const Prefab *p, int x, int y, int z) {
-    if (p->c[z][y][x].cell != NK_CELL_DOOR || z != 0) return 0;
     static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
+    if (p->c[z][y][x].cell != NK_CELL_DOOR) return 0;
+    if (z != 0) {   // upstairs only a door onto a STOOP (it runs down to the street) is a way out
+        for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d]; if (pf_in(p, nx, ny, z) && p->c[z][ny][nx].room && p->room[p->c[z][ny][nx].room].kind == RK_STOOP) return 1; }
+        return 0;
+    }
     for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d];
         if (!pf_in(p, nx, ny, z)) return 1;
         const NbCell *c = &p->c[z][ny][nx];
@@ -52,7 +56,7 @@ static int nb_escape_exits(const Prefab *p, int r, int bx, int by, int bz) {
     if (bx >= 0) nb_avoid[bz][by][bx] = 1;
     nb_walk(p, -1, WALK_SEEDED);
     int n = 0;
-    for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) if (nb_walked[0][y][x] && nb_is_exit(p, x, y, 0)) n++;
+    for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) if (nb_walked[z][y][x] && nb_is_exit(p, x, y, z)) n++;
     return n;
 }
 
@@ -83,7 +87,7 @@ static int nb_escape_rooms(const Prefab *p, const uint8_t *want, int skipOwn, in
                         if (ns < NB_W * NB_H * 4) { sx[ns] = bx; sy[ns] = by; sz[ns] = z; sr[ns++] = r; } } }
         }
         nb_walk(p, -1, WALK_SEEDED);
-        int k = 0; for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) if (nb_walked[0][y][x] && nb_is_exit(p, x, y, 0)) k++;
+        int k = 0; for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) if (nb_walked[z][y][x] && nb_is_exit(p, x, y, z)) k++;
         if (k < 2) { *why = 1; *n = k; return r; }
         for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++)
             if (nb_walked[z][y][x] && p->c[z][y][x].cell == NK_CELL_DOOR && !nb_is_exit(p, x, y, z)) onWayAll[z][y][x] = 1;
@@ -115,8 +119,8 @@ static int nb_escape_rooms(const Prefab *p, const uint8_t *want, int skipOwn, in
             if (r && !want[r] && !multi[r] && nn[r]) deadEnd = 1; }
         if (deadEnd) continue;
         memset(nb_seed, 0, sizeof nb_seed[0] * p->d); memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d);
-        for (int ey = 0; ey < p->h; ey++) for (int ex = 0; ex < p->w; ex++)
-            if (nb_is_exit(p, ex, ey, 0) && nb_door_open_for(p, ex, ey, 0, -1)) nb_seed[0][ey][ex] = 1;
+        for (int ez = 0; ez < p->d; ez++) for (int ey = 0; ey < p->h; ey++) for (int ex = 0; ex < p->w; ex++)
+            if (nb_is_exit(p, ex, ey, ez) && nb_door_open_for(p, ex, ey, ez, -1)) nb_seed[ez][ey][ex] = 1;
         nb_avoid[z][y][x] = 1;
         for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d];   // the whole doorway: a double door is one way, not two
             for (int k = 0; k < 3 && pf_in(p, nx, ny, z) && p->c[z][ny][nx].cell == NK_CELL_DOOR; k++, nx += dx[d], ny += dy[d]) nb_avoid[z][ny][nx] = 1; }
@@ -2224,6 +2228,56 @@ static NbRestScore nb_restaurant(const Prefab *p) {
             for (int y = 0; y < p->h && !seen; y++) for (int x = 0; x < p->w; x++) if (p->c[0][y][x].room == kit && nb_sight_open(p, 0, t->x, t->y, x, y) && nb_sight_open(p, 0, x, y, t->x, t->y)) { seen = 1; break; } }
         s.can[RN_SCREEN] = !seen; if (seen) nb_note(NF_NORM, "a guest's seat looks into the kitchen");
     }
+    return s;
+}
+
+// ---------- BROWNSTONE norms (a row with stoops: rooms RK_STOOP) ----------
+//   STOOP     every stoop is reached from the sidewalk and leads to a door on the parlor floor, with the
+//             garden level's own door under it
+//   EGRESS    in a house of more than one household (a multiple dwelling), every household's rooms above
+//             the garden level reach 2 ways out in a fire (the stair and the fire escape), no door on both
+//   DAYLIGHT  every bedroom and living room has a window
+enum { BN_STOOP, BN_EGRESS, BN_LIGHT, BN_COUNT };
+static const char *bn_name(int c) { static const char *n[] = { "stoops", "egress", "daylight" }; return n[c]; }
+typedef struct { int rows, stoops, households, can[BN_COUNT], need[BN_COUNT]; } NbBrownScore;
+static NbBrownScore nb_brownstone(const Prefab *p) {
+    NbBrownScore s = { 0 };
+    char m[96];
+    static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
+    int any = 0; for (int r = 1; r < p->nroom; r++) if (p->room[r].kind == RK_STOOP && p->room[r].cells) any = 1;
+    if (!any) return s;
+    s.rows = 1; for (int c = 0; c < BN_COUNT; c++) s.need[c] = 1;
+    // STOOP: each landing (a stoop cell with a floor above the ground) reached from the street, a door off it, a door under it
+    memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d); nb_hour = -1; nb_walk(p, 0, WALK_ALL_EDGES);
+    int bad = 0;
+    for (int z = 1; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
+        const NbCell *c = &p->c[z][y][x]; if (!c->room || p->room[c->room].kind != RK_STOOP || !(c->flags & NB_FLOOR)) continue;
+        s.stoops++;
+        int door = 0, under = 0;
+        for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d]; if (!pf_in(p, nx, ny, z)) continue;
+            if (p->c[z][ny][nx].cell == NK_CELL_DOOR) door = 1; if (p->c[0][ny][nx].cell == NK_CELL_DOOR) under = 1; }
+        if (!nb_walked[z][y][x] || !door || !under) { bad++; snprintf(m, sizeof m, "a stoop %s%s%s", nb_walked[z][y][x] ? "" : "the street can't climb ", door ? "" : "with no door at the top ", under ? "" : "with no door under it"); nb_note(NF_NORM, m); }
+    }
+    s.can[BN_STOOP] = !bad;
+    // which households share their house with another (the group key's members)
+    int nu = p->nunit < 511 ? p->nunit : 511; static int perG[256]; memset(perG, 0, sizeof perG);
+    for (int u = 1; u <= nu; u++) if (p->unitPeople[u]) { s.households++; perG[p->unitGroup[u] & 255]++; }
+    // EGRESS
+    { static uint8_t want[NB_MAXROOM]; memset(want, 0, sizeof want); int nw = 0;
+      for (int r = 1; r < p->nroom; r++) { int u = p->room[r].unit; if (u <= 0 || u > nu || !p->unitPeople[u] || perG[p->unitGroup[u] & 255] < 2 || p->room[r].z < 1 || !p->room[r].cells) continue;
+          int k = p->room[r].kind; if (k == RK_LIVING || k == RK_BEDROOM || k == RK_KITCHEN) { want[r] = 1; nw++; } }
+      if (nw) { int why, n, b = nb_escape_rooms(p, want, 0, 0, &why, &n); s.can[BN_EGRESS] = !b;
+          if (why == 1) { snprintf(m, sizeof m, "a %s on floor %d: %d way%s out in a fire (2 needed)", rk_name(p->room[b].kind), p->room[b].z, n, n == 1 ? "" : "s"); nb_note(NF_NORM, m); }
+          if (why == 2) { snprintf(m, sizeof m, "a %s on floor %d: both ways out pass the same door", rk_name(p->room[b].kind), p->room[b].z); nb_note(NF_NORM, m); } }
+      else s.can[BN_EGRESS] = 1; }
+    // DAYLIGHT
+    int dark = 0;
+    for (int r = 1; r < p->nroom; r++) { int k = p->room[r].kind; if ((k != RK_BEDROOM && k != RK_LIVING) || !p->room[r].cells || p->room[r].unit <= 0) continue;
+        int win = 0, z = p->room[r].z;
+        for (int y = 0; y < p->h && !win; y++) for (int x = 0; x < p->w && !win; x++) { if (p->c[z][y][x].room != r) continue;
+            for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d]; if (pf_in(p, nx, ny, z) && p->c[z][ny][nx].cell == NK_CELL_WINDOW && p->c[z][ny][nx].wallMat == NK_MAT_GLASS) win = 1; } }
+        if (!win) dark++; }
+    s.can[BN_LIGHT] = !dark; if (dark) { snprintf(m, sizeof m, "%d bedrooms or living rooms without a window", dark); nb_note(NF_NORM, m); }
     return s;
 }
 #endif

@@ -1,7 +1,7 @@
 # nk-land: the countryside, stamped in navkit's own cells
 
 STATUS: BUILDING (2026-11-24). The land half of the nk-build catalogue, in its own cart (`tools/carts/nk-land.c`).
-Two kinds: the **stolp farm** and the **polder**. 200 of each clean; every norm proven able to fail.
+Three kinds: the **stolp farm**, the **polder** and the **pig farm**. 200 of each clean; every norm proven able to fail.
 
 The city cart ([nk-building-generator.md](nk-building-generator.md)) filled its top bar at 36 kinds. The
 countryside gets a cart of its own on the same bench: `runtime/nkbuild/bench.h` holds the map and its views
@@ -106,6 +106,41 @@ The polder found a limit in the prefab: a thing's type was one byte, and the pro
 255 (the milk tank); the pump and the culvert wrapped round to 0 and 1, silently. `NbThing.type` is two bytes
 now, every array indexed by a type is `NB_TYPES` long, and a static assert fails the build if the furniture
 ever outgrows it. Nothing before the polder had crossed 255; the city cart's frames are unchanged.
+
+## The pig farm (`runtime/nkbuild/pigfarm.h`, norms `nb_pigs`)
+
+A Brabant varkenshouderij around 1999, the intensive kind: a closed world behind a FENCE (the clean zone), with
+the dirty world outside it where the trucks stay. Inside, three long low SHEDS side by side, each a drive aisle
+down the middle with PENS either side (`RK_SOWPEN`, `RK_WEANERPEN`, `RK_FINISHPEN`) on SLATTED floors over the
+manure pit (`SLATTED_FLOOR`, proposed), a trough in each and a gate the pigs are driven through (lock + `NB_ASSOC`:
+the -2 walker), daylight strips in the side walls, an AIR SCRUBBER (`RK_SCRUBBER`) at the head of each shed;
+the CENTRAL CORRIDOR along the sheds' feet; the LOADING BAY (`RK_LOADING`) through the fence, its inner door on a
+lock nobody holds, so pigs leave by it and nothing comes back in; the FEED SILOS (`FEED_SILO`) inside the fence,
+filled over it; the CADAVER BIN (`CADAVER_BIN`) standing in the fence; the MANURE OUTLET (`MANURE_OUTLET`) on the
+dirty road. The only way in for people is the HYGIENE LOCK: the office (visitors ring here), the dirty changing
+room, the SHOWER (`RK_HYGIENE`), the clean changing room with the farm's own overalls and boots, then the corridor.
+The farmhouse stands at the road. The pigs are navkit grazers (`NB_ANIMAL`). The seed picks the farm: a CLOSED
+farm (sows, weaners, finishers: a shed each), a SOW farm (sows and two sheds of weaners: it sells piglets), or a
+FINISHING farm (finishers in every shed). `-`/`=` step through them.
+
+**Pig farm norms** (`nb_pigs`), after Dutch biosecurity practice and the Varkensbesluit:
+- SHOWER: from outside with the farm's keys and the shower shut, nobody reaches a pen, an aisle or the corridor.
+- LOADING: every pen's pigs can be driven to the bay without passing the hygiene lock, and the pig truck (3 x 3)
+  reaches the bay's outer door from the road without coming inside the fence.
+- CADAVER: the bin is filled from inside (the staff reach it without leaving the clean zone) and emptied from
+  outside (the rendering truck beside it).
+- SILOS: every silo is filled from outside the fence (the feed truck within 2 m).
+- SPACE: the floor a pig, the Varkensbesluit's minima: 2.25 m2 a sow in a group, 0.3 a weaner, 0.8 a finisher.
+- MANURE: every pen on slats, and a manure outlet the manure truck reaches from the road.
+- AIR: every pen's gate opens onto an aisle with a door to a scrubber.
+
+Proven able to fail (`neg37`), each alone: a gate in the fence that the farm's key opens (shower), the bay's
+inner door bricked up (loading: 90 pens stuck), a fence across the front of the bay (loading: the truck), the
+corridor's door to the yard bricked up (cadaver: the staff can't get to the bin), a silo in the yard behind the
+sheds (silos), a sow pen filled to the gate (space), a pen floored in concrete (manure), a shed's scrubber door
+bricked up (air: 30 pens). 200 farms clean. The first build had the clean yard round the sheds cut off from the
+corridor, so a gate in the fence led nowhere and the shower norm passed it; the corridor now has doors to the yard
+at both ends, and that sabotage fails it.
 
 ## Next
 

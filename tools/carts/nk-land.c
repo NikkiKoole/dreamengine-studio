@@ -1,7 +1,7 @@
 /* de:meta
 {
   "slug": "nk-land",
-  "title": "NavKit land generator: a stolp farm, a polder",
+  "title": "NavKit land generator: a stolp farm, a polder, a pig farm",
   "status": "active",
   "created": "2026-11-24",
   "kind": ["probe"],
@@ -10,8 +10,8 @@
   "lineage": "The land half of the nk-build bench (runtime/nkbuild/bench.h, shared): farms, polders, gardens and nature in navkit's own cells, its fields real navkit farm cells. Design in docs/design/nk-land.md.",
   "description": {
     "summary": "Rules grow the Dutch countryside cell for cell in navkit's world format (first: a stolp farm with its polder land), and checks judge it as navkit and a farmer would.",
-    "detail": "A STOLP FARM (a Noord-Holland stolpboerderij, a dairy farm still working in 1999) is one square under a pyramid roof: the dwelling at the front, the cows in their stable down one side with their troughs at the feeding fence, the milk room with the bulk tank, the vierkant in the middle holding the hay from the floor to the ridge, the deel with the big doors for the hay wagons. Round it the farmyard inside its own ditch, a dam and a gate to the dike road, the garden fenced off, trees on the weather side; behind it the land, parcels between ditches along a farm track, pastures with troughs and arable fields tilled and sown with navkit's own crops (wheat, flax, lentils) on navkit's farmable soil (clay or peat). Ditches are navkit water deep enough to stop a walker or a cow. The seed picks the soil, the season (the herd in the stable or out on the pasture), which parcels are arable and what they grow. Farm norms check the fields by navkit's own IsFarmableSoil, the farmer's walk to every parcel, a hay wagon from every parcel to the deel, the herd let out reaching a pasture with a trough and never an arable field, the garden, the house or the road, a standing for every cow, a winter's hay in the vierkant, and the milk tanker to the milk room's door. A POLDER lies below the water and is kept dry: the boezem behind the dike, the gemaal built into the dike pumping the polder water up into it, a poldermolen on the crown, and inside long strips between sloten that run into the tocht, the main drain to the gemaal, under the farm tracks in culverts, with a kwelsloot along the foot of the dike; polder norms check the dike keeps the two waters apart, every ditch drains to the gemaal, the gemaal lets out into the boezem, no field is more than 10 m from a ditch, the fields are farmable, every farmer and the keeper get in, and the molenbiotoop keeps the wind free round the mill. The same bench as nk-build: TAB for navkit's verdict, its rooms, reach, access and the night; V ages the farm (vacant, broken into, squatted, anti-kraak).",
-    "controls": "click a kind in the top bar (or B) · SPACE new seed · -= the stolp's size · Q / E level · TAB view · V vacancy · L legend · wheel / Z X zoom · right-drag pan"
+    "detail": "A STOLP FARM (a Noord-Holland stolpboerderij, a dairy farm still working in 1999) is one square under a pyramid roof: the dwelling at the front, the cows in their stable down one side with their troughs at the feeding fence, the milk room with the bulk tank, the vierkant in the middle holding the hay from the floor to the ridge, the deel with the big doors for the hay wagons. Round it the farmyard inside its own ditch, a dam and a gate to the dike road, the garden fenced off, trees on the weather side; behind it the land, parcels between ditches along a farm track, pastures with troughs and arable fields tilled and sown with navkit's own crops (wheat, flax, lentils) on navkit's farmable soil (clay or peat). Ditches are navkit water deep enough to stop a walker or a cow. The seed picks the soil, the season (the herd in the stable or out on the pasture), which parcels are arable and what they grow. Farm norms check the fields by navkit's own IsFarmableSoil, the farmer's walk to every parcel, a hay wagon from every parcel to the deel, the herd let out reaching a pasture with a trough and never an arable field, the garden, the house or the road, a standing for every cow, a winter's hay in the vierkant, and the milk tanker to the milk room's door. A POLDER lies below the water and is kept dry: the boezem behind the dike, the gemaal built into the dike pumping the polder water up into it, a poldermolen on the crown, and inside long strips between sloten that run into the tocht, the main drain to the gemaal, under the farm tracks in culverts, with a kwelsloot along the foot of the dike; polder norms check the dike keeps the two waters apart, every ditch drains to the gemaal, the gemaal lets out into the boezem, no field is more than 10 m from a ditch, the fields are farmable, every farmer and the keeper get in, and the molenbiotoop keeps the wind free round the mill. A PIG FARM as Brabant builds them is a closed world behind a fence: three long sheds of pens on slatted floors over the manure pit, an air scrubber at the head of each, the central corridor, the loading bay the pigs leave by and nothing comes back through, the feed silos filled over the fence, the cadaver bin standing in it; people come in only through the hygiene lock (the dirty changing room, the shower, the clean one). The seed picks a closed farm, a sow farm or a finishing farm. Pig farm norms check that nobody reaches the pigs without the shower, that every pen can be driven to the bay and the pig truck reaches it from outside, the cadaver bin filled from inside and emptied from outside, the silos filled from outside, the Varkensbesluit's floor a pig, slats and a manure outlet the truck reaches, and every shed's air through a scrubber. The same bench as nk-build: TAB for navkit's verdict, its rooms, reach, access and the night; V ages the farm (vacant, broken into, squatted, anti-kraak).",
+    "controls": "click a kind in the top bar (or B) · SPACE new seed · -= the stolp's size, the polder's strips, the pig farm's kind · Q / E level · TAB view · V vacancy · L legend · wheel / Z X zoom · right-drag pan"
   }
 }
 de:meta */
@@ -31,16 +31,18 @@ de:meta */
 #include "nkbuild/norms.h"
 #include "nkbuild/stolp.h"
 #include "nkbuild/polder.h"
+#include "nkbuild/pigfarm.h"
 
 // nk-land — the land generator bench: the countryside in navkit's own cells. The bench itself (the map, the
 // views, the verdict panel, the legend, the sweep) is runtime/nkbuild/bench.h, shared with nk-build.
 #define BAR_ROW 18
 static StolpLot stlot = { 22, 1 };
 static PolderLot pdlot = { 4, 1 };
-#define NKINDS 2
-static const char *KIND_NAME[NKINDS] = { "STOLP FARM", "POLDER" };
-static const int BAR_ORDER[NKINDS] = { 0, 1 };
-static int bkind = 0;   // 0 = stolp farm, 1 = polder
+static PigLot pglot = { -1, 1 };
+#define NKINDS 3
+static const char *KIND_NAME[NKINDS] = { "STOLP FARM", "POLDER", "PIG FARM" };
+static const int BAR_ORDER[NKINDS] = { 0, 1, 2 };
+static int bkind = 0;   // 0 = stolp farm, 1 = polder, 2 = pig farm
 // the bench's hooks (nkbuild/bench.h)
 #define BN_KHR_AXIS (-1)
 #define BN_FLATS 0
@@ -51,21 +53,24 @@ static int bkind = 0;   // 0 = stolp farm, 1 = polder
 
 static NbFarmScore farmS;
 static NbPolderScore poldS;
+static NbPigScore pigS;
 static void rebuild(void) {
     nb_gen_reset();
-    if (bkind == 1) polder_build(&pf, &pdlot); else stolp_build(&pf, &stlot);
+    if (bkind == 2) pigfarm_build(&pf, &pglot); else if (bkind == 1) polder_build(&pf, &pdlot); else stolp_build(&pf, &stlot);
     bn_score();
     farmS = nb_farm(&pf);
     poldS = nb_polder(&pf);
+    pigS = nb_pigs(&pf);
 }
 static void sweep(void) {
     float t0 = now();
-    static Prefab tmp; StolpLot sl = stlot; PolderLot pl = pdlot; seedsTried = 40; seedsBuggy = 0; seedsWorst = 0;
+    static Prefab tmp; StolpLot sl = stlot; PolderLot pl = pdlot; PigLot gl = pglot; seedsTried = 40; seedsBuggy = 0; seedsWorst = 0;
     for (int s = 1; s <= seedsTried; s++) {
-        if (bkind == 1) { pl.seed = 1000 + s; polder_build(&tmp, &pl); } else { sl.seed = 1000 + s; stolp_build(&tmp, &sl); }
+        if (bkind == 2) { gl.seed = 1000 + s; pigfarm_build(&tmp, &gl); } else if (bkind == 1) { pl.seed = 1000 + s; polder_build(&tmp, &pl); } else { sl.seed = 1000 + s; stolp_build(&tmp, &sl); }
         int fail = bn_fails(&tmp);
         NbFarmScore fs = nb_farm(&tmp); for (int c = 0; c < FM_COUNT; c++) fail |= fs.can[c] < fs.need[c];
         NbPolderScore ps = nb_polder(&tmp); for (int c = 0; c < PD_COUNT; c++) fail |= ps.can[c] < ps.need[c];
+        NbPigScore gs = nb_pigs(&tmp); for (int c = 0; c < PG_COUNT; c++) fail |= gs.can[c] < gs.need[c];
         if (fail) { seedsBuggy++; if (!seedsWorst) seedsWorst = 1000 + s; }
         if (now() - t0 > 0.15f) { seedsTried = s; break; }
     }
@@ -81,6 +86,11 @@ static int cart_norm_lines(int x, int y) {
     if (poldS.polders) {
         int hx = x; hx = print("polder norms:", hx, y, CLR_WHITE) + 4;
         for (int c = 0; c < PD_COUNT; c++) { if (hx > 330) { y += 7; hx = x + 8; } hx = print(pdn_name(c), hx, y, poldS.can[c] == poldS.need[c] ? CLR_MEDIUM_GREEN : CLR_ORANGE) + 5; }
+        y += 7;
+    }
+    if (pigS.farms) {
+        int hx = x; hx = print("pig farm norms:", hx, y, CLR_WHITE) + 4;
+        for (int c = 0; c < PG_COUNT; c++) { if (hx > 330) { y += 7; hx = x + 8; } hx = print(pg_name(c), hx, y, pigS.can[c] == pigS.need[c] ? CLR_MEDIUM_GREEN : CLR_ORANGE) + 5; }
         y += 7;
     }
     return y;
@@ -104,10 +114,15 @@ void update(void) {
         if (keyp(KEY_SPACE)) { pdlot.seed++; changed = 1; }
         if (keyp('-') && pdlot.strips > 4) { pdlot.strips--; lotChanged = 1; }
         if (keyp('=') && pdlot.strips < 6) { pdlot.strips++; lotChanged = 1; }
+    } else if (bkind == 2) {
+        if (keyp(KEY_SPACE)) { pglot.seed++; changed = 1; }
+        if (keyp('-')) { pglot.type = pglot.type < 0 ? 2 : pglot.type - 1; lotChanged = 1; }
+        if (keyp('=')) { pglot.type = pglot.type >= 2 ? -1 : pglot.type + 1; lotChanged = 1; }
     }
 #ifdef DE_TRACE
     for (int c = 0; c < FM_COUNT; c++) if (farmS.need[c]) watch(fm_name(c), "%d/%d", farmS.can[c], farmS.need[c]);
     for (int c = 0; c < PD_COUNT; c++) if (poldS.need[c]) watch(pdn_name(c), "%d/%d", poldS.can[c], poldS.need[c]);
+    for (int c = 0; c < PG_COUNT; c++) if (pigS.need[c]) watch(pg_name(c), "%d/%d", pigS.can[c], pigS.need[c]);
 #endif
     bn_update_common(changed, lotChanged);
 }
@@ -133,6 +148,17 @@ static void cart_lot_panel(int x, int y) {
         print("Q/E: the mill", x, y, CLR_LIGHT_GREY); y += 7;
         y = SCREEN_H - 23;
         print("-= strips SPC seed", x, y, CLR_DARK_GREY); y += 7;
+        print("Q/E level TAB view", x, y, CLR_DARK_GREY);
+    } else if (bkind == 2) {
+        print("PIG FARM", x, y, CLR_ORANGE); y += 9;
+        print(str("%s, seed %u", pglot.type < 0 ? "any farm" : pg_type_name(pglot.type) + 2, pglot.seed), x, y, CLR_WHITE); y += 9;
+        print(pg_type_name(pg_type), x, y, CLR_LIGHT_GREY); y += 7;
+        print(str("%d pens, %d pigs", pigS.pens, pigS.pigs), x, y, CLR_LIGHT_GREY); y += 7;
+        if (pg_pigs[0]) { print(str("%d sows", pg_pigs[0]), x, y, CLR_LIGHT_GREY); y += 7; }
+        if (pg_pigs[1]) { print(str("%d weaners", pg_pigs[1]), x, y, CLR_LIGHT_GREY); y += 7; }
+        if (pg_pigs[2]) { print(str("%d finishers", pg_pigs[2]), x, y, CLR_LIGHT_GREY); y += 7; }
+        y = SCREEN_H - 23;
+        print("-= farm SPC seed", x, y, CLR_DARK_GREY); y += 7;
         print("Q/E level TAB view", x, y, CLR_DARK_GREY);
     }
 }

@@ -1,7 +1,7 @@
 // nk-land.cart.js — sprites for the land generator bench (nk-land.c)
 // The world itself is drawn procedurally (cells, glyphs); these sprites are CHROME: one 16x16 pixel icon
 // per land kind in the top bar, slot == the cart's bkind:
-//   0 stolp farm · 1 polder
+//   0 stolp farm · 1 polder · 2 pig farm
 // Transparent bg = index 0 (the colorkey); outlines use 16.
 const { blank, pixel, rectfill, line, trifill, outlined, flat } = require('../sprite-draw.js')
 
@@ -33,8 +33,18 @@ function icon_polder() {
   return flat(outlined(g))
 }
 
+// 2: a pig farm: long low sheds with grey roofs side by side, the silos at their feet, a pink pig in front
+function icon_pigfarm() {
+  const g = blank()
+  rectfill(g, 0, 13, 15, 15, 15)               // the sand
+  for (const x of [0, 5, 10]) { rectfill(g, x, 3, x + 4, 11, 6); line(g, x + 2, 3, x + 2, 11, 5) }   // three sheds, the ridge
+  rectfill(g, 4, 9, 4, 12, 7); rectfill(g, 9, 9, 9, 12, 7)   // silos
+  rectfill(g, 11, 12, 14, 14, 14); pixel(g, 14, 12, 8); pixel(g, 11, 14, 2); pixel(g, 14, 14, 2)   // a pig
+  return flat(outlined(g))
+}
+
 module.exports = {
   screenW: 480, screenH: 300, scale: 3,
   cellW: 16, cellH: 16,
-  sprites: { 0: icon_stolp(), 1: icon_polder() },
+  sprites: { 0: icon_stolp(), 1: icon_polder(), 2: icon_pigfarm() },
 }

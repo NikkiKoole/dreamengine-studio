@@ -43,7 +43,7 @@ static void nb_walk(const Prefab *p, int key, int from) {
     memset(nb_walked, 0, sizeof nb_walked[0] * p->d);
     int head = 0, tail = 0;
 #define NW_OK(X, Y, Z) (pf_in(p, X, Y, Z) && !nb_walked[Z][Y][X] && pf_walkable(p, X, Y, Z) && nb_door_open_for(p, X, Y, Z, key) && \
-        !(from == WALK_FROM_BACK && p->c[Z][Y][X].room && (p->room[p->c[Z][Y][X].room].pub || !rk_goods(p->room[p->c[Z][Y][X].room].kind))) && !((from == WALK_NO_PAY || from == WALK_SEEDED) && nb_avoid[Z][Y][X]))
+        !(from == WALK_FROM_BACK && p->c[Z][Y][X].room && ((p->room[p->c[Z][Y][X].room].pub && !(rk_outdoor(p->room[p->c[Z][Y][X].room].kind) && rk_goods(p->room[p->c[Z][Y][X].room].kind))) || !rk_goods(p->room[p->c[Z][Y][X].room].kind))) && !((from == WALK_NO_PAY || from == WALK_SEEDED) && nb_avoid[Z][Y][X]))
 #define NW_PUSH(X, Y, Z) do { if (NW_OK(X, Y, Z)) { nb_walked[Z][Y][X] = 1; qx[tail] = X; qy[tail] = Y; qz[tail++] = Z; } } while (0)
     if (from == WALK_FROM_BACK) for (int x = 0; x < p->w; x++) NW_PUSH(x, 0, 0);   // the alley / service yard
     else if (from == WALK_SEEDED) { for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) if (nb_seed[z][y][x]) NW_PUSH(x, y, z); }
@@ -212,6 +212,7 @@ static NbAccessScore nb_access(const Prefab *p) {
         if (p->upDeliver) nb_shop_need[u][SC_DELIVER] = 0;   // stocked up the goods lift: norms.h nb_unite judges that route
         if (p->unitShop[u] - 1 == SHOP_FKITCHEN) { nb_shop_need[u][SC_SELL] = 1; nb_shop_need[u][SC_DISPLAY] = nb_shop_need[u][SC_DELIVER] = 0; }   // its canteen sells; flow.h judges the goods
         if (p->unitShop[u] - 1 == SHOP_KINDERGARTEN) nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DISPLAY] = nb_shop_need[u][SC_DELIVER] = 0;   // it minds children
+        if (p->unitShop[u] - 1 == SHOP_PARK) nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DISPLAY] = nb_shop_need[u][SC_DELIVER] = 0;   // the city's park (norms.h nb_park)
         if (p->unitShop[u] - 1 == SHOP_HOSPITAL) nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DISPLAY] = nb_shop_need[u][SC_DELIVER] = 0;   // it heals (norms.h nb_hospital)
         if (p->unitShop[u] - 1 == SHOP_GP) nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DISPLAY] = nb_shop_need[u][SC_DELIVER] = 0;   // it cures (norms.h nb_gp)
         if (p->unitShop[u] - 1 == SHOP_SCHOOL) nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DISPLAY] = nb_shop_need[u][SC_DELIVER] = 0;   // it teaches (norms.h nb_school)
@@ -297,6 +298,7 @@ static NbAccessScore nb_access(const Prefab *p) {
                 }
             }
             nb_shop_need[u][SC_STAFF] = 1; nb_shop_can[u][SC_STAFF] = wc && water && seat;
+            if (p->unitShop[u] - 1 == SHOP_PARK) nb_shop_need[u][SC_STAFF] = 0;   // nobody works there all day (the gardeners come from the depot)
         }
         // SERVE (a shop with guest seats and a kitchen): drinks on tap the keeper reaches, and food from
         // the kitchen to every guest table without passing through the toilets

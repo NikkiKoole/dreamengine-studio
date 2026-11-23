@@ -2,7 +2,7 @@
 // The world itself is drawn procedurally (cells, glyphs); these sprites are CHROME: one 16x16
 // pixel icon per building kind in the top bar, slot == the cart's bkind:
 //   0 galerijflat · 1 street row · 2 supermarket · 3 portiekflat · 4 cafe · 5 factory · 6 atelier
-//   7 camping · 8 night shelter · 9 prison · 10 station · 11 mall · 12 castle · 13 brutalist slab · 14 kommunalka · 15 dom-kommuna · 16 khrushchyovka · 17 microrayon · 18 factory-kitchen · 19 office block · 20 primary school · 21 GP practice · 22 hospital   (bar order: 0 3 13 14 15 16 17 1 4 20 21 22 2 11 5 18 19 6 7 8 9 10 12; two rows)
+//   7 camping · 8 night shelter · 9 prison · 10 station · 11 mall · 12 castle · 13 brutalist slab · 14 kommunalka · 15 dom-kommuna · 16 khrushchyovka · 17 microrayon · 18 factory-kitchen · 19 office block · 20 primary school · 21 GP practice · 22 hospital · 23 park   (bar order: 0 3 13 14 15 16 17 1 4 20 21 22 23 2 11 5 18 19 6 7 8 9 10 12; two rows)
 // Transparent bg = index 0 (the colorkey); outlines use 16.
 // pico32 indices used: 4 brown · 5 dk-grey · 6 lt-grey · 7 white · 8 red · 9 orange · 10 yellow
 // · 11 green · 12 blue · 13 indigo · 20 dk-brown · 22 med-grey · 23 lt-yellow · 24 dk-red · 28 true blue.
@@ -356,8 +356,23 @@ function icon_hospital() {
   return flat(outlined(g))
 }
 
+// 23: a park — seen from above: lawns inside the fence, the gravel ring path, a pond with its footbridge,
+//     trees, the tea house's red roof
+function icon_park() {
+  const g = blank()
+  rectfill(g, 0, 0, 15, 15, 11)                // the lawn
+  line(g, 1, 1, 14, 1, 15); line(g, 1, 14, 14, 14, 15); line(g, 1, 1, 1, 14, 15); line(g, 14, 1, 14, 14, 15)   // the ring path (gravel)
+  rectfill(g, 4, 3, 11, 8, 12); pixel(g, 4, 3, 11); pixel(g, 11, 3, 11); pixel(g, 4, 8, 11); pixel(g, 11, 8, 11)   // the pond
+  line(g, 7, 2, 7, 13, 15)                     // the central path, its bridge
+  pixel(g, 6, 5, 4); pixel(g, 8, 5, 4)         // the bridge's railings
+  rectfill(g, 9, 10, 12, 12, 8)                // the tea house
+  pixel(g, 3, 11, 3); pixel(g, 2, 10, 3); pixel(g, 3, 10, 3); pixel(g, 13, 4, 3); pixel(g, 12, 4, 3); pixel(g, 2, 5, 3)   // trees
+  pixel(g, 5, 11, 10)                          // the playground's sand
+  return flat(outlined(g))
+}
+
 module.exports = {
   screenW: 480, screenH: 300, scale: 3,
   cellW: 16, cellH: 16,
-  sprites: { 0: icon_galerij(), 1: icon_row(), 2: icon_market(), 3: icon_portiek(), 4: icon_cafe(), 5: icon_factory(), 6: icon_atelier(), 7: icon_camping(), 8: icon_shelter(), 9: icon_prison(), 10: icon_station(), 11: icon_mall(), 12: icon_castle(), 13: icon_unite(), 14: icon_kommunalka(), 15: icon_narkomfin(), 16: icon_khrushch(), 17: icon_microrayon(), 18: icon_fkitchen(), 19: icon_office(), 20: icon_school(), 21: icon_gp(), 22: icon_hospital() },
+  sprites: { 0: icon_galerij(), 1: icon_row(), 2: icon_market(), 3: icon_portiek(), 4: icon_cafe(), 5: icon_factory(), 6: icon_atelier(), 7: icon_camping(), 8: icon_shelter(), 9: icon_prison(), 10: icon_station(), 11: icon_mall(), 12: icon_castle(), 13: icon_unite(), 14: icon_kommunalka(), 15: icon_narkomfin(), 16: icon_khrushch(), 17: icon_microrayon(), 18: icon_fkitchen(), 19: icon_office(), 20: icon_school(), 21: icon_gp(), 22: icon_hospital(), 23: icon_park() },
 }

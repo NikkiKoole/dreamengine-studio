@@ -846,6 +846,35 @@ windows bricked up (wards), the wards and the front door open till midnight, the
 unlocked (visitors), the ambulance door and its stair's door bricked up (emergency), the end stairs walled
 off from the wards (escape). 200 hospitals clean.
 
+## Park: a Dutch city park (`runtime/nkbuild/park.h`, norms `nb_park`)
+
+Not a building: open ground the city (`SHOP_PARK`) owns, its rooms LAWN, PATH and POND (open air). An
+iron FENCE with a hedge (navkit's bush cells) inside it; GATES open 7-23 on the group key: the main
+gate on the street is 3 m (the park's van), two or three more on the other sides; a gravel RING path round
+the inside (corners rounded off); a CENTRAL path from the main gate through the park that crosses the
+POND (navkit water: a shallow, reedy edge, the deep middle) on a FOOTBRIDGE of planks with railings either
+side; LAWNS with TREES (navkit's own tree cells: a trunk and its crown); BENCHES on the lawn beside the
+paths, inside the ring; a fenced PLAYGROUND (sand, benches for the parents); and a TEA HOUSE: the street
+row's own CAFE, built on a one-lot row and copied in whole with `pf_blit` (its keeper's flat above it),
+its alley and pavement turned into park paths, so it keeps every cafe check (deliveries, guest toilets,
+the kitchen, the terrace). The generator reasons from the norms: deep water stops 20 m short of the
+playground, a tree is planted behind each bench first, and wherever a stretch of path is still more than
+25 m from a bench, a bench goes beside it. The delivery walk now lets goods along a public open-air goods
+route (a park path, `rk_goods`), never across a terrace or a shop floor.
+
+**Park norms** (`nb_park`): GATES (3 or more on 2 sides or more), CLOSED (at 23:00 nobody gets in),
+PATHS (from the main gate on the paths alone, a pram or a wheelchair: every other gate, every bench, the
+playground's gate, the tea house's door), BENCHES (nowhere on the paths more than 25 m from a bench),
+WATER (no path along deep water without a railing), PLAYGROUND (fenced all round, a bench, 20 m from deep
+water), SHADE (half the benches within 4 m of a tree), TOILETS (a public toilet with a sink at noon), VAN
+(3 x 3 from the main gate to the tea house on the paths).
+
+Proven able to fail (`neg24`): a gap in the fence and the gates open all night (closed), the side gates
+fenced over (gates), every other bench gone (benches), the footbridge's railings gone (water), a gap in
+the playground's fence and a deep ditch 6 m from it (playground), every tree cut down (shade), the tea
+house's toilets out (toilets), bins narrowing the main path (van), the main path fenced across (paths,
+van). 200 parks clean.
+
 ## Variation (the seed decides the building, not just the furniture)
 
 Until the castle, the seed mostly moved doors and furniture; the shelter, the prison and the station
@@ -874,6 +903,7 @@ What the seed decides, per building:
 | garment atelier | mirror (the side alley on either side) |
 | camping | pitches 8-10 m wide, the main road left / central / right, mirror (the reception on either side) |
 | factory-kitchen | the three lines' order north to south, how far into the hall the hearths stand (0, 2 or 4 m) |
+| park | the tea house east or west of the central path (the playground opposite), which sides have a gate and where, the pond's size and place, how densely the trees stand |
 | hospital | mirrored (the emergency and the operating suite at either end), the core off centre, the wards' room mix (4-bed and single rooms, 4-bed rooms with singles between, 4-bed rooms only) |
 | GP practice | mirrored (the pharmacy at either end), each treatment room left or right of its consulting room, the patients' wc and treatment room by the hall or at the far end |
 | primary school | the yard's depth (+0/2/4 m over what the pupils need), the aula off centre, the staff on the aula's west or east side, the playground gate at the side or the back |

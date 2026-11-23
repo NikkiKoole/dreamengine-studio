@@ -1967,4 +1967,136 @@ static NbHospScore nb_hospital(const Prefab *p) {
 #undef HN_BEDROOM
     return s;
 }
+
+// ---------- PARK norms (unitShop SHOP_PARK) ----------
+//   GATES      3 gates or more, on 2 sides or more
+//   CLOSED     at 23:00 nobody gets in (the fence holds, the gates are shut)
+//   PATHS      from the main gate, on the paths alone (a pram, a wheelchair): every other gate, every bench, the
+//              playground's gate and the tea house's door
+//   BENCHES    nowhere on the paths more than 25 m (walking) from a bench
+//   WATER      no path runs along deep water without a railing (the footbridge has one either side)
+//   PLAYGROUND fenced all round (in and out only by its gate), a bench for the parents, 20 m from deep water
+//   SHADE      half the benches or more within 4 m of a tree
+//   TOILETS    a public toilet with a sink, reached from the street at noon
+//   VAN        the park's van (3 x 3) gets from the main gate to the tea house's door on the paths
+enum { PK_GATES, PK_CLOSED, PK_PATHS, PK_BENCHES, PK_WATER, PK_PLAY, PK_SHADE, PK_TOILETS, PK_VAN, PK_COUNT };
+static const char *pkn_name(int c) { static const char *n[] = { "gates", "closed", "paths", "benches", "water", "playground", "shade", "toilets", "van" }; return n[c]; }
+typedef struct { int parks, gates, benches, trees, can[PK_COUNT], need[PK_COUNT]; } NbParkScore;
+static NbParkScore nb_park(const Prefab *p) {
+    NbParkScore s = { 0 };
+    char m[96];
+    int nu = p->nunit < 511 ? p->nunit : 511, u = 0;
+    for (int k = 1; k <= nu; k++) if (p->unitShop[k] == SHOP_PARK + 1) u = k;
+    if (!u) return s;
+    s.parks = 1; for (int c = 0; c < PK_COUNT; c++) s.need[c] = 1;
+    static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
+#define PK_ISPATH(X, Y) (pf_in(p, X, Y, 0) && p->c[0][Y][X].room && p->room[p->c[0][Y][X].room].kind == RK_PATH && p->room[p->c[0][Y][X].room].unit == u)
+    // the park's extent: its rooms at z0
+    int x0 = p->w, y0 = p->h, x1 = -1, y1 = -1;
+    for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int r = p->c[0][y][x].room; if (r && p->room[r].unit == u) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
+    // ---- GATES: door runs with the street on one side and the park's path on the other ----
+    static uint8_t seenG[NB_H][NB_W]; memset(seenG, 0, sizeof seenG);
+    int gates = 0, sides = 0, mainX = -1, mainY = -1, mainW = 0;
+    for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
+        if (p->c[0][y][x].cell != NK_CELL_DOOR || seenG[y][x]) continue;
+        int out = 0, in = 0; for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d]; if (!pf_in(p, nx, ny, 0) || (!p->c[0][ny][nx].room && p->c[0][ny][nx].cell == NK_CELL_AIR && !(nx > x0 && nx < x1 && ny > y0 && ny < y1))) out = 1; if (PK_ISPATH(nx, ny)) in = 1; }
+        if (!out || !in) continue;
+        int w = 0, cx = x, cy = y; for (int k = 0; k < 4; k++) { int nx = x, ny = y; while (pf_in(p, nx, ny, 0) && p->c[0][ny][nx].cell == NK_CELL_DOOR) { seenG[ny][nx] = 1; if (k < 2) w++; nx += dx[k]; ny += dy[k]; } }
+        gates++;
+        int side = y <= y0 + 1 ? 1 : y >= y1 - 1 ? 2 : x <= x0 + 1 ? 4 : 8; sides |= side;
+        if (w > mainW) { mainW = w; mainX = cx; mainY = cy; }
+    }
+    int nsides = !!(sides & 1) + !!(sides & 2) + !!(sides & 4) + !!(sides & 8);
+    s.gates = gates; s.can[PK_GATES] = gates >= 3 && nsides >= 2;
+    if (!s.can[PK_GATES]) { snprintf(m, sizeof m, "%d gates on %d sides (3 on 2)", gates, nsides); nb_note(NF_NORM, m); }
+    // ---- CLOSED ----
+    memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d);
+    nb_hour = 23; nb_walk(p, 0, WALK_NO_PAY); nb_hour = -1;
+    int inside = 0; for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int r = p->c[0][y][x].room; if (nb_walked[0][y][x] && r && p->room[r].unit == u) inside = 1; }
+    s.can[PK_CLOSED] = !inside; if (inside) nb_note(NF_NORM, "the park is open at 23:00");
+    // ---- PATHS: from the main gate, the paths alone ----
+    memset(nb_seed, 0, sizeof nb_seed[0] * p->d); memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d);
+    for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { const NbCell *c = &p->c[0][y][x]; int ter = c->room && p->room[c->room].kind == RK_TERRACE;   // (a tea house's terrace is walked over to its door)
+        if (c->cell != NK_CELL_DOOR && !PK_ISPATH(x, y) && !ter) nb_avoid[0][y][x] = 1; }
+    for (int z = 1; z < p->d; z++) memset(nb_avoid[z], 1, sizeof nb_avoid[z]);
+    if (mainX >= 0) nb_seed[0][mainY][mainX] = 1;
+    nb_hour = 12; nb_walk(p, 0, WALK_SEEDED); nb_hour = -1;
+    int lostG = 0, lostB = 0, play = 0, cafe = 0, benches = 0;
+    for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) if (seenG[y][x] && !nb_walked[0][y][x]) lostG++;
+    for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; if (t->z || t->kind != NB_FURN || t->type != NKP_FURN_BENCH) continue; int r = p->c[0][t->y][t->x].room; if (!r || p->room[r].unit != u) continue;
+        benches++; int ok = 0; for (int d = 0; d < 4; d++) { int nx = t->x + dx[d], ny = t->y + dy[d]; if (pf_in(p, nx, ny, 0) && nb_walked[0][ny][nx]) ok = 1; }
+        if (!ok && p->room[r].kind != RK_PLAYGROUND) lostB++; }
+    s.benches = benches;
+    int cafeDoorX = -1, cafeDoorY = -1;
+    for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { if (p->c[0][y][x].cell != NK_CELL_DOOR || !nb_walked[0][y][x]) continue;
+        for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d]; if (!pf_in(p, nx, ny, 0)) continue; int r = p->c[0][ny][nx].room;
+            if (r && p->room[r].kind == RK_PLAYGROUND) play = 1;
+            if (r && (p->room[r].kind == RK_CAFE)) { cafe = 1; cafeDoorX = x; cafeDoorY = y; } } }
+    s.can[PK_PATHS] = !lostG && !lostB && play && cafe;
+    if (!s.can[PK_PATHS]) { snprintf(m, sizeof m, "off the paths: %d gate cells, %d benches%s%s", lostG, lostB, play ? "" : ", the playground", cafe ? "" : ", the tea house"); nb_note(NF_NORM, m); }
+    // ---- BENCHES: along the paths, 25 m at most to one ----
+    { static int16_t dist[NB_H][NB_W]; static int16_t qx[NB_W * NB_H], qy[NB_W * NB_H]; int h = 0, n = 0, far = 0;
+      for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) dist[y][x] = -1;
+      for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; if (t->z || t->type != NKP_FURN_BENCH || t->kind != NB_FURN) continue;
+          for (int d = 0; d < 4; d++) { int nx = t->x + dx[d], ny = t->y + dy[d]; if (PK_ISPATH(nx, ny) && dist[ny][nx] < 0) { dist[ny][nx] = 0; qx[n] = nx; qy[n++] = ny; } } }
+      while (h < n) { int x = qx[h], y = qy[h++]; for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d]; if (PK_ISPATH(nx, ny) && dist[ny][nx] < 0) { dist[ny][nx] = dist[y][x] + 1; qx[n] = nx; qy[n++] = ny; } } }
+      for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) if (PK_ISPATH(x, y) && (dist[y][x] < 0 || dist[y][x] > 25)) far++;
+      s.can[PK_BENCHES] = !far; if (far) { snprintf(m, sizeof m, "%d m of path more than 25 m from a bench", far); nb_note(NF_NORM, m); } }
+    // ---- WATER ----
+    int wet = 0;
+    for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { if (!PK_ISPATH(x, y)) continue;
+        for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d]; if (!pf_in(p, nx, ny, 0)) continue; const NbCell *c = &p->c[0][ny][nx];
+            if (c->water >= 4 && !(c->flags & NB_FLOOR) && c->cell == NK_CELL_AIR) wet++; } }
+    s.can[PK_WATER] = !wet; if (wet) { snprintf(m, sizeof m, "%d m of path along deep water without a railing", wet); nb_note(NF_NORM, m); }
+    // ---- PLAYGROUND ----
+    int pgBad = 0, pgN = 0;
+    for (int r = 1; r < p->nroom; r++) {
+        if (p->room[r].kind != RK_PLAYGROUND || p->room[r].unit != u || !p->room[r].cells) continue;
+        pgN++;
+        memset(nb_seed, 0, sizeof nb_seed[0] * p->d); memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d);
+        int bench = 0, wetNear = 0;
+        for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { const NbCell *c = &p->c[0][y][x];
+            if (c->room == r) nb_seed[0][y][x] = 1;
+            if (c->cell == NK_CELL_DOOR && nb_door_of(p, r, x, y, 0)) nb_avoid[0][y][x] = 1;
+            if (c->room == r) for (int yy = y - 20; yy <= y + 20 && !wetNear; yy++) for (int xx = x - 20; xx <= x + 20; xx++) {
+                if (!pf_in(p, xx, yy, 0) || (xx - x) * (xx - x) + (yy - y) * (yy - y) > 400) continue; const NbCell *w = &p->c[0][yy][xx];
+                if (w->water >= 4 && !(w->flags & NB_FLOOR)) { wetNear = 1; break; } } }
+        nb_walk(p, 0, WALK_SEEDED);
+        int leak = 0; for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) if (nb_walked[0][y][x] && p->c[0][y][x].room != r) leak = 1;
+        for (int i = 0; i < p->nthing; i++) if (p->thing[i].z == 0 && p->thing[i].type == NKP_FURN_BENCH && p->c[0][p->thing[i].y][p->thing[i].x].room == r) bench = 1;
+        if (leak || wetNear || !bench) { pgBad++; snprintf(m, sizeof m, "the playground: %s%s%s", leak ? "not fenced all round " : "", wetNear ? "deep water within 20 m " : "", bench ? "" : "no bench"); nb_note(NF_NORM, m); }
+    }
+    s.can[PK_PLAY] = pgN && !pgBad; if (!pgN) nb_note(NF_NORM, "no playground");
+    // ---- SHADE ----
+    int shaded = 0, trees = 0;
+    for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) if (p->c[0][y][x].cell == NK_CELL_TREE_TRUNK) trees++;
+    s.trees = trees;
+    for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; if (t->z || t->type != NKP_FURN_BENCH || t->kind != NB_FURN) continue;
+        int sh = 0; for (int yy = t->y - 4; yy <= t->y + 4 && !sh; yy++) for (int xx = t->x - 4; xx <= t->x + 4; xx++) if (pf_in(p, xx, yy, 0) && p->c[0][yy][xx].cell == NK_CELL_TREE_TRUNK && (xx - t->x) * (xx - t->x) + (yy - t->y) * (yy - t->y) <= 16) { sh = 1; break; }
+        shaded += sh; }
+    s.can[PK_SHADE] = benches && shaded * 2 >= benches; if (!s.can[PK_SHADE]) { snprintf(m, sizeof m, "%d of %d benches in the shade of a tree (half)", shaded, benches); nb_note(NF_NORM, m); }
+    // ---- TOILETS ----
+    memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d); nb_hour = 12; nb_walk(p, 0, WALK_NO_PAY); nb_hour = -1;
+    int wc = 0, sink = 0;
+    for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; int r = p->c[t->z][t->y][t->x].room; if (!r || !p->room[r].pub || !nb_walk_reaches_thing(t)) continue;
+        if (nb_has_cap(t, NKP_CAP_TOILET)) wc = 1; if (nb_has_cap(t, NKP_CAP_WASHING) && (p->room[r].kind == RK_TOILETS || p->room[r].kind == RK_WC)) sink = 1; }
+    s.can[PK_TOILETS] = wc && sink; if (!s.can[PK_TOILETS]) nb_note(NF_NORM, "no public toilet with a sink at noon");
+    // ---- VAN: 3 x 3 on the paths, from the main gate to the tea house's door ----
+    { static uint8_t seen[NB_H][NB_W]; static int16_t qx[NB_W * NB_H], qy[NB_W * NB_H]; int h = 0, n = 0, got = 0;
+      memset(seen, 0, sizeof seen);
+#define PK_VOK(X, Y) ((X) >= 1 && (Y) >= 1 && (X) + 1 < p->w && (Y) + 1 < p->h && PK_VCELL((X) - 1, (Y) - 1) && PK_VCELL(X, (Y) - 1) && PK_VCELL((X) + 1, (Y) - 1) && PK_VCELL((X) - 1, Y) && PK_VCELL(X, Y) && PK_VCELL((X) + 1, Y) && PK_VCELL((X) - 1, (Y) + 1) && PK_VCELL(X, (Y) + 1) && PK_VCELL((X) + 1, (Y) + 1))
+#define PK_VCELL(X, Y) (PK_ISPATH(X, Y) && p->c[0][Y][X].floorMat != NK_MAT_OAK && pf_thing_at(p, X, Y, 0) < 0)
+      for (int y = 1; y + 1 < p->h; y++) for (int x = 1; x + 1 < p->w; x++) {
+          if (!PK_VOK(x, y)) continue; int touch = 0;
+          for (int yy = y - 2; yy <= y + 2; yy++) for (int xx = x - 2; xx <= x + 2; xx++) if (pf_in(p, xx, yy, 0) && seenG[yy][xx] && abs(xx - mainX) <= 1 && yy == mainY) touch = 1;
+          if (touch) { seen[y][x] = 1; qx[n] = x; qy[n++] = y; } }
+      while (h < n && !got) { int x = qx[h], y = qy[h++];
+          if (cafeDoorX >= 0 && abs(cafeDoorX - x) <= 4 && abs(cafeDoorY - y) <= 4) got = 1;   // (parked by its terrace)
+          for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d]; if (nx >= 0 && ny >= 0 && nx < p->w && ny < p->h && !seen[ny][nx] && PK_VOK(nx, ny)) { seen[ny][nx] = 1; qx[n] = nx; qy[n++] = ny; } } }
+#undef PK_VOK
+#undef PK_VCELL
+      s.can[PK_VAN] = got; if (!got) nb_note(NF_NORM, "the park's van can't get to the tea house"); }
+#undef PK_ISPATH
+    return s;
+}
 #endif

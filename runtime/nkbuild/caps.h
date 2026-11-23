@@ -27,7 +27,7 @@ typedef struct { uint8_t cap, level, places; } NbCap;
 static const char *nb_cap_name(int c) {
     static const char *n[] = { "heat","cutting","striking","water","grinding","flat surface","seating",
         "sleeping","drying","spinning","weaving","tanning","containment" };
-    static const char *p[] = { "COLD_STORAGE","WASHING","TOILET","SELLING","DISPLAY" };
+    static const char *p[] = { "COLD_STORAGE","WASHING","TOILET","SELLING","DISPLAY","EXCHANGE" };
     if (c >= NK_PROPOSED && c < NKP_CAP_END) return p[c - NK_PROPOSED];
     return (c >= 0 && c < NK_CAP_TYPE_COUNT) ? n[c] : "?";
 }
@@ -71,6 +71,10 @@ static int nb_caps(int kind, int type, NbCap *o) {
         case NKP_FURN_CRATE: C(NKP_CAP_DISPLAY, 1, 1); break;
         case NKP_FURN_OVEN: C(NK_CAP_HEAT_SOURCE, 3, 1); break;       // a baker's oven: heat 3, like a kiln
         case NKP_FURN_FRYER: C(NK_CAP_HEAT_SOURCE, 2, 1); break;
+        case NKP_FURN_CHECKOUT: C(NKP_CAP_SELLING, 2, 1); break;      // one customer at a time: the lane is the queue
+        case NKP_FURN_BELT: C(NK_CAP_FLAT_SURFACE, 1, 1); break;
+        case NKP_FURN_CHILLER: C(NKP_CAP_DISPLAY, 2, 1); C(NKP_CAP_COLD_STORAGE, 2, 1); break;
+        case NKP_FURN_BOTTLE_MACHINE: C(NKP_CAP_EXCHANGE, 2, 1); break;
     }
 #undef C
     return n;
@@ -142,6 +146,7 @@ static NbHomeScore nb_homes(const Prefab *p) {
     char m[96];
     for (int u = 1; u <= nu; u++) {
         NbHome *h = &nb_home[u];
+        if (!h->people) continue;   // a business, not a home (the supermarket): access.h judges it
         if (h->squareOnly && h->can[HC_COOK]) h->squareOnly = 0;
         h->can[HC_SLEEP] = h->sleeps >= h->people;
         h->can[HC_TABLE] = h->tableSeats >= h->people;

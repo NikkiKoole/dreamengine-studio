@@ -5,7 +5,9 @@ rules in `runtime/nkbuild/`). 0 generator bugs on 40 seeds; 1 to 13 floors; ever
 stairs alone; every household can cook, keep food cold, wash, use a toilet, sleep and sit at its
 table (the station check). Second type works: the **street row** (row houses and shops with a flat
 above; B in the cart), with **access** (locks, public rooms) and **shop** checks: 0 failures over
-120 rows. Next: the supermarket.
+120 rows. Third type works: the **supermarket** (self-service: turnstile in, checkouts out), with
+pay / aisle / queue / staff / bottle checks; 0 failures over 200 mixed buildings (40 markets, 120
+rows, 20 flats). Next: see Open.
 
 ## What this is
 
@@ -136,6 +138,43 @@ New navkit findings: an open-air **garden** behind a fence reads as a room (same
 balconies); a **shop** with goods on a stockpile reads as STORAGE (or DINING for a snack bar); two
 kids sharing a bedroom reads as BARRACKS. No pitched roofs: every roof is a flat walkable floor.
 
+## Supermarket (`runtime/nkbuild/market.h`)
+
+A 1999 neighbourhood supermarket on one storey, owned by a **business** (a unit with 0 people: no
+home checks; its own staff checks instead). Back to front: service yard with a double loading door;
+back of house (staff room, wc, office, stockroom, cold store) behind staff-only doors; the sales
+floor (chillers on the back wall, two-sided shelf gondolas with 2-3 m aisles, wall shelves, produce
+crates); the **checkout band** (per checkout: a lane, a belt + checkout, a cashier box closed to the
+next lane; railings everywhere else; two one-way turnstiles at the entrance end); the front zone
+(cart bay, bottle machine); bike racks on the pavement. Up to 8 checkouts, gondolas fill the width.
+
+New vocabulary (proposed): CHECKOUT (selling, places 1), BELT, CHILLER (display + cold), CART_BAY,
+BOTTLE_MACHINE (a new capability, EXCHANGE: goods in, coins out, city-1999's exchange stations), and
+the TURNSTILE cell (one-way; navkit has no one-way cell, so it is walkable both ways for every check
+except the pay check).
+
+**Blocking furniture.** navkit's `FurnitureDef` has a `blocking` field none of its furniture uses;
+shelves, belts, checkouts, chillers, crates, cart bays and the bottle machine block here (you walk
+round a shelf, not over it), and a blocked cell drops out of its room, as navkit's comment says.
+(Shelves in the street-row shops now block too.)
+
+**Shop checks** are now counted per need (a corner shop has no turnstile, so it isn't judged on
+paying): sell, display (now: EVERY product reachable by a customer), deliveries, make, plus
+- **queue**: every till has at least 3 free public cells within 3 steps, none in front of a door
+  or turnstile;
+- **pay** (self-service shops, those with a turnstile): with the turnstiles one-way and every cell
+  next to a till closed, no goods connect to the street. Walking past a cashier counts as paying;
+  a gap in the railing no till watches does not;
+- **aisles** (self-service): every product has a 2x2 free block beside it (two carts can pass);
+- **staff** (a business without a household upstairs): a wc, water and a chair at a table,
+  reachable with the business's key;
+- **bottles**: the bottle machine reachable by customers.
+
+All proven able to fail (a railing gap by the turnstiles, a turnstile turned into floor, one aisle
+squeezed to 1 m, the staff toilet removed, a staff door unlocked, a checkout fenced in). Two of the
+first sabotage tests were wrong, not the checker: a gap next to a checkout IS walking past the
+cashier, and squeezing a 3 m aisle leaves 2 m.
+
 ## The checks (`runtime/nkbuild/check.h`)
 
 1. A **faithful port of navkit's room detector** (`src/simulation/rooms.c`: per-z flood fill bounded
@@ -194,11 +233,10 @@ Also noticed: navkit furniture is 1 cell; a real bed is 1x2 m. Not a problem yet
 
 ## Open
 
-- Next building types, in order: the **supermarket** (the shop vocabulary as a hall with aisles,
-  checkouts with a queue, the bottle machine city-1999 wants, a loading bay), then school, hospital,
-  factory, power plant. The **portiekflat** (two flats per stair landing) is cheap and can slot in
-  anytime.
-- A **queue** check for tills (places 1: the line must not block the shop door).
+- Next building types: school, hospital, factory, power plant. The **portiekflat** (two flats per
+  stair landing) is cheap and can slot in anytime.
+- Supermarket: past 8 checkouts the rest of the band is railing; a **service desk** (cigarettes,
+  lottery: a till + counter) belongs there. Real queues (people waiting, places 1) need the sim.
 - Opening hours are one flag; real hours (and a night view of the street) come with city-1999's
   schedules.
 - Facade windows on end walls, a lift motor room drawn properly, vacant flats.

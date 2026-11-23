@@ -401,5 +401,6 @@ static void gal_build(Prefab *p, const GalLot *L) {
     { NbCell *c = pf_at(p, x0 + 4, s0, F + 1); c->cell = NK_CELL_WALL; c->wallMat = mCon; c->room = 0; }  // lift motor room
     (void)boxes;
     if (L->towerRight) gal_mirror_x(p);
+    pf_finish(p);
 }
 #endif

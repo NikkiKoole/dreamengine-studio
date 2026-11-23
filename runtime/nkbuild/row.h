@@ -268,5 +268,6 @@ static void row_build(Prefab *p, const RowLot *R) {
     }
     p->ndwell = p->nunit;
     p->entX = row_lots[0].e; p->entY = yF + 1;
+    pf_finish(p);
 }
 #endif

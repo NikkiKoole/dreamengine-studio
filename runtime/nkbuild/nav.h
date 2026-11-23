@@ -64,14 +64,18 @@ enum {
 #define NK_PROPOSED 200
 enum {  // capabilities the spec's list doesn't have; a dwelling and a shop need them
     NKP_CAP_COLD_STORAGE = NK_PROPOSED, NKP_CAP_WASHING, NKP_CAP_TOILET, NKP_CAP_SELLING, NKP_CAP_DISPLAY,
+    NKP_CAP_EXCHANGE,      // goods in, coins out (the bottle machine): city-1999 "exchange stations"
     NKP_CAP_END
 };
-enum { NKP_CELL_RAILING = NK_PROPOSED };   // balustrade: blocks movement, lets light through, not solid
+enum { NKP_CELL_RAILING = NK_PROPOSED,     // balustrade: blocks movement, lets light through, not solid
+       NKP_CELL_TURNSTILE };               // a one-way gate (way in only). navkit has no one-way cell: walkable both ways
+                                           // for every check except 'can you walk out without paying'
 enum { NKP_MAT_CONCRETE = NK_PROPOSED };
 enum {
     NKP_FURN_DOUBLE_BED = NK_PROPOSED, NKP_FURN_WARDROBE, NKP_FURN_DESK, NKP_FURN_SOFA, NKP_FURN_TV,
     NKP_FURN_BATH, NKP_FURN_SINK, NKP_FURN_FRIDGE, NKP_FURN_BIKE_RACK, NKP_FURN_MAILBOX,
     NKP_FURN_TILL, NKP_FURN_SHELF, NKP_FURN_CRATE, NKP_FURN_OVEN, NKP_FURN_FRYER,
+    NKP_FURN_CHECKOUT, NKP_FURN_BELT, NKP_FURN_CHILLER, NKP_FURN_CART_BAY, NKP_FURN_BOTTLE_MACHINE,
     NKP_FURN_END
 };
 #define NK_IS_PROPOSED(id) ((id) >= NK_PROPOSED)
@@ -81,6 +85,7 @@ static const char *nk_cell_name(int c) {
         "ramp S","ramp W","sapling","trunk","branch","root","felled","leaves","bush","track",
         "platform","door","window","elevator" };
     if (c == NKP_CELL_RAILING) return "RAILING";
+    if (c == NKP_CELL_TURNSTILE) return "TURNSTILE";
     return (c >= 0 && c < NK_CELL_TYPE_COUNT) ? n[c] : "?";
 }
 static const char *nk_mat_name(int m) {
@@ -92,7 +97,8 @@ static const char *nk_mat_name(int m) {
 static const char *nk_furn_name(int f) {
     static const char *n[] = { "-","leaf pile","grass pile","plank bed","chair","toilet","table","tap" };
     static const char *p[] = { "DOUBLE_BED","WARDROBE","DESK","SOFA","TV","BATH","SINK","FRIDGE",
-        "BIKE_RACK","MAILBOX","TILL","SHELF","CRATE","OVEN","FRYER" };
+        "BIKE_RACK","MAILBOX","TILL","SHELF","CRATE","OVEN","FRYER","CHECKOUT","BELT","CHILLER","CART_BAY",
+        "BOTTLE_MACHINE" };
     if (f >= NK_PROPOSED && f < NKP_FURN_END) return p[f - NK_PROPOSED];
     return (f >= 0 && f < NK_FURN_TYPE_COUNT) ? n[f] : "?";
 }
@@ -120,6 +126,7 @@ static int nk_is_ladder(int c){ return c >= NK_CELL_LADDER_UP && c <= NK_CELL_LA
 #define NB_MAXPILE  512
 #define NB_FLOOR 1       // == navkit CELL_FLAG_HAS_FLOOR meaning (constructed floor)
 #define NB_PUBLIC_HOURS 2  // a door the public may use in opening hours (a shop door). PROPOSED (city-1999)
+#define NB_BLOCKED 4       // DERIVED cache, not exported: a blocking piece of furniture stands here (pf_finish)
 
 // ACCESS (proposed, city-1999 "ownership and access"): a door's LOCK says who holds the key.
 //   0            never locked (an inside door)
@@ -140,21 +147,30 @@ typedef struct { int8_t x, y, z, w, h; } NbPile;                    // stockpile
 enum {  // intended room kinds: the generator's words, NOT navkit's (navkit has 6 room types)
     RK_NONE, RK_LIVING, RK_KITCHEN, RK_BEDROOM, RK_BATH, RK_WC, RK_HALL, RK_STORAGE, RK_BIKES,
     RK_LOBBY, RK_STAIR, RK_GALLERY, RK_BALCONY, RK_ROOF, RK_SHOP, RK_STOCK, RK_BAKEHOUSE, RK_GARDEN,
-    RK_COUNT
+    RK_STAFF, RK_OFFICE, RK_COUNT
 };
 static const char *rk_name(int k) {
     static const char *n[] = { "-","living","kitchen","bedroom","bathroom","wc","hall","storage",
-        "bike shed","lobby","stairs","gallery","balcony","roof","shop","stockroom","bakehouse","garden" };
+        "bike shed","lobby","stairs","gallery","balcony","roof","shop","stockroom","bakehouse","garden","staff room","office" };
     return (k >= 0 && k < RK_COUNT) ? n[k] : "?";
 }
 static int rk_outdoor(int k) { return k == RK_GALLERY || k == RK_BALCONY || k == RK_ROOF || k == RK_GARDEN; }
-static int rk_work(int k)    { return k == RK_SHOP || k == RK_STOCK || k == RK_BAKEHOUSE; }   // not part of the home
+static int rk_work(int k)    { return k == RK_SHOP || k == RK_STOCK || k == RK_BAKEHOUSE || k == RK_STAFF || k == RK_OFFICE; }   // not part of a home
 
 // unit = the household it belongs to (0 = the building's common parts); pub = open to the public
 typedef struct { uint8_t kind, pub; int16_t unit; int8_t z; int16_t cells; } NbRoom;
 
-enum { SHOP_GROCER, SHOP_BAKER, SHOP_GREENGROCER, SHOP_SNACKBAR, SHOP_COUNT };
-static const char *shop_name(int k) { static const char *n[] = { "grocer", "bakery", "greengrocer", "snack bar" }; return (k >= 0 && k < SHOP_COUNT) ? n[k] : "?"; }
+enum { SHOP_GROCER, SHOP_BAKER, SHOP_GREENGROCER, SHOP_SNACKBAR, SHOP_SUPERMARKET, SHOP_COUNT };
+static const char *shop_name(int k) { static const char *n[] = { "grocer", "bakery", "greengrocer", "snack bar", "supermarket" }; return (k >= 0 && k < SHOP_COUNT) ? n[k] : "?"; }
+
+// navkit's FurnitureDef has a `blocking` field (furniture.c: "a blocking cell would drop out of its
+// room"); none of its own furniture uses it yet. A shelf, a checkout, a belt DO block: you walk round
+// them, not over them. Which proposed things block:
+static int nb_blocking(int kind, int type) {
+    if (kind != NB_FURN) return 0;   // workshops: their tiles are walkable 'X' work tiles
+    return type == NKP_FURN_SHELF || type == NKP_FURN_CRATE || type == NKP_FURN_CHECKOUT || type == NKP_FURN_BELT ||
+           type == NKP_FURN_CHILLER || type == NKP_FURN_CART_BAY || type == NKP_FURN_BOTTLE_MACHINE;
+}
 
 typedef struct {
     int w, h, d;                      // used extent (<= NB_W/H/Z)
@@ -214,13 +230,22 @@ static int pf_walkable(const Prefab *p, int x, int y, int z) {
     if (z < 0 || z >= p->d) return 0;
     if (x < 0 || y < 0 || x >= p->w || y >= p->h) return z == 0;
     const NbCell *c = &p->c[z][y][x];
-    if (nk_blocks(c->cell)) return 0;
+    if (nk_blocks(c->cell) || (c->flags & NB_BLOCKED)) return 0;
     if (nk_is_ladder(c->cell) || c->cell == NK_CELL_ELEVATOR || nk_is_ramp(c->cell)) return 1;
     if (c->cell == NK_CELL_DOOR) return 1;
     if (nk_solid(c->cell)) return 0;
     if (c->flags & NB_FLOOR) return 1;
     if (z == 0) return 1;
     return nk_solid(p->c[z - 1][y][x].cell);
+}
+
+// call when a generator is done: caches which cells hold blocking furniture (NB_BLOCKED)
+static void pf_finish(Prefab *p) {
+    for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) p->c[z][y][x].flags &= ~NB_BLOCKED;
+    for (int i = 0; i < p->nthing; i++) {
+        const NbThing *t = &p->thing[i];
+        if (nb_blocking(t->kind, t->type) && pf_in(p, t->x, t->y, t->z)) p->c[t->z][t->y][t->x].flags |= NB_BLOCKED;
+    }
 }
 
 // tiny deterministic RNG (splitmix64), so a seed is a building forever

@@ -210,6 +210,7 @@ static NbAccessScore nb_access(const Prefab *p) {
         if (station) nb_shop_need[u][SC_DELIVER] = 0;                       // a station's kiosk is stocked through the hall at night
         nb_shop_need[u][SC_DISPLAY] = !horeca && !factory;   // a cafe serves; it doesn't show goods to take away
         if (p->upDeliver) nb_shop_need[u][SC_DELIVER] = 0;   // stocked up the goods lift: norms.h nb_unite judges that route
+        if (p->unitShop[u] - 1 == SHOP_KINDERGARTEN) nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DISPLAY] = nb_shop_need[u][SC_DELIVER] = 0;   // it minds children
         if (p->unitShop[u] - 1 == SHOP_CASTLE) nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DISPLAY] = nb_shop_need[u][SC_DELIVER] = 0;   // a castle keeps, it doesn't sell
         if (p->unitShop[u] - 1 == SHOP_MALL) nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DISPLAY] = nb_shop_need[u][SC_DELIVER] = 0;   // the landlord sells nothing
         nb_shop_can[u][SC_SELL] = sell;

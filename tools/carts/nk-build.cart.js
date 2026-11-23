@@ -2,7 +2,7 @@
 // The world itself is drawn procedurally (cells, glyphs); these sprites are CHROME: one 16x16
 // pixel icon per building kind in the top bar, slot == the cart's bkind:
 //   0 galerijflat · 1 street row · 2 supermarket · 3 portiekflat · 4 cafe · 5 factory · 6 atelier
-//   7 camping · 8 night shelter · 9 prison · 10 station · 11 mall · 12 castle · 13 brutalist slab · 14 kommunalka · 15 dom-kommuna · 16 khrushchyovka   (bar order: 0 3 13 14 15 16 1 4 2 11 5 6 7 8 9 10 12)
+//   7 camping · 8 night shelter · 9 prison · 10 station · 11 mall · 12 castle · 13 brutalist slab · 14 kommunalka · 15 dom-kommuna · 16 khrushchyovka · 17 microrayon   (bar order: 0 3 13 14 15 16 17 1 4 2 11 5 6 7 8 9 10 12)
 // Transparent bg = index 0 (the colorkey); outlines use 16.
 // pico32 indices used: 4 brown · 5 dk-grey · 6 lt-grey · 7 white · 8 red · 9 orange · 10 yellow
 // · 11 green · 12 blue · 13 indigo · 20 dk-brown · 22 med-grey · 23 lt-yellow · 24 dk-red · 28 true blue.
@@ -263,8 +263,22 @@ function icon_khrushch() {
   return flat(outlined(g))
 }
 
+// 17: a microrayon — seen from above: three panel blocks round a green courtyard, the kindergarten
+//     with its orange roof in the middle, a sandpit, a tree
+function icon_microrayon() {
+  const g = blank()
+  rectfill(g, 0, 0, 15, 15, 11)                // the courtyard's grass
+  rectfill(g, 2, 0, 15, 2, 6); rectfill(g, 2, 13, 13, 15, 6); rectfill(g, 0, 2, 2, 12, 6)   // the blocks
+  for (let x = 3; x <= 14; x += 3) { pixel(g, x, 1, 22); pixel(g, x, 14, 22) } for (let y = 4; y <= 11; y += 3) pixel(g, 1, y, 22)
+  rectfill(g, 6, 6, 10, 9, 9)                  // the kindergarten's roof
+  rectfill(g, 12, 5, 13, 6, 10)                // a sandpit
+  pixel(g, 4, 10, 3); pixel(g, 4, 9, 3); pixel(g, 5, 10, 3)   // a tree
+  line(g, 3, 12, 14, 12, 5)                    // the path
+  return flat(outlined(g))
+}
+
 module.exports = {
   screenW: 480, screenH: 300, scale: 3,
   cellW: 16, cellH: 16,
-  sprites: { 0: icon_galerij(), 1: icon_row(), 2: icon_market(), 3: icon_portiek(), 4: icon_cafe(), 5: icon_factory(), 6: icon_atelier(), 7: icon_camping(), 8: icon_shelter(), 9: icon_prison(), 10: icon_station(), 11: icon_mall(), 12: icon_castle(), 13: icon_unite(), 14: icon_kommunalka(), 15: icon_narkomfin(), 16: icon_khrushch() },
+  sprites: { 0: icon_galerij(), 1: icon_row(), 2: icon_market(), 3: icon_portiek(), 4: icon_cafe(), 5: icon_factory(), 6: icon_atelier(), 7: icon_camping(), 8: icon_shelter(), 9: icon_prison(), 10: icon_station(), 11: icon_mall(), 12: icon_castle(), 13: icon_unite(), 14: icon_kommunalka(), 15: icon_narkomfin(), 16: icon_khrushch(), 17: icon_microrayon() },
 }

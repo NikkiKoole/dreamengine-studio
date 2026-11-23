@@ -244,15 +244,15 @@ enum {  // intended room kinds: the generator's words, NOT navkit's (navkit has 
     RK_STAFF, RK_OFFICE, RK_CAFE, RK_PROKITCHEN, RK_TOILETS, RK_TERRACE, RK_WORKHALL, RK_CHANGING, RK_YARD, RK_SEWING, RK_CUTTING,
     RK_PITCH, RK_CARAVAN, RK_SANITARY, RK_DORM, RK_DINING, RK_CELL, RK_DAYROOM, RK_SLUIS, RK_VISIT, RK_CONTROL, RK_FIELD,
     RK_CONCOURSE, RK_PLATFORM, RK_BRIDGE, RK_TICKETS, RK_ARCADE, RK_SERVICE, RK_DOCK,
-    RK_GREATHALL, RK_TOWER, RK_WALLWALK, RK_GATEHOUSE, RK_CHAPEL, RK_STABLE, RK_GUARD, RK_STREET, RK_NURSERY, RK_GYM, RK_LAUNDRY, RK_LIBRARY, RK_COUNT
+    RK_GREATHALL, RK_TOWER, RK_WALLWALK, RK_GATEHOUSE, RK_CHAPEL, RK_STABLE, RK_GUARD, RK_STREET, RK_NURSERY, RK_GYM, RK_LAUNDRY, RK_LIBRARY, RK_PLAYGROUND, RK_COUNT
 };
 static const char *rk_name(int k) {
     static const char *n[] = { "-","living","kitchen","bedroom","bathroom","wc","hall","storage",
         "bike shed","lobby","stairs","gallery","balcony","roof","shop","stockroom","bakehouse","garden","staff room","office","cafe","cafe kitchen","toilet lobby","terrace","work hall","changing room","yard","sewing room","cutting room","pitch","caravan","sanitary block","dormitory","dining hall","cell","day room","sally port","visiting room","control room","sports field","station hall","platform","footbridge","ticket office","arcade","service corridor","loading dock",
-        "great hall","tower","wall walk","gate passage","chapel","stable","guard room","shopping street","nursery","gym","laundry","library" };
+        "great hall","tower","wall walk","gate passage","chapel","stable","guard room","shopping street","nursery","gym","laundry","library","playground" };
     return (k >= 0 && k < RK_COUNT) ? n[k] : "?";
 }
-static int rk_outdoor(int k) { return k == RK_GALLERY || k == RK_BALCONY || k == RK_ROOF || k == RK_GARDEN || k == RK_TERRACE || k == RK_YARD || k == RK_PITCH || k == RK_FIELD || k == RK_PLATFORM || k == RK_WALLWALK || k == RK_GATEHOUSE; }
+static int rk_outdoor(int k) { return k == RK_GALLERY || k == RK_BALCONY || k == RK_ROOF || k == RK_GARDEN || k == RK_TERRACE || k == RK_YARD || k == RK_PITCH || k == RK_FIELD || k == RK_PLATFORM || k == RK_WALLWALK || k == RK_GATEHOUSE || k == RK_PLAYGROUND; }
 static int rk_open(int k)    { return k == RK_PITCH; }   // someone's, but no door: trespass checks skip it (its caravan locks)
 // rooms goods may be carried through on a delivery (never an office, a corridor or a shop floor)
 static int rk_goods(int k)   { return k == RK_STOCK || k == RK_BAKEHOUSE || k == RK_WORKHALL || k == RK_GARDEN || k == RK_YARD || k == RK_PROKITCHEN || k == RK_CUTTING || k == RK_SERVICE || k == RK_DOCK; }
@@ -263,18 +263,18 @@ static int rk_work(int k)    { return k == RK_SHOP || k == RK_STOCK || k == RK_B
                                      k == RK_DORM || k == RK_DINING || k == RK_CELL || k == RK_DAYROOM || k == RK_SLUIS ||
                                      k == RK_VISIT || k == RK_CONTROL || k == RK_FIELD || k == RK_CONCOURSE || k == RK_PLATFORM ||
                                      k == RK_BRIDGE || k == RK_TICKETS || k == RK_ARCADE || k == RK_SERVICE || k == RK_DOCK ||
-                                     k == RK_GREATHALL || k == RK_TOWER || k == RK_WALLWALK || k == RK_GATEHOUSE || k == RK_CHAPEL || k == RK_STABLE || k == RK_GUARD || k == RK_STREET || k == RK_NURSERY || k == RK_GYM || k == RK_LAUNDRY || k == RK_LIBRARY; }   // not part of a home
+                                     k == RK_GREATHALL || k == RK_TOWER || k == RK_WALLWALK || k == RK_GATEHOUSE || k == RK_CHAPEL || k == RK_STABLE || k == RK_GUARD || k == RK_STREET || k == RK_NURSERY || k == RK_GYM || k == RK_LAUNDRY || k == RK_LIBRARY || k == RK_PLAYGROUND; }   // not part of a home
 
 // unit = the household it belongs to (0 = the building's common parts); pub = open to the public
 typedef struct { uint8_t kind, pub, grp, who; int16_t unit; int8_t z; int16_t cells; } NbRoom;   // grp: whose group a shared room serves
 enum { WHO_ANY, WHO_MEN, WHO_WOMEN };   // NbRoom.who: a room for one side only (a shelter's wings)
 
 enum { SHOP_GROCER, SHOP_BAKER, SHOP_GREENGROCER, SHOP_SNACKBAR, SHOP_SUPERMARKET, SHOP_CAFE, SHOP_FACTORY, SHOP_ATELIER, SHOP_CAMPING, SHOP_SHELTER, SHOP_PRISON, SHOP_STATION,
-       SHOP_MALL, SHOP_FASHION, SHOP_SHOES, SHOP_ELECTRONICS, SHOP_BOOKS, SHOP_DRUGSTORE, SHOP_JEWELLER, SHOP_DEPT, SHOP_CASTLE, SHOP_COUNT };
+       SHOP_MALL, SHOP_FASHION, SHOP_SHOES, SHOP_ELECTRONICS, SHOP_BOOKS, SHOP_DRUGSTORE, SHOP_JEWELLER, SHOP_DEPT, SHOP_CASTLE, SHOP_KINDERGARTEN, SHOP_COUNT };
 static int shop_horeca(int k) { return k == SHOP_SNACKBAR || k == SHOP_CAFE || k == SHOP_SHELTER; }
 static int shop_sleeps(int k) { return k == SHOP_SHELTER || k == SHOP_PRISON || k == SHOP_CASTLE; }   // sleeping is what this business is for   // serve to eat/drink there, not goods to take
 static const char *shop_name(int k) { static const char *n[] = { "grocer", "bakery", "greengrocer", "snack bar", "supermarket", "cafe", "factory", "garment atelier", "camping", "night shelter", "prison", "station",
-        "mall", "clothes shop", "shoe shop", "electronics", "bookshop", "drugstore", "jeweller", "department store", "castle" }; return (k >= 0 && k < SHOP_COUNT) ? n[k] : "?"; }
+        "mall", "clothes shop", "shoe shop", "electronics", "bookshop", "drugstore", "jeweller", "department store", "castle", "kindergarten" }; return (k >= 0 && k < SHOP_COUNT) ? n[k] : "?"; }
 
 // navkit's FurnitureDef has a `blocking` field (furniture.c: "a blocking cell would drop out of its
 // room"); none of its own furniture uses it yet. A shelf, a checkout, a belt DO block: you walk round
@@ -389,48 +389,54 @@ static int pf_public_open(const Prefab *p, int x, int y, int z) {
     for (int i = 0; i < p->nhours; i++) if (p->hours[i].x == x && p->hours[i].y == y && p->hours[i].z == z) { o = p->hours[i].open; c = p->hours[i].close; }
     return o < c ? (nb_hour >= o && nb_hour < c) : (nb_hour >= o || nb_hour < c);
 }
-// copy prefab `s` into `d` at (ox, oy), turned a quarter (rot 1: s's street side, +y, faces d's +x) or
-// not (rot 0). Rooms and households are appended (ids renumbered, door locks with them; group keys
+// copy prefab `s` into `d` at (ox, oy), turned a quarter (rot 1: s's street side, +y, faces d's +x), a half
+// (rot 2: it faces -y) or not (rot 0). Rooms and households are appended (ids renumbered, door locks with them; group keys
 // stay); ramps, things, stockpiles and opening hours turn with it. Workshops and belts only unturned.
 // pf_blit_umap / pf_blit_rmap (optional, reset after each blit): a source unit or room mapped to an
 // EXISTING one in d (non-zero) merges into it instead of being appended (an L-shaped mall: one landlord,
 // one arcade).
 static const int *pf_blit_umap, *pf_blit_rmap;
+static int pf_blit_goff;   // (optional) added to every group: its households', its rooms', its group-key locks (several blocks in one district)
 static void pf_blit(Prefab *d, const Prefab *s, int ox, int oy, int rot) {
     static int um[512], rm[NB_MAXROOM];
     for (int u = 1; u <= s->nunit && u < 512; u++) {
         if (pf_blit_umap && pf_blit_umap[u]) { um[u] = pf_blit_umap[u]; continue; }
         int k = d->nunit < 511 ? ++d->nunit : d->nunit; um[u] = k;
-        d->unitPeople[k] = s->unitPeople[u]; d->unitShop[k] = s->unitShop[u]; d->unitGroup[k] = s->unitGroup[u]; d->unitCamp[k] = s->unitCamp[u];
+        d->unitPeople[k] = s->unitPeople[u]; d->unitShop[k] = s->unitShop[u]; d->unitGroup[k] = s->unitGroup[u] + pf_blit_goff; d->unitCamp[k] = s->unitCamp[u];
     }
     for (int r = 1; r < s->nroom; r++) {
         if (pf_blit_rmap && pf_blit_rmap[r]) { rm[r] = pf_blit_rmap[r]; continue; }
         if (d->nroom >= NB_MAXROOM) { rm[r] = 0; continue; }
         NbRoom R = s->room[r]; if (R.unit > 0 && R.unit < 512) R.unit = um[R.unit];
+        R.grp += pf_blit_goff;
         rm[r] = d->nroom; d->room[d->nroom++] = R;
     }
-#define BL_X(x, y) (rot ? ox + (y) : ox + (x))
-#define BL_Y(x, y) (rot ? oy + s->w - 1 - (x) : oy + (y))
+#define BL_X(x, y) (rot == 2 ? ox + s->w - 1 - (x) : rot ? ox + (y) : ox + (x))
+#define BL_Y(x, y) (rot == 2 ? oy + s->h - 1 - (y) : rot ? oy + s->w - 1 - (x) : oy + (y))
     for (int z = 0; z < s->d && z < d->d; z++) for (int y = 0; y < s->h; y++) for (int x = 0; x < s->w; x++) {
         int dx = BL_X(x, y), dy = BL_Y(x, y); if (!pf_in(d, dx, dy, z)) continue;
         NbCell c = s->c[z][y][x];
         if (c.room) c.room = rm[c.room];
         if (c.cell == NK_CELL_DOOR && c.lock > 0 && c.lock < NB_BLDKEY && c.lock < 512) c.lock = um[c.lock];
-        if (rot && nk_is_ramp(c.cell)) { static const uint8_t T[4] = { NK_CELL_RAMP_W, NK_CELL_RAMP_N, NK_CELL_RAMP_E, NK_CELL_RAMP_S };
+        else if (c.cell == NK_CELL_DOOR && c.lock >= NB_BLDKEY) c.lock += pf_blit_goff;
+        if (rot == 1 && nk_is_ramp(c.cell)) { static const uint8_t T[4] = { NK_CELL_RAMP_W, NK_CELL_RAMP_N, NK_CELL_RAMP_E, NK_CELL_RAMP_S };
+            c.cell = T[c.cell - NK_CELL_RAMP_N]; }
+        if (rot == 2 && nk_is_ramp(c.cell)) { static const uint8_t T[4] = { NK_CELL_RAMP_S, NK_CELL_RAMP_W, NK_CELL_RAMP_N, NK_CELL_RAMP_E };
             c.cell = T[c.cell - NK_CELL_RAMP_N]; }
         d->c[z][dy][dx] = c;
     }
     d->ndwell += s->ndwell;
     for (int i = 0; i < s->nthing && d->nthing < NB_MAXTHING; i++) { NbThing t = s->thing[i]; int x = t.x, y = t.y; t.x = BL_X(x, y); t.y = BL_Y(x, y); d->thing[d->nthing++] = t; }
     for (int i = 0; i < s->npile && d->npile < NB_MAXPILE; i++) { NbPile P = s->pile[i];
-        if (rot) { int x = P.x, y = P.y, w = P.w, h = P.h; P.x = ox + y; P.y = oy + s->w - (x + w); P.w = h; P.h = w; } else { P.x += ox; P.y += oy; }
+        if (rot == 1) { int x = P.x, y = P.y, w = P.w, h = P.h; P.x = ox + y; P.y = oy + s->w - (x + w); P.w = h; P.h = w; }
+        else if (rot == 2) { P.x = ox + s->w - (P.x + P.w); P.y = oy + s->h - (P.y + P.h); } else { P.x += ox; P.y += oy; }
         d->pile[d->npile++] = P; }
     for (int i = 0; i < s->nhours && d->nhours < 64; i++) { NbHours H = s->hours[i]; int x = H.x, y = H.y; H.x = BL_X(x, y); H.y = BL_Y(x, y); d->hours[d->nhours++] = H; }
     if (!rot) { for (int i = 0; i < s->nworks && d->nworks < 64; i++) { NbWorks w = s->works[i]; w.x += ox; w.y += oy; d->works[d->nworks++] = w; }
                 for (int i = 0; i < s->nbelt && d->nbelt < 1024; i++) { NbBelt b = s->belt[i]; b.x += ox; b.y += oy; d->belt[d->nbelt++] = b; } }
 #undef BL_X
 #undef BL_Y
-    pf_blit_umap = pf_blit_rmap = 0;
+    pf_blit_umap = pf_blit_rmap = 0; pf_blit_goff = 0;
 }
 // call when a generator is done: caches which cells hold blocking furniture (NB_BLOCKED)
 static void pf_finish(Prefab *p) {

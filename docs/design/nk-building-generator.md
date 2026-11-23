@@ -652,6 +652,30 @@ gives it only for this kind), so no other building is judged as a panel block. P
 another, a kitchen walled down under 5 m2, a family taking in three. 200 blocks clean. The cart's top
 bar now holds seventeen icons; its help text is shorter.
 
+## Microrayon: a courtyard of the micro-district (`runtime/nkbuild/microrayon.h`, norms `nb_microrayon`)
+
+The Soviet planning unit round the panel blocks. A real microrayon is 300-500 m across; the bench's site
+(124 x 96 m) holds one courtyard of it, so the school (in the next microrayon over) is left out. Three
+KHRUSHCHYOVKA blocks from the catalogue, copied in with `pf_blit`: along the north, along the south street
+turned a HALF (pf_blit learnt rot 2: its entrances face the courtyard too, as you came in from the yard),
+and turned a QUARTER to close the west; pf_blit's new GROUP OFFSET keeps each block's section keys apart.
+In the courtyard: a KINDERGARTEN (a business: the hall where parents hand over the children is public in
+its hours, two group rooms with their own toilets and nap mattresses, a kitchen, a fenced play yard
+reached only through the groups), a PLAYGROUND with a sandpit in front of each block, and a GASTRONOM on
+the street corner, stocked from the courtyard side. The cart draws the 96 m site at 1 px a metre (Z
+zooms).
+
+**District norms**, walked over the open ground from every section's street door: KINDERGARTEN within 300
+m, GASTRONOM within 500 m, a PLAYGROUND within 60 m; SPACING: from every flat's window, straight out, no
+other block within 30 m (twice the height of five storeys). Proven able to fail (`neg18`): a fence
+across the whole site (half the entrances cut off; a first fence with a gap only made the walk longer,
+96 and 219 m, which the norm rightly accepted), the north block's playground built over (73 m), the
+gastronom's door shut to the public, a garage block 12 m in front of the north block's windows. 100
+districts clean.
+
+**The socialist series**, in the order agreed: kommunalka, dom-kommuna, khrushchyovka, microrayon done;
+the factory-kitchen next.
+
 ## Variation (the seed decides the building, not just the furniture)
 
 Until the castle, the seed mostly moved doors and furniture; the shelter, the prison and the station

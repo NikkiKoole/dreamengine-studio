@@ -1209,4 +1209,74 @@ static NbKhrScore nb_khrushch(const Prefab *p, int axis0) {
     s.can[KN_PANELS] = !off; if (off) nb_note(NF_NORM, "a bearing wall off the 4 m panel grid");
     return s;
 }
+
+// ---------- MICRORAYON norms: the district round the blocks (Soviet planning norms, walking metres) ----------
+//   KINDERGARTEN  within 300 m walking of every section's street door
+//   SHOP          the gastronom within 500 m
+//   PLAYGROUND    one within 60 m (a playground in every yard)
+//   SPACING       from every flat's window, straight out, no other block within 30 m (twice the height
+//                 of five storeys: sun and privacy)
+enum { MR_KINDER, MR_SHOP, MR_PLAY, MR_SPACING, MR_COUNT };
+static const char *mr_name(int c) { static const char *n[] = { "kindergarten", "gastronom", "playground", "spacing" }; return n[c]; }
+typedef struct { int districts, entrances, worst[MR_COUNT], can[MR_COUNT], need[MR_COUNT]; } NbMicroScore;
+static int16_t mr_dist[NB_H][NB_W];
+static NbMicroScore nb_microrayon(const Prefab *p) {
+    NbMicroScore s = { 0 };
+    char m[96];
+    int play = 0; for (int r = 1; r < p->nroom; r++) if (p->room[r].kind == RK_PLAYGROUND && p->room[r].cells) play = 1;
+    if (!play) return s;
+    s.districts = 1; for (int c = 0; c < MR_COUNT; c++) s.need[c] = 1;
+    static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
+    #define MR_OPEN(X, Y) (pf_in(p, X, Y, 0) && pf_walkable(p, X, Y, 0) && p->c[0][Y][X].cell != NK_CELL_DOOR && \
+        (!p->c[0][Y][X].room || rk_outdoor(p->room[p->c[0][Y][X].room].kind)))
+    static const int LIMIT[3] = { 300, 500, 60 };
+    for (int c = 0; c < 3; c++) s.worst[c] = 0;
+    int unreached[3] = { 0 };
+    for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
+        const NbCell *e = &p->c[0][y][x];
+        if (e->cell != NK_CELL_DOOR || e->lock < NB_BLDKEY) continue;   // a section's street door (a group's key)
+        s.entrances++;
+        // walk the open ground from it
+        static int16_t qx[NB_W * NB_H], qy[NB_W * NB_H]; int h = 0, t = 0;
+        for (int yy = 0; yy < p->h; yy++) for (int xx = 0; xx < p->w; xx++) mr_dist[yy][xx] = -1;
+        for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d]; if (MR_OPEN(nx, ny) && mr_dist[ny][nx] < 0) { mr_dist[ny][nx] = 1; qx[t] = nx; qy[t++] = ny; } }
+        while (h < t) { int cx = qx[h], cy = qy[h++];
+            for (int d = 0; d < 4; d++) { int nx = cx + dx[d], ny = cy + dy[d]; if (MR_OPEN(nx, ny) && mr_dist[ny][nx] < 0) { mr_dist[ny][nx] = mr_dist[cy][cx] + 1; qx[t] = nx; qy[t++] = ny; } } }
+        int best[3] = { -1, -1, -1 };
+        for (int yy = 0; yy < p->h; yy++) for (int xx = 0; xx < p->w; xx++) {
+            const NbCell *c = &p->c[0][yy][xx];
+            if (c->room && p->room[c->room].kind == RK_PLAYGROUND && mr_dist[yy][xx] >= 0 && (best[2] < 0 || mr_dist[yy][xx] < best[2])) best[2] = mr_dist[yy][xx];
+            if (c->cell != NK_CELL_DOOR || !(c->flags & NB_PUBLIC_HOURS) || !c->lock || c->lock >= 512) continue;
+            int k = p->unitShop[c->lock] == SHOP_KINDERGARTEN + 1 ? 0 : p->unitShop[c->lock] == SHOP_GROCER + 1 ? 1 : -1;
+            if (k < 0) continue;
+            for (int d = 0; d < 4; d++) { int nx = xx + dx[d], ny = yy + dy[d]; if (pf_in(p, nx, ny, 0) && mr_dist[ny][nx] >= 0 && (best[k] < 0 || mr_dist[ny][nx] + 1 < best[k])) best[k] = mr_dist[ny][nx] + 1; }
+        }
+        for (int k = 0; k < 3; k++) { if (best[k] < 0) unreached[k]++; else if (best[k] > s.worst[k]) s.worst[k] = best[k]; }
+    }
+    #undef MR_OPEN
+    for (int k = 0; k < 3; k++) {
+        s.can[k] = !unreached[k] && s.worst[k] <= LIMIT[k];
+        if (unreached[k]) { snprintf(m, sizeof m, "%d entrances with no way to the %s", unreached[k], mr_name(k)); nb_note(NF_NORM, m); }
+        else if (s.worst[k] > LIMIT[k]) { snprintf(m, sizeof m, "the %s %d m from an entrance (%d at most)", mr_name(k), s.worst[k], LIMIT[k]); nb_note(NF_NORM, m); }
+    }
+    // SPACING: from each window of a home, straight out: no other residential building within 30 m
+    int close = 0, minGap = 999;
+    for (int z = 1; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
+        if (p->c[z][y][x].cell != NK_CELL_WINDOW) continue;
+        for (int d = 0; d < 4; d++) {
+            int bx = x - dx[d], by = y - dy[d]; if (!pf_in(p, bx, by, z)) continue;
+            int r = p->c[z][by][bx].room; if (!r || p->room[r].unit <= 0 || p->unitShop[p->room[r].unit] || !p->unitPeople[p->room[r].unit]) continue;
+            // a home behind it: look out the other way
+            for (int k = 1; k <= 30; k++) { int ox = x + dx[d] * k, oy = y + dy[d] * k; if (!pf_in(p, ox, oy, z)) break;
+                const NbCell *c = &p->c[z][oy][ox];
+                int home = 0;
+                if (c->room && p->room[c->room].unit > 0 && !p->unitShop[p->room[c->room].unit] && p->unitPeople[p->room[c->room].unit]) home = 1;
+                if ((c->cell == NK_CELL_WALL || c->cell == NK_CELL_WINDOW) && k > 1) home = 1;   // any wall of a block above the ground floor
+                if (home && k > 1) { close++; if (k < minGap) minGap = k; break; } }
+        }
+    }
+    s.can[MR_SPACING] = !close; s.worst[MR_SPACING] = minGap == 999 ? 0 : minGap;
+    if (close) { snprintf(m, sizeof m, "%d windows see another block %d m away (30 at least)", close, minGap); nb_note(NF_NORM, m); }
+    return s;
+}
 #endif

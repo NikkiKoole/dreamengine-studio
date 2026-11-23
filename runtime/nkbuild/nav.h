@@ -197,7 +197,7 @@ static int nk_is_ladder(int c){ return c >= NK_CELL_LADDER_UP && c <= NK_CELL_LA
 
 // ---------- the prefab ----------
 #define NB_W 128         // x, along the street (NbThing/NbPile store x as int8: 127 is the last cell)
-#define NB_H 64          // y, away from the street (street side = high y); int8 y: < 128
+#define NB_H 96          // y, away from the street (street side = high y); int8 y: < 128. (96: room for an L-shaped mall)
 #define NB_Z 16          // navkit MAX_GRID_DEPTH
 #define NB_MAXTHING 4096
 #define NB_MAXROOM  1024
@@ -391,22 +391,34 @@ static int pf_public_open(const Prefab *p, int x, int y, int z) {
 // copy prefab `s` into `d` at (ox, oy), turned a quarter (rot 1: s's street side, +y, faces d's +x) or
 // not (rot 0). Rooms and households are appended (ids renumbered, door locks with them; group keys
 // stay); ramps, things, stockpiles and opening hours turn with it. Workshops and belts only unturned.
+// pf_blit_umap / pf_blit_rmap (optional, reset after each blit): a source unit or room mapped to an
+// EXISTING one in d (non-zero) merges into it instead of being appended (an L-shaped mall: one landlord,
+// one arcade).
+static const int *pf_blit_umap, *pf_blit_rmap;
 static void pf_blit(Prefab *d, const Prefab *s, int ox, int oy, int rot) {
-    int roomOff = d->nroom - 1, unitOff = d->nunit;
+    static int um[512], rm[NB_MAXROOM];
+    for (int u = 1; u <= s->nunit && u < 512; u++) {
+        if (pf_blit_umap && pf_blit_umap[u]) { um[u] = pf_blit_umap[u]; continue; }
+        int k = d->nunit < 511 ? ++d->nunit : d->nunit; um[u] = k;
+        d->unitPeople[k] = s->unitPeople[u]; d->unitShop[k] = s->unitShop[u]; d->unitGroup[k] = s->unitGroup[u]; d->unitCamp[k] = s->unitCamp[u];
+    }
+    for (int r = 1; r < s->nroom; r++) {
+        if (pf_blit_rmap && pf_blit_rmap[r]) { rm[r] = pf_blit_rmap[r]; continue; }
+        if (d->nroom >= NB_MAXROOM) { rm[r] = 0; continue; }
+        NbRoom R = s->room[r]; if (R.unit > 0 && R.unit < 512) R.unit = um[R.unit];
+        rm[r] = d->nroom; d->room[d->nroom++] = R;
+    }
 #define BL_X(x, y) (rot ? ox + (y) : ox + (x))
 #define BL_Y(x, y) (rot ? oy + s->w - 1 - (x) : oy + (y))
     for (int z = 0; z < s->d && z < d->d; z++) for (int y = 0; y < s->h; y++) for (int x = 0; x < s->w; x++) {
         int dx = BL_X(x, y), dy = BL_Y(x, y); if (!pf_in(d, dx, dy, z)) continue;
         NbCell c = s->c[z][y][x];
-        if (c.room) c.room += roomOff;
-        if (c.cell == NK_CELL_DOOR && c.lock > 0 && c.lock < NB_BLDKEY) c.lock += unitOff;
+        if (c.room) c.room = rm[c.room];
+        if (c.cell == NK_CELL_DOOR && c.lock > 0 && c.lock < NB_BLDKEY && c.lock < 512) c.lock = um[c.lock];
         if (rot && nk_is_ramp(c.cell)) { static const uint8_t T[4] = { NK_CELL_RAMP_W, NK_CELL_RAMP_N, NK_CELL_RAMP_E, NK_CELL_RAMP_S };
             c.cell = T[c.cell - NK_CELL_RAMP_N]; }
         d->c[z][dy][dx] = c;
     }
-    for (int r = 1; r < s->nroom && d->nroom < NB_MAXROOM; r++) { NbRoom R = s->room[r]; if (R.unit > 0) R.unit += unitOff; d->room[d->nroom++] = R; }
-    for (int u = 1; u <= s->nunit && d->nunit < 511; u++) { int k = ++d->nunit;
-        d->unitPeople[k] = s->unitPeople[u]; d->unitShop[k] = s->unitShop[u]; d->unitGroup[k] = s->unitGroup[u]; d->unitCamp[k] = s->unitCamp[u]; }
     d->ndwell += s->ndwell;
     for (int i = 0; i < s->nthing && d->nthing < NB_MAXTHING; i++) { NbThing t = s->thing[i]; int x = t.x, y = t.y; t.x = BL_X(x, y); t.y = BL_Y(x, y); d->thing[d->nthing++] = t; }
     for (int i = 0; i < s->npile && d->npile < NB_MAXPILE; i++) { NbPile P = s->pile[i];
@@ -417,6 +429,7 @@ static void pf_blit(Prefab *d, const Prefab *s, int ox, int oy, int rot) {
                 for (int i = 0; i < s->nbelt && d->nbelt < 1024; i++) { NbBelt b = s->belt[i]; b.x += ox; b.y += oy; d->belt[d->nbelt++] = b; } }
 #undef BL_X
 #undef BL_Y
+    pf_blit_umap = pf_blit_rmap = 0;
 }
 // call when a generator is done: caches which cells hold blocking furniture (NB_BLOCKED)
 static void pf_finish(Prefab *p) {

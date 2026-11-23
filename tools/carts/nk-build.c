@@ -79,7 +79,7 @@ static const char *OVL[] = { "plan", "navkit verdict", "navkit rooms", "reach", 
 static char genome[256];   // what the seed chose for the building on show (the sweep overwrites nb_genome)
 static void rebuild(void) {
     nb_gen_reset();
-    if (bkind == 0) gal_build(&pf, &lot); else if (bkind == 1) { if (rlot.corner) row_corner_build(&pf, &rlot); else row_build(&pf, &rlot); } else if (bkind == 2) market_build(&pf, &mlot); else if (bkind == 3) port_build(&pf, &plot); else if (bkind == 4) row_build(&pf, &clot); else if (bkind == 5) factory_build(&pf, &flot); else if (bkind == 6) atelier_build(&pf, &alot); else if (bkind == 7) camping_build(&pf, &klot); else if (bkind == 8) shelter_build(&pf, &slot); else if (bkind == 9) prison_build(&pf, &plot2); else if (bkind == 10) station_build(&pf, &tlot); else if (bkind == 11) mall_build(&pf, &wlot); else castle_build(&pf, &xlot);
+    if (bkind == 0) gal_build(&pf, &lot); else if (bkind == 1) { if (rlot.corner) row_corner_build(&pf, &rlot); else row_build(&pf, &rlot); } else if (bkind == 2) market_build(&pf, &mlot); else if (bkind == 3) port_build(&pf, &plot); else if (bkind == 4) row_build(&pf, &clot); else if (bkind == 5) factory_build(&pf, &flot); else if (bkind == 6) atelier_build(&pf, &alot); else if (bkind == 7) camping_build(&pf, &klot); else if (bkind == 8) shelter_build(&pf, &slot); else if (bkind == 9) prison_build(&pf, &plot2); else if (bkind == 10) station_build(&pf, &tlot); else if (bkind == 11) { if (wlot.lshape) mall_l_build(&pf, &wlot); else mall_build(&pf, &wlot); } else castle_build(&pf, &xlot);
     snprintf(genome, sizeof genome, "%s", nb_genome);
     score = nb_judge(&pf);
     homes = nb_homes(&pf);
@@ -112,7 +112,7 @@ static void sweep(void) {
         else if (bkind == 8) { sh.seed = 1000 + s; shelter_build(&tmp, &sh); }
         else if (bkind == 9) { pr.seed = 1000 + s; prison_build(&tmp, &pr); }
         else if (bkind == 10) { tl.seed = 1000 + s; station_build(&tmp, &tl); }
-        else if (bkind == 11) { wl.seed = 1000 + s; mall_build(&tmp, &wl); }
+        else if (bkind == 11) { wl.seed = 1000 + s; if (wl.lshape) mall_l_build(&tmp, &wl); else mall_build(&tmp, &wl); }
         else { xl.seed = 1000 + s; castle_build(&tmp, &xl); }
         NbScore sc = nb_judge(&tmp);
         NbHomeScore hs = nb_homes(&tmp);
@@ -166,6 +166,7 @@ void update(void) {
         if (keyp(']') && xlot.height < 62) { xlot.height += 2; lotChanged = 1; }
     } else if (bkind == 11) {
         if (keyp(KEY_SPACE)) { wlot.seed++; changed = 1; }
+        if (keyp('K')) { wlot.lshape ^= 1; lotChanged = 1; }
         if (keyp('-') && wlot.width > 80) { wlot.width -= 4; lotChanged = 1; }
         if (keyp('=') && wlot.width < 124) { wlot.width += 4; lotChanged = 1; }
     } else if (bkind == 10) {
@@ -367,6 +368,7 @@ static void draw_map(void) {
         }
         int base = c->room ? room_tint(pf.room[c->room].kind) : (z == 0 ? (y >= pf.entY ? CLR_DARK_GREY : CLR_DARK_GREEN) : CLR_LIGHT_GREY);
         if (!c->room && (c->flags & NB_FLOOR) && c->floorMat == NK_MAT_GRAVEL) base = CLR_MEDIUM_GREY;   // gravel roads and lanes
+        if (!c->room && z == 0 && (c->flags & NB_FLOOR) && c->floorMat == NKP_MAT_CONCRETE) base = CLR_DARK_GREY;   // a pavement (a corner's side street)
         if (c->cell == NK_CELL_BUSH) base = CLR_DARK_GREEN;
         int moat = c->water >= 4 && !(c->flags & NB_FLOOR);
         if (moat && overlay != 3) base = CLR_DARK_BLUE;
@@ -576,7 +578,7 @@ static void draw_panel(void) {
         print("shops 10-18", x, y, CLR_LIGHT_GREY); y += 7;
         print("food stalls 11-20", x, y, CLR_LIGHT_GREY); y += 7;
         y = SCREEN_H - 23;
-        print("-= width SPC seed", x, y, CLR_DARK_GREY); y += 7;
+        print("-= width K L-shape SPC", x, y, CLR_DARK_GREY); y += 7;
         print("Q/E level TAB view", x, y, CLR_DARK_GREY);
     } else if (bkind == 10) {
         print("STATION", x, y, CLR_ORANGE); y += 9;

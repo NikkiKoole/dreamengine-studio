@@ -572,8 +572,17 @@ street plus leg B, a second row turned to face the east street, its front wall f
 wall; leg A's back alley opens onto the east street between them, so every garden gate keeps its
 alley. 200 corner blocks clean (stairs-only reach included, so the turned ramps work).
 
-Next: an L-shaped mall (two arcades meeting at a node, the same blit), more irregular lots (an L-shaped
-plot, a wedge).
+**The L-SHAPED mall** (K in the cart's mall). `mall_build` learnt two wing modes: the south wing's east
+end becomes a NODE (the arcade turns north through the whole depth, the gallery and its railing turn
+with it, the anchor moves to the other wing), and the east wing's west end is left open (no fire stair,
+staff block, food court or escalators there: it shares the south wing's). `mall_l_build` turns the east
+wing a quarter onto the east street with its arcade lined up on the node, and `pf_blit`'s new maps
+merge its landlord, arcade and gallery into the south wing's: one landlord, one arcade, one gallery,
+entrances on both streets. The prefab is now 96 m deep (NB_H) to fit it. 200 L-malls clean; bricking up
+the join is caught three ways (the east wing's upstairs shops lose their stairs, their lift and an
+independent way out). The corner block and the L-mall lay their east street as pavement.
+
+Next: more irregular lots (an L-shaped plot, a wedge).
 
 ## Build order (each one adds what later ones need)
 

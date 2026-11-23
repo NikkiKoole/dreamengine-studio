@@ -396,6 +396,8 @@ static void row_corner_build(Prefab *p, const RowLot *R) {
     pf_clear(p, W, H, row_legA.d > row_legB.d ? row_legA.d : row_legB.d);
     pf_blit(p, &row_legB, ox, 0, 1);
     pf_blit(p, &row_legA, 0, H - row_legA.h, 0);
+    for (int y = 0; y < H; y++) for (int x = ox + row_yF + 1; x < W; x++) { NbCell *c = pf_at(p, x, y, 0);   // the east street's pavement
+        if (c->cell == NK_CELL_AIR && !c->room && !(c->flags & NB_FLOOR)) { c->flags |= NB_FLOOR; c->floorMat = NKP_MAT_CONCRETE; } }
     p->entX = row_legA.entX; p->entY = H - row_legA.h + row_legA.entY;
     nb_gen_reset(); NB_GEN("a corner: %d lots on the south street, %d on the east street; %s", row_corner_a, row_corner_b, ga);
     pf_finish(p);

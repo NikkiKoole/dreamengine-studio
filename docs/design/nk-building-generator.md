@@ -1,0 +1,144 @@
+# nk-building-generator: the 1999 city catalogue, stamped in navkit's own cells
+
+STATUS: BUILDING (2026-11-23). First building type works: the galerijflat (`tools/carts/nk-build.c`,
+rules in `runtime/nkbuild/`). 0 generator bugs on 40 seeds; 1 to 13 floors; every flat reachable by
+stairs alone; every household can cook, keep food cold, wash, use a toilet, sleep and sit at its
+table (the station check). Next: the corner shop with a flat above; then the supermarket.
+
+## What this is
+
+navkit (`~/Projects/navkit`) can build walls, floors and doors and can detect rooms, but nothing
+**stamps** a building: `docs/todo/world/island.md` names it as the missing step. This experiment
+grows that step here, in a bench cart, one building type at a time, toward a whole city catalogue
+for `docs/vision/city-1999.md`: apartment blocks, corner shops, a supermarket, a school, a hospital,
+a factory, a power plant.
+
+Decisions (with the maker, 2026-11-23):
+
+- **The stamping step.** Lot in, building out. Placing lots across a city is a separate problem
+  (city-1999 says "hand-built block first, generator later"; `citygen.h` exists if we want it).
+- **20th century, 1999.** As the buildings stand in 1999, not as they were built.
+- **Rules, not templates.** A flat's size picks a household, the household picks the furniture; room
+  bands, door rules and placement rules make the plan. Walls repeat on every floor (they are the
+  structure); what lives inside varies per flat.
+- **navkit's data, 1:1.** Same enum values for cells, materials, furniture and workshops, so a
+  prefab stamps with no translation table. `tools/nkbuild-sync.js` fails if navkit's headers drift.
+- **1 cell = 1 m, 1 z-level = 1 storey**, walls are whole cells (navkit's model; makes interiors
+  chunky: a 3x3 m bedroom is 3x3 cells inside a ring of wall cells).
+- **Grow the missing vocabulary here.** What 1999 needs and navkit lacks is written as *proposed*
+  ids (>= 200, never inside navkit's numbering) and counted into a "navkit would need" list. When
+  navkit adds one for real, it moves into the mirror.
+- **dreamengine only for now.** No navkit edits; a loader on the navkit side comes later.
+
+## The data (`runtime/nkbuild/nav.h`)
+
+A `Prefab` is a w x h x d block of cells, each `{cell, wallMat, floorMat, flags}` exactly as navkit
+stores them (`GRID`, `WALL_MAT`, `FLOOR_MAT`, `CELL_FLAG_HAS_FLOOR`), plus lists of furniture,
+1x1 workshops and stockpile zones. Each cell also carries the *intended* room id (export-free: it
+is
+there so the checks can compare intent with what navkit makes of it). The street is the high-y edge;
+z 0 sits on the ground.
+
+Stairs are navkit **ramps**: one ramp per storey, switching back in a 2x3 well (ramp N, landing,
+ramp S, ...). A roof hatch is a **ladder** (LADDER_UP below, LADDER_DOWN on the roof). Lifts are
+navkit **elevator shaft** cells. No new stair vocabulary was needed.
+
+## Stations: capabilities, not workshops (`runtime/nkbuild/caps.h`)
+
+navkit is moving from workshops to **stations** (maker, 2026-11-23; spec in navkit
+`docs/todo/architecture/capability-based-tasks.md`): preparing food doesn't need a kitchen workshop,
+just something with a counter and something with heat nearby. Levels 0-3 (campfire heat 1, stove
+heat 2, kiln heat 3). So the generator places *providers*, and a building is judged by what its
+people can **do** there, not by what its rooms are called.
+
+Three layers, mirrored and synced by `tools/nkbuild-sync.js`:
+
+| layer | where | in nkbuild |
+|---|---|---|
+| BUILT | navkit `CapabilityFlag` (furniture.h): `PREP_SURFACE` (table, counter), `WATER_SOURCE` (tap) | `NK_CAPF_*`, `nb_capflags()` |
+| PLANNED | the spec's `CapabilityType` (heat, flat surface, seating, sleeping, ...) | `NK_CAP_*` (synced against the spec doc's code block) |
+| PROPOSED | what 1999 needs and the spec lacks: COLD_STORAGE, WASHING, TOILET, SELLING, DISPLAY | `NKP_CAP_*`, on the wishlist |
+
+Plus one field the spec lacks: **places** (a double bed sleeps 2, a sofa seats 3), needed to ask
+"does everyone have a bed".
+
+**The home check** (`nb_homes`), per dwelling: can the household cook (heat + flat surface + water
+in ONE room: the spec's "nearby = reachable"), keep food cold, wash, use a toilet, sleep everyone,
+and eat together (a chair at a table per person)? A failure is a BUG. It also counts kitchens where
+navkit's TODAY rule (`HasNearbyCapability`, a square of radius 8, walls ignored) says yes and the
+same-room rule says no: proven with a tap moved into the hall next to the kitchen.
+
+What it found on day one: 4 of 16 flats couldn't seat everyone at the table (a family of four needs
+a table with all sides free). Fixed by trying table spots until every resident gets a chair, and by
+counting chairs as passable when checking a room can still be walked through (you reach a table
+from its chair; navkit furniture never blocks anyway).
+
+Spec mismatches to raise on the navkit side: the built bit is `PREP_SURFACE`, the planned type is
+`FLAT_SURFACE`; the spec has no capacity (places) per provider.
+
+## The checks (`runtime/nkbuild/check.h`)
+
+1. A **faithful port of navkit's room detector** (`src/simulation/rooms.c`: per-z flood fill bounded
+   by blocking cells and doors, `ClassifyRoom` priorities, dining set = table + chair on a side
+   cell). It knows only navkit's vocabulary, so a proposed sofa is invisible to it, as in the game.
+2. **Reachability** with navkit's movement rules (walk, ramps, ladders, shafts), twice: with the
+   lift, and **stairs only** (the lift is out of order). A flat reachable only by lift is a bug.
+3. Each intended room gets a verdict: **OK** (navkit names it right), **GAP** (navkit's vocabulary
+   can't say it: a wishlist item, not our fault), **BUG** (the generator's fault: unreachable, a
+   leak into another room, open to outside).
+
+The checks can fail: deliberately broken buildings (a ramp removed, a door walled up, a hole in a
+wall, a front door removed) each produce the expected BUG. The cart also sweeps 40 seeds at the
+current lot and shows how many produce any bug.
+
+## Galerijflat rules (`runtime/nkbuild/galerij.h`)
+
+The archetype from [galerijflat.md](galerijflat.md), in plan:
+
+- **Cross-section** (back to street): railing, balcony x2, back wall, back band x4 (living room,
+  bedrooms), wall, hall, wall, front band x3 (kitchen, entry, bathroom, wc, a third bedroom), front
+  wall, gallery x2, railing. 20 m deep including balconies and gallery.
+- **Along the slab**: end wall, core (stair well, lift, lobby, mailboxes), then flats separated by
+  party walls. Neighbouring flats are mirrored, like real ones.
+- **Plinth** (z 0): storage boxes (bergingen) on both sides of a corridor, each with a 2x2 stockpile
+  so navkit reads it as STORAGE; a bike shed with its own street door; a back door at the far end.
+- **Flat mix**: 1-bed (10 m), 2-bed (13 m), 3-bed (14 m), picked by the mix knob to fill the slab;
+  leftover metres widen flats.
+- **Households**: 1-bed holds a single, couple or elderly couple; 2-bed a couple, elderly couple or
+  small family; 3-bed a family with two kids. A couple gets a double bed, a kid a bed and a desk,
+  everyone a table with a chair per person, a sofa and a TV.
+- **Furniture placement**: against a wall / off the walls / next to an item, never in front of a
+  door, and only if the room stays connected and every item and door still touches free floor.
+
+## What the first building found (navkit would need)
+
+Counted per building in the cart; the shape of the list at 4 floors, 70 m lot:
+
+- **Materials**: CONCRETE (every slab, party wall and core).
+- **Cells**: RAILING (galleries and balconies), a balustrade that blocks movement but not light.
+- **Furniture**: double bed, wardrobe, desk, sofa, TV, bath, sink, fridge, bike rack, mailbox.
+- **Room types navkit can't name**: living room (reads as DINING via the dining set), bathroom, wc,
+  hall, lobby, bike shed. All read GENERIC.
+
+And three findings about navkit's rules themselves (worth a look on the navkit side):
+
+1. **A stove doesn't make a kitchen.** `IsCookingWorkshop` only counts campfire, ground fire and
+   hearth, so every 1999 kitchen reads GENERIC.
+2. **A double bed isn't a bed, two single beds are "barracks".** A couple's bedroom needs a bed that
+   sleeps two.
+3. **Open-air decks read as rooms.** The flood stops at a drop as well as at walls, so a gallery,
+   a balcony and a flat roof (anything walkable with a drop or railing around it) are enclosed
+   rooms. Room detection needs "open to the sky / to a drop" as outdoors.
+
+Also noticed: navkit furniture is 1 cell; a real bed is 1x2 m. Not a problem yet.
+
+## Open
+
+- Next building types, in order: **corner shop with a flat above** (public vs private rooms, owner
+  and locks per room/door, a counter with a till = flat surface + SELLING, shelves = DISPLAY, a
+  stockroom with a back door for deliveries), then the **supermarket** (the same vocabulary as a
+  hall with aisles, checkouts, the bottle machine city-1999 wants), then school, hospital, factory,
+  power plant. The **portiekflat** (two flats per stair landing) is cheap and can slot in anytime.
+- The prefab has no **access** yet (owner / public / opening hours / locks): the shop needs it.
+- Facade windows on end walls, a lift motor room drawn properly, vacant flats.
+- The navkit side: a prefab loader (later, by the maker's call).

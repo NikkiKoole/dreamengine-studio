@@ -5321,6 +5321,22 @@
     "homage": "Joe Meek & the Blue Men — I Hear a New World (1959-60)"
   },
   {
+    "title": "NavKit building generator: galerijflat",
+    "description": "Rules grow a Dutch gallery-access apartment slab, cell for cell in navkit's world format, and navkit's own room detector judges it. Lot in, building out: a plinth of storage boxes and a bike shed, a stair and lift core (stairs are navkit ramps, the roof hatch a ladder), an open gallery on every floor, and flats whose size picks a household that picks the furniture. Everything is navkit's CellType / MaterialType / FurnitureType / WorkshopType with the same numbers. What 1999 needs and navkit lacks (concrete, railings, sofas, double beds) is written as PROPOSED vocabulary and counted into the 'navkit would need' list. The checks re-run a faithful port of navkit's room detector: OK = navkit names the room right, GAP = navkit's vocabulary can't say it yet, BUG = the generator's fault (a leak, a merge, something unreachable). Q / E level down / up · SPACE new seed · [ ] floors · - = lot width · M flat mix · R core left/right · TAB overlay (plan / navkit verdict / navkit rooms / reach) · L legend on/off · wheel or Z / X zoom · right-drag pan · hover a cell for details",
+    "file": "nk-build.cart.png",
+    "created": "2026-11-23",
+    "kind": [
+      "probe"
+    ],
+    "teaches": [
+      "dungeon-generation"
+    ],
+    "collection": [
+      "navkit-design"
+    ],
+    "lineage": "The stamping step navkit's island.md says is missing: lot in, building out, in navkit's own cell vocabulary (runtime/nkbuild/). First of a 1999 city catalogue; design in docs/design/nk-building-generator.md. The galerijflat archetype comes from docs/design/galerijflat.md."
+  },
+  {
     "title": "NavKit sketch: colony (many people)",
     "description": "Modern-RimWorld colony UI at 320x200: how much fits before it becomes a spreadsheet? Fourteen colonists on the shared fake world, and the UI is about the colony, not one person. Colonist bar on top (tiny portraits, mood underline, warning dot), an alert stack on the right (click: jump there), build categories as icon tabs at the bottom placing blueprints, drag-select, a selection panel with small tabs (needs / gear / log), and ONE role per colonist instead of a labour grid, set with one click in a small roles table. Roles do fake work: builders build blueprints with wood, cutters chop marked trees, haulers carry logs to the stockpile, cooks keep the meals up. FINDINGS: (1) it fits, just: 14 portraits fill the top bar (16 is the hard limit before scrolling or grouping), alerts take a 78 px column, the map keeps ~280x164 px at 6 px tiles. (2) The build tool row and the selection panel fight for the bottom-left corner, so opening a build tab clears the selection: at 320x200 you get the architect OR the inspector. (3) One role per colonist reads as a roster, not a spreadsheet, at 14 rows x 4 columns; a fifth column would tip it. (4) Roles only mean something when they visibly do work, and the alerts fall out of the economy (no wood, no builders, idle). (5) Played by the maker 2026-11-21: fine. Click a portrait or a colonist to select (Shift adds) · drag on the map to box-select · right-click: move the selection · bottom tabs: B build / F furnish / O orders / R roles · drag to place blueprints, right-click or Esc cancels · click an alert to jump there · Space or P pause, 1 2 3 speed · wheel zoom · WASD / middle-drag pan",
     "file": "nk-colony.cart.png",

@@ -177,6 +177,7 @@ runtime/   studio.h (public API), studio.c (Raylib impl + main()), sound.h (audi
            loficity/   NOT shelf: loficity's port of Lofi Cities' arranger (generated data)
            dreamatlas/ NOT shelf: GENERATED Mutable Dreams biomes (tools/gen-dreamatlas.js); design/mutable-dreams.md
            nkdesign/   NOT shelf: the nk-* NavKit UI sketches' shared fake world + icons; design/navkit-ui-sketches.md
+           nkbuild/    NOT shelf: navkit building generator (enum mirror 1:1, prefab, room-detector port, station capabilities, galerijflat); design/nk-building-generator.md
            isoroom/    GENERATED (voxel-bake.js --emit-c) rotation table; design/iso-rooms.md
 editor/    electron/ (main.cjs compiles+runs carts; preload.cjs), src/ (shell.js, main.js, navigate.js,
            outline.js, sprite/map editors, studioDocs.js = API docs source, settings.js, theme.js),
@@ -195,6 +196,7 @@ tools/     repo-root CLI tools (plain node, CommonJS). Header = contract.
              cart-status.js  what's out of date (rebake / publish / stale / compendium)
              cart-info.js    one cart: screen size, de:source drift vs .c, registration
              cart-todos.js   view over every cart's de:meta.todo[]
+             nkbuild-sync.js is runtime/nkbuild/nav.h still a 1:1 mirror of navkit's enums (skips without a navkit checkout)
              cart-analyze.js complexity + global-state report, ranks spec-worthiness; --selfcheck
              cart-index.js   "what cart teaches X" + coverage
              cart-dupes.js   cross-cart duplication finder; --selfcheck

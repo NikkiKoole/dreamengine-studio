@@ -28,6 +28,9 @@ static void atelier_build(Prefab *p, const AtelierLot *L) {
     NbRng rng = { L->seed * 2166136261u + 3 }; NbRng *rg = &rng;
     int W = L->width < 10 ? 10 : L->width > 16 ? 16 : L->width, D = L->depth < 16 ? 16 : L->depth > 24 ? 24 : L->depth;
     int sweat = L->sweat;
+    nb_gen_reset();
+    int mirror = nb_pick(rg, 2);   // VARIATION: the side alley (and its windows) on either side
+    NB_GEN("side alley on the %s", mirror ? "left" : "right");
     const int m = 1, x0 = m + 1, x1 = x0 + W - 1, yB = 2, yF = yB + D + 1;
     pf_clear(p, x1 + 4, yF + 3, 3);
     gal_nunits = 0; gal_misfit = 0; memset(gal_misfit_by, 0, sizeof gal_misfit_by);
@@ -109,6 +112,7 @@ static void atelier_build(Prefab *p, const AtelierLot *L) {
     // roof
     for (int y = yB; y <= yF; y++) for (int x = x0 - 1; x <= x1 + 1; x++) { NbCell *c = pf_at(p, x, y, 2); c->flags |= NB_FLOOR; c->floorMat = mWood; }
     p->entX = x0 + 1; p->entY = yF + 1;
+    if (mirror) gal_mirror_x(p);
     pf_finish(p);
 #undef WIN
 #undef Y

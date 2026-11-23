@@ -115,6 +115,12 @@ static void factory_build(Prefab *p, const FactoryLot *L) {
     int x0 = m, x1 = W - 1 - m, xa = x0 + 1, xb = x1 - 1;
     int yB = 4, yF = H - 4, yO = yF - 6, ha = yB + 1, hb = yO - 1;   // hall rows ha..hb
     int u = ++p->nunit; p->unitPeople[u] = 0; p->unitShop[u] = SHOP_FACTORY + 1;
+    // VARIATION: the line's row in the hall, the gap between workshops (if the lot allows), the order of
+    // the office annex's rooms (the entrance stays first). No mirror: navkit's workshop templates have one
+    // orientation, so a mirrored line would put the belts on the wrong tiles.
+    nb_gen_reset();
+    int slack = W - minW, gapX = nb_pick(rg, (slack / ns < 3 ? slack / ns : 3) + 1), lineOff = nb_vary ? nb_rnd(rg, 3) - 1 : 0;
+    int ord[4] = { 1, 2, 3, 4 }; for (int i = 3; i > 0; i--) { int j = nb_pick(rg, i + 1), t = ord[i]; ord[i] = ord[j]; ord[j] = t; }
     // shell
     gal_hwall(p, x0, x1, yB, z, mBrick); gal_hwall(p, x0, x1, yF, z, mBrick);
     gal_vwall(p, x0, yB, yF, z, mBrick); gal_vwall(p, x1, yB, yF, z, mBrick);
@@ -123,7 +129,7 @@ static void factory_build(Prefab *p, const FactoryLot *L) {
     gal_hwall(p, xa, xb, yO, z, mBrick);
     for (int x = xa; x <= xb; x += 3) if (x < xa + 3 || x > xb - 3) continue; else if ((x / 3) % 3 == 0) gal_window(p, x, yB, z);   // high windows in the back wall
     // ---- the line ----
-    int mid = (ha + hb) / 2;
+    int mid = (ha + hb) / 2 + lineOff * 2; if (mid < ha + 5) mid = ha + 5; if (mid > hb - 2) mid = hb - 2;
     const NkRecipe *R0 = nk_recipe(steps[0].ws, steps[0].recipe), *RN = nk_recipe(steps[ns - 1].ws, steps[ns - 1].recipe);
     int inPile = p->npile; p->pile[p->npile++] = (NbPile){ xa + 1, mid - 2, z, 3, 4, 1, { R0->in } };
     int outPile = p->npile; p->pile[p->npile++] = (NbPile){ xb - 3, mid - 2, z, 3, 4, 1, { RN->out } };
@@ -155,7 +161,7 @@ static void factory_build(Prefab *p, const FactoryLot *L) {
         }
         if (!ok) fac_routeFail++;
         prevPile = hop; prevWorks = wk;
-        sx = wx + T->w + 4;
+        sx = wx + T->w + 4 + gapX;
     }
     pf_finish(p);
     {   // the last workshop's output to the finished-goods store
@@ -173,7 +179,10 @@ static void factory_build(Prefab *p, const FactoryLot *L) {
     for (int x = xa; x <= xb; x++) pf_floor(p, x, yO + 1, z, mCon, corr);
     gal_hwall(p, xa, xb, yO + 2, z, mBrick);
     pf_door(p, xa + 4, yO, z, 0, 0); pf_door(p, (xa + xb) / 2, yO, z, 0, 0);    // into the hall
-    struct { int kind, w; } rooms[] = { { RK_HALL, 4 }, { RK_OFFICE, 5 }, { RK_STAFF, 8 }, { RK_WC, 3 }, { RK_CHANGING, 4 } };
+    struct { int kind, w; } rooms0[] = { { RK_HALL, 4 }, { RK_OFFICE, 5 }, { RK_STAFF, 8 }, { RK_WC, 3 }, { RK_CHANGING, 4 } }, rooms[5];
+    rooms[0] = rooms0[0]; for (int i = 0; i < 4; i++) rooms[i + 1] = rooms0[ord[i]];
+    NB_GEN("the line %s, workshops %d m apart, annex: %s, %s, %s, %s", lineOff < 0 ? "near the back" : lineOff > 0 ? "near the front" : "mid-hall", 4 + gapX,
+           rk_name(rooms[1].kind), rk_name(rooms[2].kind), rk_name(rooms[3].kind), rk_name(rooms[4].kind));
     int rx = xa, rid[5], ra[5], rb[5];
     for (int i = 0; i < 5; i++) {
         int w = rooms[i].w; if (i == 4) w = xb - rx + 1;
@@ -185,17 +194,24 @@ static void factory_build(Prefab *p, const FactoryLot *L) {
         rx = rb[i] + 2;
     }
     pf_door(p, xa + 1, yF, z, u, 0);                                                 // the front door (staff key)
-    gal_windows(p, ra[1], rb[1], yF, z, 2); gal_windows(p, ra[2], rb[2], yF, z, 3);
-    // furnish: office, canteen, wc, lockers
-    gal_place(p, rg, rid[1], z, ra[1], yO + 3, rb[1], yF - 1, NB_FURN, NKP_FURN_DESK, PL_WALL, 0, 0);
-    gal_place(p, rg, rid[1], z, ra[1], yO + 3, rb[1], yF - 1, NB_FURN, NK_FURN_CHAIR, PL_ANY, 0, 0);
-    row_table(p, rg, rid[2], z, ra[2], yO + 3, rb[2], yF - 1, 4);
-    gal_place(p, rg, rid[2], z, ra[2], yO + 3, rb[2], yF - 1, NB_WS, NK_WS_COUNTER, PL_WALL, 0, 0);
-    gal_place(p, rg, rid[2], z, ra[2], yO + 3, rb[2], yF - 1, NB_FURN, NK_FURN_TAP, PL_WALL, 0, 0);
-    gal_place(p, rg, rid[2], z, ra[2], yO + 3, rb[2], yF - 1, NB_FURN, NKP_FURN_FRIDGE, PL_WALL, 0, 0);
-    gal_place(p, rg, rid[3], z, ra[3], yO + 3, rb[3], yF - 1, NB_FURN, NK_FURN_TOILET, PL_WALL, 0, 0);
-    gal_place(p, rg, rid[3], z, ra[3], yO + 3, rb[3], yF - 1, NB_FURN, NKP_FURN_SINK, PL_WALL, 0, 0);
-    for (int k = 0; k < 3; k++) gal_place(p, rg, rid[4], z, ra[4], yO + 3, rb[4], yF - 1, NB_FURN, NKP_FURN_LOCKER, PL_WALL, 0, 0);
+    // furnish by kind (the seed may have shuffled them): office, canteen, wc, lockers
+    for (int i = 1; i < 5; i++) {
+        int r = rid[i], a = ra[i], b = rb[i], y0 = yO + 3, y1 = yF - 1;
+        switch (rooms[i].kind) {
+        case RK_OFFICE: gal_windows(p, a, b, yF, z, 2);
+            gal_place(p, rg, r, z, a, y0, b, y1, NB_FURN, NKP_FURN_DESK, PL_WALL, 0, 0);
+            gal_place(p, rg, r, z, a, y0, b, y1, NB_FURN, NK_FURN_CHAIR, PL_ANY, 0, 0); break;
+        case RK_STAFF: gal_windows(p, a, b, yF, z, 3);
+            row_table(p, rg, r, z, a, y0, b, y1, 4);
+            gal_place(p, rg, r, z, a, y0, b, y1, NB_WS, NK_WS_COUNTER, PL_WALL, 0, 0);
+            gal_place(p, rg, r, z, a, y0, b, y1, NB_FURN, NK_FURN_TAP, PL_WALL, 0, 0);
+            gal_place(p, rg, r, z, a, y0, b, y1, NB_FURN, NKP_FURN_FRIDGE, PL_WALL, 0, 0); break;
+        case RK_WC:
+            gal_place(p, rg, r, z, a, y0, b, y1, NB_FURN, NK_FURN_TOILET, PL_WALL, 0, 0);
+            gal_place(p, rg, r, z, a, y0, b, y1, NB_FURN, NKP_FURN_SINK, PL_WALL, 0, 0); break;
+        default: for (int k = 0; k < 3; k++) gal_place(p, rg, r, z, a, y0, b, y1, NB_FURN, NKP_FURN_LOCKER, PL_WALL, 0, 0);
+        }
+    }
     // roof
     for (int y = yB; y <= yF; y++) for (int x = x0; x <= x1; x++) { NbCell *c = pf_at(p, x, y, 1); c->flags |= NB_FLOOR; c->floorMat = mCon; }
     p->entX = xa + 1; p->entY = yF + 1;

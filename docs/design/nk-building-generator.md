@@ -555,6 +555,9 @@ What the seed decides, per building:
 | galerijflat | (the flat mix as before) a second, stair-only escape stair at the far end of a long block, the gallery 2 or 3 m deep |
 | street row | stairs mirrored in pairs or all on one side, gardens 4-6 m, houses 6-8 m wide, some houses a storey taller (a switchback stair) |
 | portiekflat | the two flats of a landing may differ (a one-bed beside a three-bed) |
+| factory | the line's row in the hall, the gap between workshops (when the lot allows), the order of the office annex's rooms. No mirror: navkit's workshop templates have one orientation, so a mirrored line would put the belts on the wrong tiles |
+| garment atelier | mirror (the side alley on either side) |
+| camping | pitches 8-10 m wide, the main road left / central / right, mirror (the reception on either side) |
 
 Found by the wider sweeps: a family's table could fail to fit in a tight galerij living room (the
 random tries missed; an exhaustive pass now follows them), and a real hole in the reach check: a flat
@@ -562,7 +565,7 @@ counted as reachable by stairs if ANY of its rooms was, so a flat cut off upstai
 through its storage box in the plinth. A household now counts only if every room it owns is reached
 (the old "ramp removed" sabotage test passed for that reason; it now fails as it should).
 
-Next: the factory, the atelier and the camping; the mall's L-shape and second anchor; irregular lots
+Next: the mall's L-shape and a second anchor, a shop plinth under the galerijflat, irregular lots
 (corners, L-shapes).
 
 ## Build order (each one adds what later ones need)

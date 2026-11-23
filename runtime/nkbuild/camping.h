@@ -81,7 +81,7 @@ static void camp_pitch_fill(Prefab *p, NbRng *rg, CampPitch *P) {
 
 static void camping_build(Prefab *p, const CampLot *L) {
     NbRng rng = { L->seed * 1103515245u + 12345 }; NbRng *rg = &rng;
-    const int PW = 8, PD = 9, BAND = PD + 3 + PD + 1;
+    const int PD = 9, BAND = PD + 3 + PD + 1;
     int nb = L->bands < 1 ? 1 : L->bands > 2 ? 2 : L->bands;
     int W = L->width < 48 ? 48 : L->width > NB_W ? NB_W : L->width;
     int yTop = 2, yEnt = yTop + nb * BAND, yFence = yEnt + 8, H = yFence + 4;
@@ -89,7 +89,13 @@ static void camping_build(Prefab *p, const CampLot *L) {
     gal_nunits = 0; gal_misfit = 0; memset(gal_misfit_by, 0, sizeof gal_misfit_by);
     camp_npitch = 0; camp_nsan = 0;
     const int z = 0, mWood = NK_MAT_PINE;
-    int cx = W / 2;
+    // VARIATION: the pitches' width (8-10 m), where the main road runs across the field, mirrored
+    // (the reception on either side of the road)
+    nb_gen_reset();
+    int PW = 8 + nb_pick(rg, 3), roadAt = nb_pick(rg, 3), mirror = nb_pick(rg, 2);
+    int cx = roadAt == 1 ? W / 3 : roadAt == 2 ? 2 * W / 3 : W / 2;
+    if (cx < 18) cx = 18; if (cx > W - 18) cx = W - 18;
+    NB_GEN("pitches %d m wide, the road %s, reception %s of the road", PW, cx < W / 2 - 2 ? (mirror ? "right of centre" : "left of centre") : cx > W / 2 + 2 ? (mirror ? "left of centre" : "right of centre") : "central", mirror ? "right" : "left");
     int biz = ++p->nunit; p->unitPeople[biz] = 0; p->unitShop[biz] = SHOP_CAMPING + 1;
     // the fence round the field, the entrance gap on the street
     gal_hwall(p, 1, W - 2, 1, z, mWood); gal_hwall(p, 1, W - 2, yFence, z, mWood);
@@ -176,6 +182,7 @@ static void camping_build(Prefab *p, const CampLot *L) {
     // the car park on the other side of the road
     for (int x = cx + 4; x < W - 4 && x < cx + 20; x += 2) pf_thing(p, NB_FURN, NKP_FURN_CAR, x, yEnt + 2, z);
     p->entX = cx; p->entY = yFence + 1;
+    if (mirror) { gal_mirror_x(p); for (int i = 0; i < camp_npitch; i++) { int a = p->w - 1 - camp_pitch[i].x1; camp_pitch[i].x1 = p->w - 1 - camp_pitch[i].x0; camp_pitch[i].x0 = a; } }
     pf_finish(p);
 }
 #endif

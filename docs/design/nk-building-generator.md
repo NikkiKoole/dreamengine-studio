@@ -807,6 +807,45 @@ staff passage bricked up (staff route), the consulting rooms' back doors bricked
 escape), the patients' toilet gone (wc), no intake desk (counter), the back door without a panic bar
 (escape), the street door left unlocked (hours). 200 practices clean.
 
+## Hospital: a 1990s general hospital as a slab (`runtime/nkbuild/hospital.h`, norms `nb_hospital`)
+
+One hospital (`SHOP_HOSPITAL`, a business where people sleep). Every floor is the same skeleton: a
+BED-WIDE corridor (3 m) with 6 m rooms on both sides, a stair at each end, and the CORE in the middle: the
+main stair, two BED LIFTS (2 x 2 lift cells: a bed and its porter) and two visitors' lifts in the lift
+lobby, double doors into the wings. The ground floor: the ENTRANCE HALL on the street (reception), the
+OUTPATIENT CLINICS in one wing (a waiting room, consulting rooms), the EMERGENCY DEPARTMENT in the other
+(its own waiting room off the hall, treatment rooms, the resuscitation room) with the AMBULANCE BAY at its
+end. The first floor: a ward, and the OPERATING SUITE, a clean zone (theatres with an operating table,
+recovery) entered only through the staff's CHANGING ROOMS or the PATIENT TRANSFER (beds), its stair door an
+emergency exit only (a lock nobody holds, with a panic bar). Above: WARDS. A wing is one nursing unit, or
+two when it runs past ~40 m: patient rooms (4-bed and single, double doors, a sink), and in the middle
+of the unit the NURSES' STATION (a window on the corridor) with the sluice room, a bathroom, toilets and a
+pantry; the DAY ROOM sits over the hall. Visitors 14-20, at the wings' double doors.
+
+**Hospital norms** (`nb_hospital`): BEDS (a 2 x 2 bed, no steps, through double doors and the bed lifts,
+from the street to every patient room, theatre and the recovery), A LIFT OUT (the same with either bed
+lift out of order; two needed), CLEAN (even with the staff's keys, the theatres and the recovery are
+reached only through a changing room or the transfer), WARDS (a patient room: 4 beds at most, 8 m2 a bed,
+a sink, every bed within 6 m of a window; a ward: a toilet per 6 beds, a bath or shower, a sluice room, a
+nurses' station, a pantry), NURSES (every patient room's door within 25 m of a station, along the
+corridor), VISITORS (at 15:00 every patient room and nothing staff-only; at 22:00 no patient room),
+EMERGENCY (from the ambulance bay every treatment room and a bed lift on the ground floor without the
+entrance hall or a stair), ESCAPE (every corridor, lobby, the hall, the waiting and day rooms).
+
+Building it found three holes in the shared escape check (`nb_escape_rooms`): a DOUBLE door counted as
+two ways out (blocking a door now blocks its whole doorway); the skipOwn exemption ("a room's own door may
+be on both ways", meant for a cell) also excused a corridor whose only way out was its own doorway (now
+only a LEAF room is exempt, one whose doors lead to at most one way on, and never a corridor, lobby or
+stair); and a ward's patient rooms made it slow (a door into a dead-end room needs no walk: 147 -> 32 ms
+on the biggest hospital). Every building's sweeps and sabotage tests still pass and fail as before.
+
+Proven able to fail (`neg23`): one bed lift out (a lift out), both out (beds, a lift out, emergency), a
+patient room with a single door (beds), the theatres' stair door on the staff's key (clean zone), a
+floor's nurses' stations cleared out, a floor's toilets gone, the patient rooms' sinks out, a floor's
+windows bricked up (wards), the wards and the front door open till midnight, the sluice rooms left
+unlocked (visitors), the ambulance door and its stair's door bricked up (emergency), the end stairs walled
+off from the wards (escape). 200 hospitals clean.
+
 ## Variation (the seed decides the building, not just the furniture)
 
 Until the castle, the seed mostly moved doors and furniture; the shelter, the prison and the station
@@ -835,6 +874,7 @@ What the seed decides, per building:
 | garment atelier | mirror (the side alley on either side) |
 | camping | pitches 8-10 m wide, the main road left / central / right, mirror (the reception on either side) |
 | factory-kitchen | the three lines' order north to south, how far into the hall the hearths stand (0, 2 or 4 m) |
+| hospital | mirrored (the emergency and the operating suite at either end), the core off centre, the wards' room mix (4-bed and single rooms, 4-bed rooms with singles between, 4-bed rooms only) |
 | GP practice | mirrored (the pharmacy at either end), each treatment room left or right of its consulting room, the patients' wc and treatment room by the hall or at the far end |
 | primary school | the yard's depth (+0/2/4 m over what the pupils need), the aula off centre, the staff on the aula's west or east side, the playground gate at the side or the back |
 | office block | the court's depth (10-14 m), the firms' width (8-12 m, so their number), the hall off centre, which side of it the canteen stands, each firm's storeroom left or right of its showroom |
@@ -889,7 +929,7 @@ Next: more irregular lots (an L-shaped plot, a wedge).
    treatment room), patient and staff routes.
 8. ~~Railway / metro station~~: big public hall, platforms (navkit trains), ticket barriers, shops, warm
    all night.
-9. **Hospital**: all of the above plus bed-wide corridors and lifts, clean zones entered only through a
+9. ~~Hospital~~: all of the above plus bed-wide corridors and lifts, clean zones entered only through a
    changing room, separate flows.
 10. **Power plant**: machine hall, trained-staff zones, fuel by rail or belt, a site-scale chain.
 

@@ -212,6 +212,7 @@ static NbAccessScore nb_access(const Prefab *p) {
         if (p->upDeliver) nb_shop_need[u][SC_DELIVER] = 0;   // stocked up the goods lift: norms.h nb_unite judges that route
         if (p->unitShop[u] - 1 == SHOP_FKITCHEN) { nb_shop_need[u][SC_SELL] = 1; nb_shop_need[u][SC_DISPLAY] = nb_shop_need[u][SC_DELIVER] = 0; }   // its canteen sells; flow.h judges the goods
         if (p->unitShop[u] - 1 == SHOP_KINDERGARTEN) nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DISPLAY] = nb_shop_need[u][SC_DELIVER] = 0;   // it minds children
+        if (p->unitShop[u] - 1 == SHOP_HOSPITAL) nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DISPLAY] = nb_shop_need[u][SC_DELIVER] = 0;   // it heals (norms.h nb_hospital)
         if (p->unitShop[u] - 1 == SHOP_GP) nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DISPLAY] = nb_shop_need[u][SC_DELIVER] = 0;   // it cures (norms.h nb_gp)
         if (p->unitShop[u] - 1 == SHOP_SCHOOL) nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DISPLAY] = nb_shop_need[u][SC_DELIVER] = 0;   // it teaches (norms.h nb_school)
         if (p->unitShop[u] - 1 == SHOP_CASTLE) nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DISPLAY] = nb_shop_need[u][SC_DELIVER] = 0;   // a castle keeps, it doesn't sell
@@ -223,7 +224,8 @@ static NbAccessScore nb_access(const Prefab *p) {
         if (seatsBad) for (int k = 0; k < seatsBad; k++) nb_note(NF_BUG, "a guest seat no one can use");
         // guest toilets: more than 10 seats needs two (gents, ladies), more than 50 a third, and a sink
         nb_shop_need[u][SC_WC] = seats > 10;
-        if (p->unitShop[u] - 1 == SHOP_GP) nb_shop_need[u][SC_WC] = 0;   // a patient's chair is not a guest's: nb_gp judges the patients' toilet
+        if (p->unitShop[u] - 1 == SHOP_GP) nb_shop_need[u][SC_WC] = 0;
+        if (p->unitShop[u] - 1 == SHOP_HOSPITAL) nb_shop_need[u][SC_WC] = 0;   // (nb_hospital judges its toilets per ward)   // a patient's chair is not a guest's: nb_gp judges the patients' toilet
         nb_shop_can[u][SC_WC] = wcs >= (seats > 50 ? 3 : 2) && washing;
         s.seats += seats; s.guestWcs += wcs;
         nb_shop_can[u][SC_DISPLAY] = disp > 0 && !dispLost;

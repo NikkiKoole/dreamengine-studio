@@ -59,9 +59,12 @@ static int nb_escape_exits(const Prefab *p, int r, int bx, int by, int bz) {
 // TWO INDEPENDENT WAYS OUT for every room r with want[r]: it reaches 2+ exits fleeing a fire (no keys:
 // unlocked doors, panic bars, staff release), and no single door cuts it off. Fast: the walk is
 // symmetric, so per door on any room's way ONE walk out from the exits (with that door blocked) answers
-// for every room at once. skipOwn: a room's own doors are exempt (a cell's door); shopOpen: a shop's own
+// for every room at once. skipOwn: a leaf room's own doors are exempt (a cell's door, a dormitory's off its corridor; a corridor's never); shopOpen: a shop's own
 // doors count as open (its shutter is up while it trades). Returns the first failing room (0 = none),
 // *why 1 = fewer than 2 exits (*n of them), 2 = both ways out pass one door.
+// circulation: rooms people pass through on their way out. Never exempt from "two independent ways"
+static int rk_circulation(int k) { return k == RK_HALL || k == RK_LOBBY || k == RK_GALLERY || k == RK_STAIR || k == RK_ARCADE || k == RK_CONCOURSE ||
+                                          k == RK_BRIDGE || k == RK_FOYER || k == RK_SERVICE || k == RK_STREET || k == RK_WALLWALK; }
 static int nb_escape_rooms(const Prefab *p, const uint8_t *want, int skipOwn, int shopOpen, int *why, int *n) {
     static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
     static uint8_t onWayAll[NB_Z][NB_H][NB_W]; memset(onWayAll, 0, sizeof onWayAll[0] * p->d);
@@ -85,17 +88,42 @@ static int nb_escape_rooms(const Prefab *p, const uint8_t *want, int skipOwn, in
         for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++)
             if (nb_walked[z][y][x] && p->c[z][y][x].cell == NK_CELL_DOOR && !nb_is_exit(p, x, y, z)) onWayAll[z][y][x] = 1;
     }
+    // a DEAD-END room (every door of it leads to one and the same place, and it isn't asked about) can't lie on
+    // anyone else's way out: blocking its own door cuts off only itself, so that door needs no walk
+    static int nbr[NB_MAXROOM][4]; static uint8_t nn[NB_MAXROOM], multi[NB_MAXROOM], leaf[NB_MAXROOM];
+    for (int r = 0; r < p->nroom; r++) { nn[r] = 0; multi[r] = 0; leaf[r] = 0; }
+    for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
+        if (p->c[z][y][x].cell != NK_CELL_DOOR) continue;
+        int side[4], ns2 = 0;
+        for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d]; if (!pf_walkable(p, nx, ny, z) || (pf_in(p, nx, ny, z) && p->c[z][ny][nx].cell == NK_CELL_DOOR)) continue;
+            int q = pf_in(p, nx, ny, z) ? p->c[z][ny][nx].room : 0;
+            if (!q && z > 0) continue;   // a room-less cell upstairs is a gap in the plan, not the way out
+            side[ns2++] = q; }
+        for (int i = 0; i < ns2; i++) for (int j = 0; j < ns2; j++) { int a = side[i], b = side[j]; if (a == b || !a) continue;
+            int seen = 0; for (int k = 0; k < nn[a]; k++) if (nbr[a][k] == b) seen = 1;
+            if (!seen && nn[a] < 4) nbr[a][nn[a]++] = b; }
+    }
+    for (int r = 1; r < p->nroom; r++) multi[r] = nn[r] >= 2;
+    for (int r = 1; r < p->nroom; r++) { int onward = 0;   // a LEAF: at most one of the places its doors lead is a way on (the rest are dead ends: its washroom)
+        for (int k = 0; k < nn[r]; k++) { int q = nbr[r][k]; if (!q || multi[q]) onward++; }
+        leaf[r] = onward <= 1 && !rk_circulation(p->room[r].kind); }
     static uint8_t out[NB_MAXROOM];
     for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
         if (!onWayAll[z][y][x]) continue;
+        int deadEnd = 0;
+        for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d]; if (!pf_in(p, nx, ny, z)) continue; int r = p->c[z][ny][nx].room;
+            if (r && !want[r] && !multi[r] && nn[r]) deadEnd = 1; }
+        if (deadEnd) continue;
         memset(nb_seed, 0, sizeof nb_seed[0] * p->d); memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d);
         for (int ey = 0; ey < p->h; ey++) for (int ex = 0; ex < p->w; ex++)
             if (nb_is_exit(p, ex, ey, 0) && nb_door_open_for(p, ex, ey, 0, -1)) nb_seed[0][ey][ex] = 1;
         nb_avoid[z][y][x] = 1;
+        for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d];   // the whole doorway: a double door is one way, not two
+            for (int k = 0; k < 3 && pf_in(p, nx, ny, z) && p->c[z][ny][nx].cell == NK_CELL_DOOR; k++, nx += dx[d], ny += dy[d]) nb_avoid[z][ny][nx] = 1; }
         nb_walk(p, -1, WALK_SEEDED);
         memset(out, 0, sizeof out);
         for (int i = 0; i < ns; i++) if (nb_walked[sz[i]][sy[i]][sx[i]]) out[sr[i]] = 1;
-        for (int r = 1; r < p->nroom; r++) if (want[r] && p->room[r].cells && !out[r] && !(skipOwn && nb_door_of(p, r, x, y, z))) { *why = 2; return r; }
+        for (int r = 1; r < p->nroom; r++) if (want[r] && p->room[r].cells && !out[r] && !(skipOwn && leaf[r] && nb_door_of(p, r, x, y, z))) { *why = 2; return r; }   // (skipOwn: only a leaf room's own door, a cell's; never a corridor's)
     }
     return 0;
 }
@@ -1761,6 +1789,182 @@ static NbGpScore nb_gp(const Prefab *p) {
     s.can[GP_HOURS] = open && !night;
     if (!open) nb_note(NF_NORM, "the waiting room is shut at 10:00"); if (night) nb_note(NF_NORM, "the practice is open at 22:00");
 #undef GP_CLINIC
+    return s;
+}
+
+// ---------- HOSPITAL norms (unitShop SHOP_HOSPITAL) ----------
+//   BEDS       a bed (2 x 2: the bed and its porter, no steps, through double doors, in the bed lifts) gets
+//              from the street or the ambulance bay to every patient room, theatre and the recovery
+//   A LIFT OUT the same with either bed lift out of order (and there are two)
+//   CLEAN      the operating theatres and the recovery: even with the staff's keys, the only ways in are
+//              through a changing room or the patient transfer
+//   WARDS      a patient room: at most 4 beds, 8 m2 a bed, a sink, every bed within 6 m of a window; a ward
+//              (the rooms off one corridor): a toilet per 6 beds, a bath or shower, a sluice room, a
+//              nurses' station, a pantry
+//   NURSES     every patient room's door within 25 m of its ward's nurses' station, along the corridor
+//   VISITORS   at 15:00 a visitor from the street reaches every patient room and nothing that is staff-only;
+//              at 22:00 no patient room
+//   EMERGENCY  from the ambulance bay, the staff reach every treatment room of the emergency department and
+//              a bed lift on the ground floor, without crossing the entrance hall or taking a stair
+//   ESCAPE     every corridor, lobby, the entrance hall, waiting room and day room: 2 exits in a fire, no
+//              single door on both ways (a patient room opens only onto its corridor: that covers it)
+enum { HN_BEDS, HN_LIFTS, HN_CLEAN, HN_WARDS, HN_NURSES, HN_VISIT, HN_EMERGENCY, HN_ESCAPE, HN_COUNT };
+static const char *hn_name(int c) { static const char *n[] = { "beds", "a lift out", "clean zone", "wards", "nurses near", "visitors", "emergency", "escape" }; return n[c]; }
+typedef struct { int hospitals, beds, wards, theatres, bedLifts, can[HN_COUNT], need[HN_COUNT]; } NbHospScore;
+static uint8_t hn_bedSeen[NB_Z][NB_H][NB_W], hn_bedRoom[NB_MAXROOM];
+static int hn_lx[8], hn_ly[8], hn_nl;
+static int hn_bed_ok(const Prefab *p, int x, int y, int z, int off) {
+    for (int k = 0; k < 4; k++) { int cx = x + (k & 1), cy = y + (k >> 1);
+        if (!pf_in(p, cx, cy, z) || !pf_walkable(p, cx, cy, z)) return 0;
+        const NbCell *c = &p->c[z][cy][cx];
+        if (nk_is_ramp(c->cell) || nk_is_ladder(c->cell) || c->cell == NKP_CELL_RAILING || (c->flags & NB_BLOCKED)) return 0;
+        if (off >= 0 && cx >= hn_lx[off] && cx <= hn_lx[off] + 1 && cy >= hn_ly[off] && cy <= hn_ly[off] + 1) return 0; }
+    return 1;
+}
+static int hn_bed_lift(const Prefab *p, int x, int y, int z) { for (int k = 0; k < 4; k++) if (p->c[z][y + (k >> 1)][x + (k & 1)].cell != NK_CELL_ELEVATOR) return 0; return 1; }
+static void hn_beds_walk(const Prefab *p, int off) {
+    static int16_t qx[NB_W * NB_H * 4], qy[NB_W * NB_H * 4]; static int8_t qz[NB_W * NB_H * 4];
+    memset(hn_bedSeen, 0, sizeof hn_bedSeen[0] * p->d); memset(hn_bedRoom, 0, sizeof hn_bedRoom);
+    int h = 0, n = 0, cap = NB_W * NB_H * 4;
+#define HB_PUSH(X, Y, Z) do { if ((X) >= 0 && (Y) >= 0 && (X) + 1 < p->w && (Y) + 1 < p->h && !hn_bedSeen[Z][Y][X] && hn_bed_ok(p, X, Y, Z, off) && n < cap) { hn_bedSeen[Z][Y][X] = 1; qx[n] = X; qy[n] = Y; qz[n++] = Z; } } while (0)
+    for (int y = 0; y + 1 < p->h; y++) for (int x = 0; x + 1 < p->w; x++) {
+        int out = 1; for (int k = 0; k < 4; k++) { const NbCell *c = &p->c[0][y + (k >> 1)][x + (k & 1)]; if (c->room || c->cell != NK_CELL_AIR) out = 0; }
+        if (out) HB_PUSH(x, y, 0); }
+    static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
+    while (h < n) {
+        int x = qx[h], y = qy[h], z = qz[h++];
+        for (int k = 0; k < 4; k++) { int r = p->c[z][y + (k >> 1)][x + (k & 1)].room; if (r) hn_bedRoom[r] = 1; }
+        for (int d = 0; d < 4; d++) HB_PUSH(x + dx[d], y + dy[d], z);
+        if (hn_bed_lift(p, x, y, z)) { if (z + 1 < p->d && hn_bed_lift(p, x, y, z + 1)) HB_PUSH(x, y, z + 1); if (z > 0 && hn_bed_lift(p, x, y, z - 1)) HB_PUSH(x, y, z - 1); }
+    }
+#undef HB_PUSH
+}
+static NbHospScore nb_hospital(const Prefab *p) {
+    NbHospScore s = { 0 };
+    char m[96];
+    int nu = p->nunit < 511 ? p->nunit : 511, u = 0;
+    for (int k = 1; k <= nu; k++) if (p->unitShop[k] == SHOP_HOSPITAL + 1) u = k;
+    if (!u) return s;
+    s.hospitals = 1; for (int c = 0; c < HN_COUNT; c++) s.need[c] = 1;
+    static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
+    // the bed lifts: 2 x 2 blocks of lift cells on the ground floor
+    hn_nl = 0;
+    for (int y = 0; y + 1 < p->h; y++) for (int x = 0; x + 1 < p->w; x++) if (hn_bed_lift(p, x, y, 0) && hn_nl < 8) {
+        int dup = 0; for (int i = 0; i < hn_nl; i++) if (abs(hn_lx[i] - x) <= 1 && abs(hn_ly[i] - y) <= 1) dup = 1;
+        if (!dup) { hn_lx[hn_nl] = x; hn_ly[hn_nl++] = y; } }
+    s.bedLifts = hn_nl;
+#define HN_BEDROOM(k) ((k) == RK_WARD || (k) == RK_THEATRE || (k) == RK_RECOVERY)
+    // ---- BEDS ----
+    hn_beds_walk(p, -1);
+    int lost = 0;
+    static uint8_t all[NB_MAXROOM]; memcpy(all, hn_bedRoom, sizeof all);
+    for (int r = 1; r < p->nroom; r++) if (p->room[r].unit == u && p->room[r].cells && HN_BEDROOM(p->room[r].kind) && !all[r]) lost++;
+    s.can[HN_BEDS] = !lost; if (lost) { snprintf(m, sizeof m, "%d patient rooms or theatres a bed can't reach", lost); nb_note(NF_NORM, m); }
+    // ---- A LIFT OUT ----
+    int liftBad = hn_nl < 2;
+    if (hn_nl < 2) { snprintf(m, sizeof m, "%d bed lift%s (2 needed)", hn_nl, hn_nl == 1 ? "" : "s"); nb_note(NF_NORM, m); }
+    for (int i = 0; i < hn_nl && !liftBad; i++) {
+        hn_beds_walk(p, i);
+        int miss = 0; for (int r = 1; r < p->nroom; r++) if (all[r] && p->room[r].unit == u && HN_BEDROOM(p->room[r].kind) && !hn_bedRoom[r]) miss++;
+        if (miss) { liftBad = 1; snprintf(m, sizeof m, "with one bed lift out, %d rooms cut off from the beds", miss); nb_note(NF_NORM, m); } }
+    s.can[HN_LIFTS] = !liftBad;
+    // ---- CLEAN ----
+    int theatres = 0; for (int r = 1; r < p->nroom; r++) if (p->room[r].unit == u && p->room[r].cells && p->room[r].kind == RK_THEATRE) theatres++;
+    s.theatres = theatres;
+    if (theatres) {
+        memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d);
+        for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int r = p->c[z][y][x].room; if (r && (p->room[r].kind == RK_CHANGING || p->room[r].kind == RK_TRANSFER)) nb_avoid[z][y][x] = 1; }
+        nb_hour = -1; nb_walk(p, u, WALK_NO_PAY);
+        int dirty = 0; for (int r = 1; r < p->nroom; r++) if ((p->room[r].kind == RK_THEATRE || p->room[r].kind == RK_RECOVERY) && p->room[r].cells && of_room_reached(p, r)) dirty++;
+        s.can[HN_CLEAN] = !dirty; if (dirty) { snprintf(m, sizeof m, "%d theatres or recovery reached without changing or the transfer", dirty); nb_note(NF_NORM, m); }
+    } else s.need[HN_CLEAN] = 0;
+    // ---- WARDS + NURSES: the rooms off each corridor ----
+    static int beds[NB_MAXROOM], area[NB_MAXROOM], sinkIn[NB_MAXROOM], dark[NB_MAXROOM];
+    memset(beds, 0, sizeof beds); memset(area, 0, sizeof area); memset(sinkIn, 0, sizeof sinkIn); memset(dark, 0, sizeof dark);
+    for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) area[p->c[z][y][x].room]++;
+    for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; int r = p->c[t->z][t->y][t->x].room; if (!r || p->room[r].kind != RK_WARD) continue;
+        if (nb_has_cap(t, NKP_CAP_WASHING)) sinkIn[r] = 1;
+        if (t->kind == NB_FURN && t->type == NKP_FURN_HOSPITAL_BED) { beds[r]++; s.beds++;
+            int lit = 0;
+            for (int y = t->y - 6; y <= t->y + 6 && !lit; y++) for (int x = t->x - 6; x <= t->x + 6 && !lit; x++) {
+                if (!pf_in(p, x, y, t->z) || (x - t->x) * (x - t->x) + (y - t->y) * (y - t->y) > 36) continue;
+                const NbCell *c = &p->c[t->z][y][x]; if (c->cell != NK_CELL_WINDOW || c->wallMat != NK_MAT_GLASS) continue;
+                for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d]; if (pf_in(p, nx, ny, t->z) && p->c[t->z][ny][nx].room == r) lit = 1; } }
+            if (!lit) dark[r]++; } }
+    int roomBad = 0;
+    for (int r = 1; r < p->nroom; r++) { if (p->room[r].kind != RK_WARD || !p->room[r].cells) continue;
+        if (beds[r] > 4 || area[r] < 8 * beds[r] || !sinkIn[r] || dark[r]) { roomBad++;
+            snprintf(m, sizeof m, "a patient room: %d beds in %d m2%s%s", beds[r], area[r], sinkIn[r] ? "" : ", no sink", dark[r] ? ", beds far from the window" : ""); nb_note(NF_NORM, m); } }
+    int wardBad = 0, farBad = 0;
+    for (int c = 1; c < p->nroom; c++) {
+        if (p->room[c].kind != RK_HALL || p->room[c].unit != u || !p->room[c].cells) continue;
+        int z = p->room[c].z;
+        static uint8_t on[NB_MAXROOM]; memset(on, 0, sizeof on);   // rooms with a door onto this corridor
+        for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
+            if (p->c[z][y][x].cell != NK_CELL_DOOR || !nb_door_of(p, c, x, y, z)) continue;
+            for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d]; if (pf_in(p, nx, ny, z) && p->c[z][ny][nx].room && p->c[z][ny][nx].room != c) on[p->c[z][ny][nx].room] = 1; } }
+        int wb = 0, wc = 0, bath = 0, sluice = 0, station = 0, pantry = 0;
+        for (int r = 1; r < p->nroom; r++) if (on[r] && p->room[r].kind == RK_WARD) wb += beds[r];
+        if (!wb) continue;
+        s.wards++;
+        for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; int r = p->c[t->z][t->y][t->x].room; if (!r || !on[r]) continue; int k = p->room[r].kind;
+            if (k == RK_WC && nb_has_cap(t, NKP_CAP_TOILET)) wc++;
+            if (k == RK_BATH && t->kind == NB_FURN && (t->type == NKP_FURN_BATH || t->type == NKP_FURN_SHOWER)) bath = 1;
+            if (k == RK_SLUICE && nb_has_cap(t, NKP_CAP_WASHING)) sluice = 1;
+            if (k == RK_OFFICE && t->kind == NB_FURN && t->type == NKP_FURN_DESK) station = r;
+            if (k == RK_KITCHEN && nb_has_cap(t, NK_CAP_WATER_SOURCE)) pantry = 1; }
+        int need = (wb + 5) / 6;
+        if (wc < need || !bath || !sluice || !station || !pantry) { wardBad++;
+            snprintf(m, sizeof m, "a ward of %d beds: %d toilets (%d)%s%s%s%s", wb, wc, need, bath ? "" : ", no bath", sluice ? "" : ", no sluice", station ? "" : ", no station", pantry ? "" : ", no pantry"); nb_note(NF_NORM, m); }
+        // NURSES: walking distance along the corridor from the station's door to each patient room's door
+        if (station) {
+            static int16_t dist[NB_H][NB_W]; static int16_t qx[NB_W * NB_H], qy[NB_W * NB_H]; int h = 0, n = 0;
+            for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) dist[y][x] = -1;
+            for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) if (p->c[z][y][x].cell == NK_CELL_DOOR && nb_door_of(p, c, x, y, z)) {   // from every station's door on this corridor (a long wing has two units)
+                int st = 0; for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d]; int q = pf_in(p, nx, ny, z) ? p->c[z][ny][nx].room : 0;
+                    if (q && p->room[q].kind == RK_OFFICE) for (int i = 0; i < p->nthing; i++) if (p->thing[i].z == z && p->thing[i].type == NKP_FURN_DESK && p->c[z][p->thing[i].y][p->thing[i].x].room == q) st = 1; }
+                if (st) { dist[y][x] = 0; qx[n] = x; qy[n++] = y; } }
+            while (h < n) { int x = qx[h], y = qy[h++];
+                for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d]; if (!pf_in(p, nx, ny, z) || dist[ny][nx] >= 0) continue;
+                    const NbCell *q = &p->c[z][ny][nx]; if (!(q->room == c || (q->cell == NK_CELL_DOOR && nb_door_of(p, c, nx, ny, z)))) continue;
+                    dist[ny][nx] = dist[y][x] + 1; if (q->cell != NK_CELL_DOOR) { qx[n] = nx; qy[n++] = ny; } } }
+            for (int r = 1; r < p->nroom; r++) { if (!on[r] || p->room[r].kind != RK_WARD) continue;
+                int best = 9999; for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) if (dist[y][x] >= 0 && p->c[z][y][x].cell == NK_CELL_DOOR && nb_door_of(p, r, x, y, z) && dist[y][x] < best) best = dist[y][x];
+                if (best > 25) { farBad++; snprintf(m, sizeof m, "a patient room %d m from the nurses' station (25)", best == 9999 ? -1 : best); nb_note(NF_NORM, m); } }
+        }
+    }
+    s.can[HN_WARDS] = !roomBad && !wardBad; s.can[HN_NURSES] = !farBad;
+    // ---- VISITORS ----
+    memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d);
+    nb_hour = 15; nb_walk(p, 0, WALK_NO_PAY);
+    int unseen = 0, staffOnly = 0;
+    for (int r = 1; r < p->nroom; r++) { if (!p->room[r].cells) continue; int got = of_room_reached(p, r);
+        if (p->room[r].kind == RK_WARD && !got) unseen++;
+        if (got && !p->room[r].pub && !rk_outdoor(p->room[r].kind)) { staffOnly++; snprintf(m, sizeof m, "a visitor can walk into a %s", rk_name(p->room[r].kind)); nb_note(NF_NORM, m); } }
+    nb_hour = 22; nb_walk(p, 0, WALK_NO_PAY); nb_hour = -1;
+    int night = 0; for (int r = 1; r < p->nroom; r++) if (p->room[r].kind == RK_WARD && p->room[r].cells && of_room_reached(p, r)) night++;
+    s.can[HN_VISIT] = !unseen && !staffOnly && !night;
+    if (unseen) { snprintf(m, sizeof m, "%d patient rooms visitors can't reach at 15:00", unseen); nb_note(NF_NORM, m); }
+    if (night) { snprintf(m, sizeof m, "%d patient rooms open to visitors at 22:00", night); nb_note(NF_NORM, m); }
+    // ---- EMERGENCY ----
+    memset(nb_seed, 0, sizeof nb_seed[0] * p->d); memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d);
+    for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { const NbCell *c = &p->c[z][y][x];   // on the ground floor, never the hall or a stair
+        if (z == 0 && !c->room && c->cell == NK_CELL_AIR) nb_seed[0][y][x] = 1;
+        if (z > 0 || nk_is_ramp(c->cell) || (c->room && (p->room[c->room].kind == RK_FOYER || p->room[c->room].kind == RK_STAIR))) nb_avoid[z][y][x] = 1; }
+    nb_walk(p, u, WALK_SEEDED);
+    int sehMiss = 0, liftOk = 0, sehN = 0;
+    for (int r = 1; r < p->nroom; r++) if (p->room[r].kind == RK_EXAM && p->room[r].unit == u && p->room[r].z == 0 && p->room[r].cells) { sehN++; if (!of_room_reached(p, r)) sehMiss++; }
+    for (int i = 0; i < hn_nl; i++) if (nb_walked[0][hn_ly[i]][hn_lx[i]]) liftOk = 1;
+    s.can[HN_EMERGENCY] = sehN && !sehMiss && liftOk;
+    if (!s.can[HN_EMERGENCY]) { snprintf(m, sizeof m, "from the ambulance bay: %d of %d treatment rooms, %s", sehN - sehMiss, sehN, liftOk ? "a bed lift" : "no bed lift"); nb_note(NF_NORM, m); }
+    // ---- ESCAPE ----
+    { static uint8_t want[NB_MAXROOM]; memset(want, 0, sizeof want);
+      for (int r = 1; r < p->nroom; r++) { int k = p->room[r].kind; want[r] = p->room[r].unit == u && p->room[r].pub && (k == RK_HALL || k == RK_LOBBY || k == RK_FOYER || k == RK_WAITING || k == RK_DAYROOM); }   // (a patient room opens only onto its ward's corridor: the corridor's two ways are its)
+      int why, n, bad = nb_escape_rooms(p, want, 1, 0, &why, &n);
+      s.can[HN_ESCAPE] = !bad;
+      if (why == 1) { snprintf(m, sizeof m, "a %s (floor %d): %d way%s out in a fire (2 needed)", rk_name(p->room[bad].kind), p->room[bad].z, n, n == 1 ? "" : "s"); nb_note(NF_NORM, m); }
+      if (why == 2) { snprintf(m, sizeof m, "a %s (floor %d): both ways out pass the same door", rk_name(p->room[bad].kind), p->room[bad].z); nb_note(NF_NORM, m); } }
+#undef HN_BEDROOM
     return s;
 }
 #endif

@@ -8,7 +8,8 @@ above; B in the cart), with **access** (locks, public rooms) and **shop** checks
 120 rows. Third type works: the **supermarket** (self-service: turnstile in, checkouts out), with
 pay / aisle / queue / staff / bottle checks; 0 failures over 200 mixed buildings (40 markets, 120
 rows, 20 flats). Fourth type works: the **portiekflat** (walk-up, a key per stairwell); 0 failures
-over 190 mixed buildings. Next: the cafe (see "Build order").
+over 190 mixed buildings. Fifth: the **cafe** (public toilets, guest seats, serving from the kitchen);
+0 failures over 220 mixed buildings. Next: the small factory (see "Build order").
 
 ## What this is
 
@@ -194,10 +195,38 @@ Both proven able to fail (a street door given the next stairwell's lock; a hole 
 
 The prefab is now 128 cells wide (x is stored as an int8: 127 is the last cell).
 
+## Cafe (`runtime/nkbuild/row.h`, `row_cafe_ground`)
+
+A Dutch brown cafe on a **double-width street-row lot** (13-15 m), the owner's flat above (the
+shop-house upstairs). It is a street-row lot type (`SHOP_CAFE`), so it turns up in mixed streets; its
+top-bar button shows it with a few row-house neighbours (`RowLot.force`). Ground floor:
+- the cafe room: the bar along the far wall (staff behind it, a BEER_TAP, the till at its street end,
+  stools on the guest side) and as many 4- and 2-seat tables as fit with the room still walkable;
+- the back band, from the stair side: stockroom with the back door (crates), the **public toilets**
+  (a lobby with two sinks, gents and ladies cubicles), the **cafe kitchen** whose staff-only door opens
+  behind the bar;
+- a **terrace** on the pavement: public, outdoors, two small tables.
+
+New checks (shop checks, counted per need):
+- **seats**: every guest chair sits at a table or the bar and a guest can reach it (a chair right
+  next to a till is the cashier's, not a guest seat: the supermarket taught that);
+- **guest wc**: more than 10 seats needs 2 public toilets (more than 50: 3) and a sink guests reach;
+- **serve**: a walk from the kitchen's stove, with the keeper's keys and the toilets closed off,
+  reaches every guest table; and there are drinks on tap the keeper reaches.
+Display is no longer asked of a cafe or a snack bar (they serve, they don't show goods). All proven
+able to fail: a kitchen door moved into the toilet lobby, a toilet removed, no beer tap, a table taken
+away from its chairs, the kitchen door left unlocked.
+
+Found on the way: the street row had been drawing its shop kinds from the whole SHOP list since the
+supermarket joined it; it now picks from an explicit `ROW_SHOPS` list.
+
+New proposed vocabulary: BEER_TAP (a new capability, DRINKS); room kinds cafe, cafe kitchen, toilet
+lobby, terrace. navkit reads the cafe room as DINING (its tables and chairs), close to right.
+
 ## Build order (each one adds what later ones need)
 
 1. ~~Portiekflat~~: a key per entrance, ground-floor flats.
-2. **Cafe / eetcafe**: public toilets, seats counted against guests, kitchen behind the bar serving out.
+2. ~~Cafe / eetcafe~~: public toilets, seats counted against guests, kitchen behind the bar serving out.
 3. **Small factory**: production chains (goods in, stations in order, goods out; navkit's workshops and
    belts), loading docks, dirty zones.
 4. **Office block**: a reception desk that gates who goes further, desk workplaces, a second escape

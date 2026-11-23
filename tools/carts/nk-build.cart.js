@@ -1,7 +1,7 @@
 // config for nk-build.c — the building-kind toolbar icons, drawn with sprite-draw.js.
 // The world itself is drawn procedurally (cells, glyphs); these sprites are CHROME: one 16x16
 // pixel icon per building kind in the top bar, slot == the cart's bkind:
-//   0 galerijflat · 1 street row · 2 supermarket · 3 portiekflat (shown next to the galerijflat)
+//   0 galerijflat · 1 street row · 2 supermarket · 3 portiekflat · 4 cafe (bar order: 0 3 1 4 2)
 // Transparent bg = index 0 (the colorkey); outlines use 16.
 // pico32 indices used: 4 brown · 5 dk-grey · 6 lt-grey · 7 white · 8 red · 9 orange · 10 yellow
 // · 11 green · 12 blue · 13 indigo · 20 dk-brown · 22 med-grey · 23 lt-yellow · 24 dk-red · 28 true blue.
@@ -73,8 +73,23 @@ function icon_portiek() {
   return flat(outlined(g))
 }
 
+// 4: a cafe — a brown corner cafe, striped awning, a warm window, a terrace table with two chairs
+function icon_cafe() {
+  const g = blank()
+  rectfill(g, 1, 4, 14, 14, 20)                // dark brown front
+  rectfill(g, 1, 2, 14, 4, 24)                 // the cornice, dark red
+  for (let x = 2; x <= 13; x += 3) pixel(g, x, 3, 10)        // the name, in lights
+  for (let x = 1; x <= 14; x++) { pixel(g, x, 5, x % 2 ? 8 : 7); pixel(g, x, 6, x % 2 ? 8 : 7) }   // awning
+  rectfill(g, 2, 8, 8, 11, 9); rectfill(g, 3, 9, 7, 10, 10)  // the warm window
+  rectfill(g, 10, 8, 12, 14, 4); pixel(g, 11, 11, 10)        // the door
+  // terrace: a little table and two chairs on the pavement
+  line(g, 2, 13, 6, 13, 7); pixel(g, 4, 14, 7); pixel(g, 1, 14, 22); pixel(g, 7, 14, 22)
+  line(g, 0, 15, 15, 15, 5)
+  return flat(outlined(g))
+}
+
 module.exports = {
   screenW: 480, screenH: 300, scale: 3,
   cellW: 16, cellH: 16,
-  sprites: { 0: icon_galerij(), 1: icon_row(), 2: icon_market(), 3: icon_portiek() },
+  sprites: { 0: icon_galerij(), 1: icon_row(), 2: icon_market(), 3: icon_portiek(), 4: icon_cafe() },
 }

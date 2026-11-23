@@ -65,6 +65,7 @@ enum {
 enum {  // capabilities the spec's list doesn't have; a dwelling and a shop need them
     NKP_CAP_COLD_STORAGE = NK_PROPOSED, NKP_CAP_WASHING, NKP_CAP_TOILET, NKP_CAP_SELLING, NKP_CAP_DISPLAY,
     NKP_CAP_EXCHANGE,      // goods in, coins out (the bottle machine): city-1999 "exchange stations"
+    NKP_CAP_DRINKS,        // drinks on tap (the cafe's beer tap)
     NKP_CAP_END
 };
 enum { NKP_CELL_RAILING = NK_PROPOSED,     // balustrade: blocks movement, lets light through, not solid
@@ -76,6 +77,7 @@ enum {
     NKP_FURN_BATH, NKP_FURN_SINK, NKP_FURN_FRIDGE, NKP_FURN_BIKE_RACK, NKP_FURN_MAILBOX,
     NKP_FURN_TILL, NKP_FURN_SHELF, NKP_FURN_CRATE, NKP_FURN_OVEN, NKP_FURN_FRYER,
     NKP_FURN_CHECKOUT, NKP_FURN_BELT, NKP_FURN_CHILLER, NKP_FURN_CART_BAY, NKP_FURN_BOTTLE_MACHINE,
+    NKP_FURN_BEER_TAP,
     NKP_FURN_END
 };
 #define NK_IS_PROPOSED(id) ((id) >= NK_PROPOSED)
@@ -98,7 +100,7 @@ static const char *nk_furn_name(int f) {
     static const char *n[] = { "-","leaf pile","grass pile","plank bed","chair","toilet","table","tap" };
     static const char *p[] = { "DOUBLE_BED","WARDROBE","DESK","SOFA","TV","BATH","SINK","FRIDGE",
         "BIKE_RACK","MAILBOX","TILL","SHELF","CRATE","OVEN","FRYER","CHECKOUT","BELT","CHILLER","CART_BAY",
-        "BOTTLE_MACHINE" };
+        "BOTTLE_MACHINE","BEER_TAP" };
     if (f >= NK_PROPOSED && f < NKP_FURN_END) return p[f - NK_PROPOSED];
     return (f >= 0 && f < NK_FURN_TYPE_COUNT) ? n[f] : "?";
 }
@@ -149,21 +151,23 @@ typedef struct { int8_t x, y, z, w, h; } NbPile;                    // stockpile
 enum {  // intended room kinds: the generator's words, NOT navkit's (navkit has 6 room types)
     RK_NONE, RK_LIVING, RK_KITCHEN, RK_BEDROOM, RK_BATH, RK_WC, RK_HALL, RK_STORAGE, RK_BIKES,
     RK_LOBBY, RK_STAIR, RK_GALLERY, RK_BALCONY, RK_ROOF, RK_SHOP, RK_STOCK, RK_BAKEHOUSE, RK_GARDEN,
-    RK_STAFF, RK_OFFICE, RK_COUNT
+    RK_STAFF, RK_OFFICE, RK_CAFE, RK_PROKITCHEN, RK_TOILETS, RK_TERRACE, RK_COUNT
 };
 static const char *rk_name(int k) {
     static const char *n[] = { "-","living","kitchen","bedroom","bathroom","wc","hall","storage",
-        "bike shed","lobby","stairs","gallery","balcony","roof","shop","stockroom","bakehouse","garden","staff room","office" };
+        "bike shed","lobby","stairs","gallery","balcony","roof","shop","stockroom","bakehouse","garden","staff room","office","cafe","cafe kitchen","toilet lobby","terrace" };
     return (k >= 0 && k < RK_COUNT) ? n[k] : "?";
 }
-static int rk_outdoor(int k) { return k == RK_GALLERY || k == RK_BALCONY || k == RK_ROOF || k == RK_GARDEN; }
-static int rk_work(int k)    { return k == RK_SHOP || k == RK_STOCK || k == RK_BAKEHOUSE || k == RK_STAFF || k == RK_OFFICE; }   // not part of a home
+static int rk_outdoor(int k) { return k == RK_GALLERY || k == RK_BALCONY || k == RK_ROOF || k == RK_GARDEN || k == RK_TERRACE; }
+static int rk_work(int k)    { return k == RK_SHOP || k == RK_STOCK || k == RK_BAKEHOUSE || k == RK_STAFF || k == RK_OFFICE ||
+                                     k == RK_CAFE || k == RK_PROKITCHEN || k == RK_TOILETS || k == RK_TERRACE; }   // not part of a home
 
 // unit = the household it belongs to (0 = the building's common parts); pub = open to the public
 typedef struct { uint8_t kind, pub, grp; int16_t unit; int8_t z; int16_t cells; } NbRoom;   // grp: whose group a shared room serves
 
-enum { SHOP_GROCER, SHOP_BAKER, SHOP_GREENGROCER, SHOP_SNACKBAR, SHOP_SUPERMARKET, SHOP_COUNT };
-static const char *shop_name(int k) { static const char *n[] = { "grocer", "bakery", "greengrocer", "snack bar", "supermarket" }; return (k >= 0 && k < SHOP_COUNT) ? n[k] : "?"; }
+enum { SHOP_GROCER, SHOP_BAKER, SHOP_GREENGROCER, SHOP_SNACKBAR, SHOP_SUPERMARKET, SHOP_CAFE, SHOP_COUNT };
+static int shop_horeca(int k) { return k == SHOP_SNACKBAR || k == SHOP_CAFE; }   // serve to eat/drink there, not goods to take
+static const char *shop_name(int k) { static const char *n[] = { "grocer", "bakery", "greengrocer", "snack bar", "supermarket", "cafe" }; return (k >= 0 && k < SHOP_COUNT) ? n[k] : "?"; }
 
 // navkit's FurnitureDef has a `blocking` field (furniture.c: "a blocking cell would drop out of its
 // room"); none of its own furniture uses it yet. A shelf, a checkout, a belt DO block: you walk round

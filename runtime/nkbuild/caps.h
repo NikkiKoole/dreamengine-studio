@@ -27,7 +27,7 @@ typedef struct { uint8_t cap, level, places; } NbCap;
 static const char *nb_cap_name(int c) {
     static const char *n[] = { "heat","cutting","striking","water","grinding","flat surface","seating",
         "sleeping","drying","spinning","weaving","tanning","containment" };
-    static const char *p[] = { "COLD_STORAGE","WASHING","TOILET","SELLING","DISPLAY","EXCHANGE" };
+    static const char *p[] = { "COLD_STORAGE","WASHING","TOILET","SELLING","DISPLAY","EXCHANGE","DRINKS" };
     if (c >= NK_PROPOSED && c < NKP_CAP_END) return p[c - NK_PROPOSED];
     return (c >= 0 && c < NK_CAP_TYPE_COUNT) ? n[c] : "?";
 }
@@ -75,6 +75,7 @@ static int nb_caps(int kind, int type, NbCap *o) {
         case NKP_FURN_BELT: C(NK_CAP_FLAT_SURFACE, 1, 1); break;
         case NKP_FURN_CHILLER: C(NKP_CAP_DISPLAY, 2, 1); C(NKP_CAP_COLD_STORAGE, 2, 1); break;
         case NKP_FURN_BOTTLE_MACHINE: C(NKP_CAP_EXCHANGE, 2, 1); break;
+        case NKP_FURN_BEER_TAP: C(NKP_CAP_DRINKS, 2, 1); break;
     }
 #undef C
     return n;

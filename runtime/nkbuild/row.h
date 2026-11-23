@@ -26,7 +26,11 @@ typedef struct {
     int lots;            // 2..11
     int mix;             // 0 = all houses, 1 = corner shops + houses, 2 = shopping street
     uint32_t seed;
+    int force;           // SHOP_* + 1: lot 0 is that shop, the rest houses (the cafe on its own); 0 = by mix
 } RowLot;
+// the shops a street-row lot can be (a supermarket has its own building)
+static const int ROW_SHOPS[] = { SHOP_GROCER, SHOP_BAKER, SHOP_GREENGROCER, SHOP_SNACKBAR, SHOP_CAFE };
+#define ROW_NSHOPS 5
 
 enum { LOT_HOUSE, LOT_SHOP };
 typedef struct { int kind, shop, x0, x1, e, unit, household, kids, people; } RowLotInfo;
@@ -73,6 +77,60 @@ static void row_living(Prefab *p, NbRng *rng, int r, int z, int a, int y0, int b
     RPUT(r, a, y0, b, y1, NB_FURN, NKP_FURN_TV, PL_WALL);
 }
 
+// ---------- the cafe's ground floor (a double-width corner lot) ----------
+// The front room is the cafe: the bar along the far wall (staff behind it, the beer tap, the till at
+// its street end, stools on the guest side), tables in the rest. The back band, from the stair side:
+// the stockroom (back door for the crates), the public toilets (a lobby with sinks, two cubicles),
+// the cafe kitchen (its door opens behind the bar: food goes out past the taps, never past the wc).
+static void row_cafe_ground(Prefab *p, NbRng *rng, RowLotInfo *L, int yB, int front) {
+    const int z = 0, mBrick = NK_MAT_BRICK;
+    int u = L->unit, x0 = L->x0, x1 = L->x1, e = L->e, ep = e == x0 ? e + 1 : e - 1;
+    int fa = e == x0 ? ep + 1 : x0, fb = e == x0 ? x1 : ep - 1;
+#define Y(ly) (yB + 1 + (ly))
+#define LX(i) (e == x0 ? x0 + (i) : x1 - (i))     // local x measured from the stair side
+    int far = e == x0 ? fb : fa, s = far == fb ? -1 : 1;
+    int xF = far, xBar = far + s, xSt = far + 2 * s;
+    // the bar
+    pf_thing(p, NB_WS, NK_WS_COUNTER, xBar, Y(7), z); pf_thing(p, NB_WS, NK_WS_COUNTER, xBar, Y(8), z);
+    pf_thing(p, NB_WS, NK_WS_COUNTER, xBar, Y(9), z); pf_thing(p, NB_FURN, NKP_FURN_TILL, xBar, Y(10), z);
+    pf_thing(p, NB_FURN, NKP_FURN_BEER_TAP, xF, Y(8), z);
+    for (int ly = 7; ly <= 9; ly++) pf_thing(p, NB_FURN, NK_FURN_CHAIR, xSt, Y(ly), z);    // bar stools
+    // back band: stock | wall | toilets (5) | wall | kitchen
+    int stock = pf_room(p, RK_STOCK, u, z), kit = pf_room(p, RK_PROKITCHEN, u, z);
+    int lobby = pf_room(p, RK_TOILETS, u, z), wcA = pf_room(p, RK_WC, u, z), wcB = pf_room(p, RK_WC, u, z);
+    p->room[lobby].pub = p->room[wcA].pub = p->room[wcB].pub = 1;
+    for (int ly = 0; ly <= 4; ly++) for (int i = 0; i <= x1 - x0; i++)
+        pf_at(p, LX(i), Y(ly), z)->room = i <= 2 ? stock : i >= 10 ? kit : (i >= 4 && i <= 8) ? (ly >= 3 ? lobby : i <= 5 ? wcA : i >= 7 ? wcB : 0) : 0;
+    gal_vwall(p, LX(3), Y(0), Y(4), z, mBrick); gal_vwall(p, LX(9), Y(0), Y(4), z, mBrick);
+    pf_wall(p, LX(6), Y(0), z, mBrick); pf_wall(p, LX(6), Y(1), z, mBrick);
+    for (int i = 4; i <= 8; i++) pf_wall(p, LX(i), Y(2), z, mBrick);
+    gal_door(p, LX(5), Y(2), z); gal_door(p, LX(7), Y(2), z);
+    pf_door(p, LX(1), Y(5), z, u, 0);                     // stock <-> cafe: staff only
+    pf_door(p, LX(6), Y(5), z, 0, 0);                     // the toilets, open to the guests
+    pf_door(p, xF, Y(5), z, u, 0);                        // kitchen -> behind the bar: staff only
+    gal_windows(p, LX(10) < LX(x1 - x0) ? LX(10) : LX(x1 - x0), LX(10) < LX(x1 - x0) ? LX(x1 - x0) : LX(10), yB, z, 1);
+    pf_door(p, LX(1), yB, z, u, 0);                       // the back door for deliveries
+    // furnish: kitchen, toilets, stock
+    int ka = LX(10) < LX(x1 - x0) ? LX(10) : LX(x1 - x0), kb = LX(10) < LX(x1 - x0) ? LX(x1 - x0) : LX(10);
+    RPUT(kit, ka, Y(0), kb, Y(4), NB_WS, NK_WS_STOVE, PL_WALL); RPUT(kit, ka, Y(0), kb, Y(4), NB_FURN, NKP_FURN_FRYER, PL_WALL);
+    RPUT(kit, ka, Y(0), kb, Y(4), NB_WS, NK_WS_COUNTER, PL_WALL); RPUT(kit, ka, Y(0), kb, Y(4), NB_WS, NK_WS_COUNTER, PL_WALL);
+    RPUT(kit, ka, Y(0), kb, Y(4), NB_FURN, NK_FURN_TAP, PL_WALL); RPUT(kit, ka, Y(0), kb, Y(4), NB_FURN, NKP_FURN_FRIDGE, PL_WALL);
+    int la = LX(4) < LX(8) ? LX(4) : LX(8), lb = LX(4) < LX(8) ? LX(8) : LX(4);
+    pf_thing(p, NB_FURN, NK_FURN_TOILET, LX(4), Y(0), z); pf_thing(p, NB_FURN, NK_FURN_TOILET, LX(8), Y(0), z);
+    RPUT(lobby, la, Y(3), lb, Y(4), NB_FURN, NKP_FURN_SINK, PL_WALL); RPUT(lobby, la, Y(3), lb, Y(4), NB_FURN, NKP_FURN_SINK, PL_WALL);
+    if (p->npile < NB_MAXPILE) p->pile[p->npile++] = (NbPile){ LX(0) < LX(1) ? LX(0) : LX(1), Y(0), z, 2, 2 };
+    // tables: as many as fit, 4 and 2 seats in turn, the room staying walkable from all its doors
+    int ga = s < 0 ? fa : xSt + 1, gb = s < 0 ? xSt - 1 : fb;
+    for (int k = 0; k < 10; k++) {
+        int mark = p->nthing, miss = gal_misfit, seats = (k & 1) ? 2 : 4;
+        static int mb[2][256]; memcpy(mb, gal_misfit_by, sizeof mb);
+        row_table(p, rng, front, z, ga, Y(6), gb, Y(10), seats);
+        if (p->nthing - mark != seats + 1) { p->nthing = mark; gal_misfit = miss; memcpy(gal_misfit_by, mb, sizeof mb); if (seats == 2) break; }
+    }
+#undef LX
+#undef Y
+}
+
 // ---------- one lot ----------
 static void row_lot(Prefab *p, NbRng *rng, RowLotInfo *L, int yB, int yF) {
     const int mBrick = NK_MAT_BRICK, mCon = NKP_MAT_CONCRETE, mWood = NK_MAT_PINE;
@@ -100,11 +158,26 @@ static void row_lot(Prefab *p, NbRng *rng, RowLotInfo *L, int yB, int yF) {
         pf_wall(p, e, Y(7), z, mBrick);
         pf_door(p, e, yF, z, u, 0);                                   // the household's front door
         int shop = L->kind == LOT_SHOP;
-        int front = pf_room(p, shop ? RK_SHOP : RK_LIVING, u, z);
+        int cafe = shop && L->shop == SHOP_CAFE;
+        int front = pf_room(p, cafe ? RK_CAFE : shop ? RK_SHOP : RK_LIVING, u, z);
         if (shop) p->room[front].pub = 1;
         for (int ly = 6; ly <= 10; ly++) for (int x = fa; x <= fb; x++) pf_at(p, x, Y(ly), z)->room = front;
         pf_at(p, e, Y(6), z)->room = front; pf_at(p, ep, Y(6), z)->room = front;
         pf_door(p, ep, Y(9), z, shop ? u : 0, 0);                    // hall -> living (house) / into the shop (keeper only)
+        if (cafe) {
+            row_cafe_ground(p, rng, L, yB, front);
+            int sd = (fa + fb + 1) / 2;   // the cafe front: big windows, the door public in opening hours
+            for (int x = fa; x <= fb; x++) if (x != sd) gal_window(p, x, yF, z);
+            pf_door(p, sd, yF, z, u, 1);
+            // the terrace on the pavement: public, outdoors, a few small tables
+            int ter = pf_room(p, RK_TERRACE, u, z); p->room[ter].pub = 1;
+            for (int y = yF + 1; y <= yF + 2; y++) for (int x = fa; x <= fb; x++) pf_floor(p, x, y, z, NKP_MAT_CONCRETE, ter);
+            for (int k = 0; k < 2; k++) {
+                int mark = p->nthing, miss = gal_misfit; static int mb[2][256]; memcpy(mb, gal_misfit_by, sizeof mb);
+                row_table(p, rng, ter, z, fa, yF + 1, fb, yF + 2, 2);
+                if (p->nthing - mark != 3) { p->nthing = mark; gal_misfit = miss; memcpy(gal_misfit_by, mb, sizeof mb); break; }
+            }
+        } else {
         // back band: a small wc against the side, the rest kitchen / stockroom / bakehouse
         int backKind = !shop ? RK_KITCHEN : L->shop == SHOP_BAKER ? RK_BAKEHOUSE : RK_STOCK;
         int back = pf_room(p, backKind, u, z), wc = pf_room(p, RK_WC, u, z);
@@ -162,6 +235,7 @@ static void row_lot(Prefab *p, NbRng *rng, RowLotInfo *L, int yB, int yF) {
             }
         }
         pf_thing(p, NB_FURN, NK_FURN_TOILET, e, Y(0), z);
+        }   // not a cafe
     }
 
     // ===== upstairs =====
@@ -224,17 +298,7 @@ static void row_lot(Prefab *p, NbRng *rng, RowLotInfo *L, int yB, int yF) {
 // ---------- the row ----------
 static void row_build(Prefab *p, const RowLot *R) {
     NbRng rng = { R->seed * 2246822519u + 101 };
-    int n = R->lots < 2 ? 2 : R->lots > 11 ? 11 : R->lots;
-    // lot widths first, to size the prefab
-    int widths[16], total = 0;
-    for (int i = 0; i < n; i++) { widths[i] = 6 + nb_rnd(&rng, 2); total += widths[i] + 1; }
-    const int m = 1, H = 24;
-    int W = m + 1 + total + m;
-    if (W > NB_W) W = NB_W;
-    pf_clear(p, W, H, 4);
-    gal_nunits = 0; gal_misfit = 0; memset(gal_misfit_by, 0, sizeof gal_misfit_by);
-    row_nlots = n;
-    const int yFence = 2, yB = 7, yF = 19;
+    int n = R->lots < (R->force ? 1 : 2) ? (R->force ? 1 : 2) : R->lots > 11 ? 11 : R->lots;
     // which lots are shops
     int shopN = 0;
     for (int i = 0; i < n; i++) {
@@ -242,8 +306,22 @@ static void row_build(Prefab *p, const RowLot *R) {
         int corner = i == 0 || i == n - 1;
         L->kind = R->mix == 2 ? LOT_SHOP : R->mix == 1 && corner && n >= 3 ? LOT_SHOP : LOT_HOUSE;
         if (R->mix == 1 && !corner && n >= 5 && i == n / 2) L->kind = LOT_SHOP;   // one in the middle, too
-        L->shop = L->kind == LOT_SHOP ? (int)((R->seed + shopN++) % SHOP_COUNT) : -1;
+        L->shop = L->kind == LOT_SHOP ? ROW_SHOPS[(R->seed + shopN++) % ROW_NSHOPS] : -1;
+        if (R->force) { L->kind = i == 0 ? LOT_SHOP : LOT_HOUSE; L->shop = i == 0 ? R->force - 1 : -1; }
     }
+    // lot widths, to size the prefab: a cafe takes a double lot
+    int widths[16], total = 0;
+    for (int i = 0; i < n; i++) {
+        widths[i] = row_lots[i].shop == SHOP_CAFE ? 13 + nb_rnd(&rng, 3) : 6 + nb_rnd(&rng, 2);
+        total += widths[i] + 1;
+    }
+    const int m = 1, H = 24;
+    int W = m + 1 + total + m;
+    if (W > NB_W) W = NB_W;
+    pf_clear(p, W, H, 4);
+    gal_nunits = 0; gal_misfit = 0; memset(gal_misfit_by, 0, sizeof gal_misfit_by);
+    row_nlots = n;
+    const int yFence = 2, yB = 7, yF = 19;
     int x = m + 1;
     for (int i = 0; i < n; i++) {
         RowLotInfo *L = &row_lots[i];

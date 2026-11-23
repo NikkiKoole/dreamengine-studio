@@ -21,9 +21,11 @@
 #include "caps.h"
 
 static uint8_t nb_walked[NB_Z][NB_H][NB_W];
-static uint8_t nb_avoid[NB_Z][NB_H][NB_W];   // WALK_NO_PAY: cells a non-paying customer can't use
+static uint8_t nb_avoid[NB_Z][NB_H][NB_W];   // WALK_NO_PAY / WALK_SEEDED: cells this walker can't use
+static uint8_t nb_seed[NB_Z][NB_H][NB_W];    // WALK_SEEDED: where the walk starts
 enum { WALK_ALL_EDGES, WALK_FROM_BACK,       // FROM_BACK also keeps out of public rooms (no stock through the customers)
-       WALK_NO_PAY };                        // a stranger who never passes a till or goes the wrong way through a turnstile
+       WALK_NO_PAY,                          // a stranger who never passes a till or goes the wrong way through a turnstile
+       WALK_SEEDED };                        // from the nb_seed cells, avoiding nb_avoid (food from the kitchen)
 
 static int nb_door_open_for(const Prefab *p, const NbCell *c, int key) {
     if (c->cell != NK_CELL_DOOR) return 1;
@@ -37,9 +39,10 @@ static void nb_walk(const Prefab *p, int key, int from) {
     memset(nb_walked, 0, sizeof nb_walked);
     int head = 0, tail = 0;
 #define NW_OK(X, Y, Z) (pf_in(p, X, Y, Z) && !nb_walked[Z][Y][X] && pf_walkable(p, X, Y, Z) && nb_door_open_for(p, &p->c[Z][Y][X], key) && \
-        !(from == WALK_FROM_BACK && p->c[Z][Y][X].room && p->room[p->c[Z][Y][X].room].pub) && !(from == WALK_NO_PAY && nb_avoid[Z][Y][X]))
+        !(from == WALK_FROM_BACK && p->c[Z][Y][X].room && p->room[p->c[Z][Y][X].room].pub) && !((from == WALK_NO_PAY || from == WALK_SEEDED) && nb_avoid[Z][Y][X]))
 #define NW_PUSH(X, Y, Z) do { if (NW_OK(X, Y, Z)) { nb_walked[Z][Y][X] = 1; qx[tail] = X; qy[tail] = Y; qz[tail++] = Z; } } while (0)
     if (from == WALK_FROM_BACK) for (int x = 0; x < p->w; x++) NW_PUSH(x, 0, 0);   // the alley / service yard
+    else if (from == WALK_SEEDED) { for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) if (nb_seed[z][y][x]) NW_PUSH(x, y, z); }
     else {
         for (int x = 0; x < p->w; x++) { NW_PUSH(x, p->h - 1, 0); NW_PUSH(x, 0, 0); }
         for (int y = 0; y < p->h; y++) { NW_PUSH(0, y, 0); NW_PUSH(p->w - 1, y, 0); }
@@ -122,12 +125,16 @@ static int nb_cart_cell(const Prefab *p, int x, int y, int z) {
     return 0;
 }
 
-enum { SC_SELL, SC_DISPLAY, SC_DELIVER, SC_MAKE, SC_QUEUE, SC_PAY, SC_AISLES, SC_STAFF, SC_BOTTLES, SC_COUNT };
-static const char *sc_name(int c) { static const char *n[] = { "sell", "display", "deliveries", "make", "queue", "pay", "aisles", "staff", "bottles" }; return n[c]; }
+enum { SC_SELL, SC_DISPLAY, SC_DELIVER, SC_MAKE, SC_QUEUE, SC_PAY, SC_AISLES, SC_STAFF, SC_BOTTLES,
+       SC_SEATS, SC_WC, SC_SERVE, SC_COUNT };
+static const char *sc_name(int c) { static const char *n[] = { "sell", "display", "deliveries", "make", "queue", "pay", "aisles", "staff", "bottles",
+    "seats", "guest wc", "serve" }; return n[c]; }
 static const char *sc_fail(int c) {
     static const char *n[] = { "sell (no till both sides reach)", "show all its goods to customers", "take deliveries at the back",
         "make its goods (heat + surface)", "fit a queue at a till", "stop goods leaving without a till",
-        "let two carts pass at the shelves", "look after its staff (wc, water, a seat at a table)", "take back bottles" };
+        "let two carts pass at the shelves", "look after its staff (wc, water, a seat at a table)", "take back bottles",
+        "seat every guest (a chair at a table or the bar, reachable)", "give its guests toilets (enough, with a sink)",
+        "serve every table from the kitchen (not past the wc) and pour drinks" };
     return n[c];
 }
 typedef struct {
@@ -136,6 +143,7 @@ typedef struct {
     int groupLeaks;               // shared rooms of another entrance a household can walk into (should be 0)
     int neighbourRooms;           // another household's private rooms a household can walk into (should be 0)
     int shops, can[SC_COUNT], need[SC_COUNT];
+    int seats, guestWcs;          // public seats and public toilets, all shops together
 } NbAccessScore;
 static uint8_t nb_shop_can[512][SC_COUNT], nb_shop_need[512][SC_COUNT];
 
@@ -165,10 +173,21 @@ static NbAccessScore nb_access(const Prefab *p) {
     for (int u = 1; u <= nu; u++) {
         if (!p->unitShop[u]) continue;
         int sell = 0, disp = 0, dispLost = 0, queueBad = 0, tills = 0, selfService = 0, cartBad = 0, bottles = 0, bottlesOk = 1;
+        int seats = 0, seatsBad = 0, wcs = 0, washing = 0;
         SHOP_THINGS(u,
             if (nb_has_cap(t, NKP_CAP_SELLING)) { tills++; if (nb_walk_reaches_thing(t)) sell = 1; if (!nb_queue_ok(p, t)) queueBad++; }
             if (nb_has_cap(t, NKP_CAP_DISPLAY)) { disp++; if (!nb_walk_reaches_thing(t)) dispLost++; }
             if (nb_has_cap(t, NKP_CAP_EXCHANGE)) { bottles = 1; if (!nb_walk_reaches_thing(t)) bottlesOk = 0; }
+            if (nb_has_cap(t, NKP_CAP_TOILET) && nb_walk_reaches_thing(t)) wcs++;
+            if (nb_has_cap(t, NKP_CAP_WASHING) && nb_walk_reaches_thing(t)) washing = 1;
+            if (t->kind == NB_FURN && t->type == NK_FURN_CHAIR) {   // a guest seat: usable at a table or the bar
+                int at = 0, staffSeat = 0; static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
+                for (int d = 0; d < 4; d++) { int j = pf_thing_at(p, t->x + dx[d], t->y + dy[d], t->z);
+                    if (j < 0) continue;
+                    if ((p->thing[j].kind == NB_FURN && p->thing[j].type == NK_FURN_TABLE) || (p->thing[j].kind == NB_WS && p->thing[j].type == NK_WS_COUNTER)) at = 1;
+                    if (nb_has_cap(&p->thing[j], NKP_CAP_SELLING)) staffSeat = 1; }   // the cashier's chair, not a guest's
+                if (!staffSeat) { seats++; if (!at || !nb_walk_reaches_thing(t)) seatsBad++; }
+            }
         )
         for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
             int r = p->c[z][y][x].room;
@@ -180,8 +199,16 @@ static NbAccessScore nb_access(const Prefab *p) {
             for (int d = 0; d < 4; d++) if (nb_cart_cell(p, t->x + dx[d], t->y + dy[d], t->z)) okc = 1;
             if (!okc) cartBad++;
         )
-        nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DISPLAY] = nb_shop_need[u][SC_DELIVER] = 1;
+        int horeca = shop_horeca(p->unitShop[u] - 1);
+        nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DELIVER] = 1;
+        nb_shop_need[u][SC_DISPLAY] = !horeca;   // a cafe serves; it doesn't show goods to take away
         nb_shop_can[u][SC_SELL] = sell;
+        nb_shop_need[u][SC_SEATS] = seats > 0; nb_shop_can[u][SC_SEATS] = seats > 0 && !seatsBad;
+        if (seatsBad) for (int k = 0; k < seatsBad; k++) nb_note(NF_BUG, "a guest seat no one can use");
+        // guest toilets: more than 10 seats needs two (gents, ladies), more than 50 a third, and a sink
+        nb_shop_need[u][SC_WC] = seats > 10;
+        nb_shop_can[u][SC_WC] = wcs >= (seats > 50 ? 3 : 2) && washing;
+        s.seats += seats; s.guestWcs += wcs;
         nb_shop_can[u][SC_DISPLAY] = disp > 0 && !dispLost;
         for (int k = 0; k < dispLost; k++) nb_note(NF_BUG, "goods customers can't reach");
         nb_shop_need[u][SC_QUEUE] = tills > 0; nb_shop_can[u][SC_QUEUE] = tills > 0 && !queueBad;
@@ -228,7 +255,7 @@ static NbAccessScore nb_access(const Prefab *p) {
             const NbThing *t = &p->thing[i];
             int r = p->c[t->z][t->y][t->x].room;
             int k_ = r ? p->room[r].kind : 0;   // goods are made in the shop, the stockroom or the bakehouse (not the staff room)
-            if (!r || p->room[r].unit != u || !(k_ == RK_STOCK || k_ == RK_BAKEHOUSE || p->room[r].pub) || !nb_has_cap(t, NK_CAP_HEAT_SOURCE)) continue;
+            if (!r || p->room[r].unit != u || !(k_ == RK_STOCK || k_ == RK_BAKEHOUSE || k_ == RK_PROKITCHEN || p->room[r].pub) || !nb_has_cap(t, NK_CAP_HEAT_SOURCE)) continue;
             heats = 1;
             int room = nb_det[t->z][t->y][t->x];
             if (room && nb_cap_in_room(p, NK_CAP_FLAT_SURFACE, t->z, room)) makes = 1;
@@ -250,6 +277,35 @@ static NbAccessScore nb_access(const Prefab *p) {
                 }
             }
             nb_shop_need[u][SC_STAFF] = 1; nb_shop_can[u][SC_STAFF] = wc && water && seat;
+        }
+        // SERVE (a shop with guest seats and a kitchen): drinks on tap the keeper reaches, and food from
+        // the kitchen to every guest table without passing through the toilets
+        int drinks = 0, tables = 0, kitchenHeat = 0;
+        for (int i = 0; i < p->nthing; i++) {
+            const NbThing *t = &p->thing[i];
+            int r = p->c[t->z][t->y][t->x].room;
+            if (!r || p->room[r].unit != u) continue;
+            if (p->room[r].pub && nb_has_cap(t, NKP_CAP_DRINKS) && nb_walk_reaches_thing(t)) drinks = 1;
+            if (p->room[r].pub && t->kind == NB_FURN && t->type == NK_FURN_TABLE) tables++;
+            if (p->room[r].kind == RK_PROKITCHEN && nb_has_cap(t, NK_CAP_HEAT_SOURCE)) kitchenHeat = 1;
+        }
+        if (tables && kitchenHeat) {
+            memset(nb_seed, 0, sizeof nb_seed); memset(nb_avoid, 0, sizeof nb_avoid);
+            for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
+                int r = p->c[z][y][x].room;
+                if (r && (p->room[r].kind == RK_WC || p->room[r].kind == RK_TOILETS)) nb_avoid[z][y][x] = 1;
+            }
+            for (int i = 0; i < p->nthing; i++) {
+                const NbThing *t = &p->thing[i]; int r = p->c[t->z][t->y][t->x].room;
+                if (!r || p->room[r].unit != u || p->room[r].kind != RK_PROKITCHEN || !nb_has_cap(t, NK_CAP_HEAT_SOURCE)) continue;
+                static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
+                for (int d = 0; d < 4; d++) { int x = t->x + dx[d], y = t->y + dy[d]; if (pf_in(p, x, y, t->z)) nb_seed[t->z][y][x] = 1; }
+            }
+            nb_walk(p, u, WALK_SEEDED);
+            int served = 0;
+            SHOP_THINGS(u, if (t->kind == NB_FURN && t->type == NK_FURN_TABLE && nb_walk_reaches_thing(t)) served++; )
+            nb_shop_need[u][SC_SERVE] = 1; nb_shop_can[u][SC_SERVE] = served == tables && drinks;
+            if (served < tables) for (int k = 0; k < tables - served; k++) nb_note(NF_BUG, "a guest table the kitchen can't reach (without passing the wc)");
         }
         // ---- 3. deliveries: the shopkeeper's keys, from the back, never through the shop ----
         nb_walk(p, u, WALK_FROM_BACK);

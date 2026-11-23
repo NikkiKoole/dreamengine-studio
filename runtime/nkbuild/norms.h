@@ -1029,6 +1029,7 @@ static NbKommScore nb_kommunalka(const Prefab *p) {
     memset(fam, 0, sizeof fam); memset(ppl, 0, sizeof ppl); memset(stoves, 0, sizeof stoves); memset(tables, 0, sizeof tables);
     memset(wash, 0, sizeof wash); memset(wcs, 0, sizeof wcs); memset(kitchen, 0, sizeof kitchen);
     for (int r = 1; r < p->nroom; r++) if (p->room[r].kind == RK_KITCHEN && p->room[r].unit == 0 && p->room[r].grp && p->room[r].cells) kitchen[p->room[r].grp] = 1;
+    for (int r = 1; r < p->nroom; r++) if (p->room[r].kind == RK_DINING && p->room[r].unit == 0 && p->room[r].grp) kitchen[p->room[r].grp] = 0;   // a canteen: a commune (nb_domkommuna), not a communal flat
     int any = 0; for (int g = 1; g < 256; g++) any |= kitchen[g];
     if (!any) return s;
     for (int u = 1; u <= nu; u++) { int g = p->unitGroup[u]; if (p->unitShop[u] || !p->unitPeople[u] || !kitchen[g]) continue; fam[g]++; ppl[g] += p->unitPeople[u]; s.families++; s.people += p->unitPeople[u]; }
@@ -1065,6 +1066,68 @@ static NbKommScore nb_kommunalka(const Prefab *p) {
       int why, n, bad = nb_escape_rooms(p, want, 0, 0, &why, &n); s.can[KM_ESCAPE] = !bad;
       if (why == 1) { snprintf(m, sizeof m, "an apartment corridor: %d way%s out in a fire (2 needed)", n, n == 1 ? "" : "s"); nb_note(NF_NORM, m); }
       if (why == 2) nb_note(NF_NORM, "an apartment corridor: both ways out pass the same door"); }
+    return s;
+}
+
+// ---------- DOM-KOMMUNA norms: the commune's services (households without a kitchen are its point) ----------
+//   MEALS     the canteen seats half the commune (two sittings), its kitchen cooks (fire, surface, water),
+//             and every residents' corridor reaches it INDOORS (over the bridge: nobody goes out to eat)
+//   SERVICES  the laundry (a sink), the library, the gym and the nursery (a wc and a sink): all indoors
+//   ESCAPE    every residents' corridor: two independent ways out
+enum { DK_MEALS, DK_SERVICES, DK_ESCAPE, DK_COUNT };
+static const char *dk_name(int c) { static const char *n[] = { "meals", "services", "escape" }; return n[c]; }
+typedef struct { int communes, households, noKitchen, people, seats, can[DK_COUNT], need[DK_COUNT]; } NbDomScore;
+static NbDomScore nb_domkommuna(const Prefab *p) {
+    NbDomScore s = { 0 };
+    char m[96];
+    int canteen = 0; for (int r = 1; r < p->nroom; r++) if (p->room[r].kind == RK_DINING && p->room[r].unit == 0 && p->room[r].grp && p->room[r].cells) canteen = r;
+    if (!canteen) return s;
+    int g = p->room[canteen].grp, nu = p->nunit < 511 ? p->nunit : 511, res = 0;
+    s.communes = 1; for (int c = 0; c < DK_COUNT; c++) s.need[c] = 1;
+    static uint8_t ownFire[512]; memset(ownFire, 0, sizeof ownFire);
+    for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; int r = p->c[t->z][t->y][t->x].room;
+        if (r && p->room[r].unit > 0 && p->room[r].unit < 512 && nb_has_cap(t, NK_CAP_HEAT_SOURCE)) ownFire[p->room[r].unit] = 1; }
+    for (int u = 1; u <= nu; u++) { if (p->unitShop[u] || !p->unitPeople[u] || p->unitGroup[u] != g) continue;
+        s.households++; s.people += p->unitPeople[u]; if (!ownFire[u]) s.noKitchen++; if (!res) res = u; }
+    static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
+    // seats, and the communal kitchen's fire + surface + water (in one detected room)
+    int fire = 0;
+    for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; int r = p->c[t->z][t->y][t->x].room;
+        if (r == canteen && t->kind == NB_FURN && t->type == NK_FURN_CHAIR)
+            for (int d = 0; d < 4; d++) { int j = pf_thing_at(p, t->x + dx[d], t->y + dy[d], t->z); if (j >= 0 && p->thing[j].type == NK_FURN_TABLE && p->thing[j].kind == NB_FURN) { s.seats++; break; } }
+        if (r && p->room[r].kind == RK_KITCHEN && p->room[r].unit == 0 && p->room[r].grp == g && nb_has_cap(t, NK_CAP_HEAT_SOURCE)) {
+            int det = nb_det[t->z][t->y][t->x];
+            if (det && nb_cap_in_room(p, NK_CAP_FLAT_SURFACE, t->z, det) && nb_cap_in_room(p, NK_CAP_WATER_SOURCE, t->z, det)) fire = 1; } }
+    // INDOORS: a resident from the corridors, never on open ground (z0 without a floor or a room)
+    memset(nb_seed, 0, sizeof nb_seed[0] * p->d); memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d);
+    for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { const NbCell *c = &p->c[z][y][x]; int r = c->room;
+        if (r && p->room[r].kind == RK_HALL && p->room[r].unit == 0 && p->room[r].grp == g && pf_walkable(p, x, y, z)) nb_seed[z][y][x] = 1;
+        if (z == 0 && !r && c->cell == NK_CELL_AIR && !(c->flags & NB_FLOOR)) nb_avoid[z][y][x] = 1;
+        if (r && rk_outdoor(p->room[r].kind)) nb_avoid[z][y][x] = 1; }
+    nb_walk(p, res, WALK_SEEDED);
+    static uint8_t in[NB_MAXROOM]; memset(in, 0, sizeof in);
+    for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) if (nb_walked[z][y][x] && p->c[z][y][x].room) in[p->c[z][y][x].room] = 1;
+    int meals = 1;
+    if (!in[canteen]) { meals = 0; nb_note(NF_NORM, "the canteen can't be reached indoors"); }
+    if (!fire) { meals = 0; nb_note(NF_NORM, "the communal kitchen can't cook (fire, a work surface and water in one room)"); }
+    if (s.seats * 2 < s.people) { meals = 0; snprintf(m, sizeof m, "%d canteen seats for %d people (two sittings)", s.seats, s.people); nb_note(NF_NORM, m); }
+    s.can[DK_MEALS] = meals;
+    int svc = 1;
+    static const int KIND[4] = { RK_LAUNDRY, RK_LIBRARY, RK_GYM, RK_NURSERY };
+    for (int k = 0; k < 4; k++) {
+        int found = 0, reach = 0, wc = 0, sink = 0;
+        for (int r = 1; r < p->nroom; r++) if (p->room[r].kind == KIND[k] && p->room[r].grp == g && p->room[r].cells) { found = 1; reach |= in[r];
+            for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; if (p->c[t->z][t->y][t->x].room != r) continue;
+                if (nb_has_cap(t, NKP_CAP_TOILET)) wc = 1; if (nb_has_cap(t, NKP_CAP_WASHING)) sink = 1; } }
+        int ok = found && reach && (KIND[k] != RK_LAUNDRY || sink) && (KIND[k] != RK_NURSERY || (wc && sink));
+        if (!ok) { svc = 0; snprintf(m, sizeof m, "the %s: %s", rk_name(KIND[k]), !found ? "missing" : !reach ? "not reached indoors" : "without its wc / sink"); nb_note(NF_NORM, m); }
+    }
+    s.can[DK_SERVICES] = svc;
+    { static uint8_t want[NB_MAXROOM]; memset(want, 0, sizeof want);
+      for (int r = 1; r < p->nroom; r++) want[r] = p->room[r].kind == RK_HALL && p->room[r].unit == 0 && p->room[r].grp == g;
+      int why, n, bad = nb_escape_rooms(p, want, 0, 0, &why, &n); s.can[DK_ESCAPE] = !bad;
+      if (why == 1) { snprintf(m, sizeof m, "a corridor: %d way%s out in a fire (2 needed)", n, n == 1 ? "" : "s"); nb_note(NF_NORM, m); }
+      if (why == 2) nb_note(NF_NORM, "a corridor: both ways out pass the same door"); }
     return s;
 }
 #endif

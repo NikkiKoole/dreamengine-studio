@@ -2,7 +2,7 @@
 // The world itself is drawn procedurally (cells, glyphs); these sprites are CHROME: one 16x16
 // pixel icon per building kind in the top bar, slot == the cart's bkind:
 //   0 galerijflat · 1 street row · 2 supermarket · 3 portiekflat · 4 cafe · 5 factory · 6 atelier
-//   7 camping · 8 night shelter · 9 prison · 10 station · 11 mall · 12 castle · 13 brutalist slab · 14 kommunalka   (bar order: 0 3 13 14 1 4 2 11 5 6 7 8 9 10 12)
+//   7 camping · 8 night shelter · 9 prison · 10 station · 11 mall · 12 castle · 13 brutalist slab · 14 kommunalka · 15 dom-kommuna   (bar order: 0 3 13 14 15 1 4 2 11 5 6 7 8 9 10 12)
 // Transparent bg = index 0 (the colorkey); outlines use 16.
 // pico32 indices used: 4 brown · 5 dk-grey · 6 lt-grey · 7 white · 8 red · 9 orange · 10 yellow
 // · 11 green · 12 blue · 13 indigo · 20 dk-brown · 22 med-grey · 23 lt-yellow · 24 dk-red · 28 true blue.
@@ -235,8 +235,23 @@ function icon_kommunalka() {
   return flat(outlined(g))
 }
 
+// 15: a dom-kommuna (Narkomfin) — a white constructivist slab on pilotis with ribbon windows, the
+//     low communal block beside it with a big glass wall, the bridge between, a red accent
+function icon_narkomfin() {
+  const g = blank()
+  rectfill(g, 5, 2, 15, 9, 7)                  // the slab, white
+  for (const y of [3, 5, 7]) line(g, 6, y, 15, y, 28)   // ribbon windows
+  for (const x of [6, 9, 12, 15]) line(g, x, 10, x, 13, 6)   // pilotis
+  rectfill(g, 0, 7, 3, 13, 6)                  // the communal block
+  rectfill(g, 0, 8, 2, 12, 12)                 // its glass wall
+  line(g, 3, 6, 5, 6, 22)                      // the bridge
+  rectfill(g, 13, 0, 15, 1, 8)                 // a red roof pavilion
+  line(g, 0, 14, 15, 14, 5)
+  return flat(outlined(g))
+}
+
 module.exports = {
   screenW: 480, screenH: 300, scale: 3,
   cellW: 16, cellH: 16,
-  sprites: { 0: icon_galerij(), 1: icon_row(), 2: icon_market(), 3: icon_portiek(), 4: icon_cafe(), 5: icon_factory(), 6: icon_atelier(), 7: icon_camping(), 8: icon_shelter(), 9: icon_prison(), 10: icon_station(), 11: icon_mall(), 12: icon_castle(), 13: icon_unite(), 14: icon_kommunalka() },
+  sprites: { 0: icon_galerij(), 1: icon_row(), 2: icon_market(), 3: icon_portiek(), 4: icon_cafe(), 5: icon_factory(), 6: icon_atelier(), 7: icon_camping(), 8: icon_shelter(), 9: icon_prison(), 10: icon_station(), 11: icon_mall(), 12: icon_castle(), 13: icon_unite(), 14: icon_kommunalka(), 15: icon_narkomfin() },
 }

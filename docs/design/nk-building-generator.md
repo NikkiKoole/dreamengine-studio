@@ -609,6 +609,28 @@ kitchen sink out (that floor's families can't cook), every toilet out, a family 
 the kitchen's back door walled up, the apartment's doors left unlocked (the other floors' families walk in:
 72 group leaks).
 
+## Dom-kommuna, after the Narkomfin building (`runtime/nkbuild/narkomfin.h`, norms `nb_domkommuna`)
+
+The constructivist house-commune (Moscow 1928-30, Ginzburg and Milinis), the Unité's ancestor. A LIVING
+SLAB on pilotis with a stair core at each end and two kinds of split-level flat off one-sided corridors
+along the north facade: K-UNITS (family flats WITH a kitchen: kitchen + living at the corridor on floor 2,
+their own stair down to two bedrooms and a bath) and F-UNITS (small flats WITHOUT a kitchen: a fridge and
+a table, no stove; living at the corridor on floor 3, their own stair up to a sleeping floor with a
+shower and a wc). A COMMUNAL BLOCK behind the slab, joined at floor 2 by a covered BRIDGE: gym + laundry,
+library + nursery, the CANTEEN + its kitchen at the bridge. A roof terrace. Every household holds the
+commune's key (group 1) and the communal rooms are shared, so the household check counts the canteen's
+kitchen for everyone: an F-unit "can cook" exactly when the communal kitchen serves it (take its stoves
+out and the kitchenless flats can't). The communal block grows until the canteen seats half the commune.
+
+**Commune norms**: MEALS (the canteen seats half the commune in two sittings, its kitchen cooks, and every
+corridor reaches it INDOORS, over the bridge), SERVICES (laundry with a sink, library, gym, nursery with a
+wc and a sink, all indoors), ESCAPE (both corridors: two independent ways out). Proven able to fail
+(`neg16`): the bridge bricked up (meals and every service out of reach indoors), the canteen kitchen's
+stoves out (the 11 kitchenless households can't cook), half the canteen chairs gone, the nursery's toilet
+out, the laundry's sinks out, the west stair's corridor doors without panic bars. 200 communes clean.
+The kommunalka norms now skip a group with a canteen (it is a commune); a cross-check runs every norm set
+on every kind of building: each is judged by its own only.
+
 ## Variation (the seed decides the building, not just the furniture)
 
 Until the castle, the seed mostly moved doors and furniture; the shelter, the prison and the station

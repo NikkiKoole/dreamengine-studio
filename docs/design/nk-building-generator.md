@@ -536,12 +536,24 @@ because the raised drawbridge alone held. Both layers are now judged apart.
 Until the castle, the seed mostly moved doors and furniture; the shelter, the prison and the station
 ignored it entirely. Now that every building has checks that can fail and a 40-seed sweep, the seed
 can make **structural** choices: the checks say which variants break. A generator draws a short
-**genome** from the seed and says what it chose (`castle_genome`, shown in the cart's lot column):
-moat width, range depth, the gate's place, which corner has the great tower, which wall each range
-stands against and the order of its rooms, where the keep and the well stand. Next: the same pass for
-the shelter, the prison and the station (their seed does nothing yet), then the others (galerij:
-tower position and gallery side; row: house widths, gables; mall: L-shape, two atria, anchors at both
-ends; prison: wing layouts; station: footbridge or tunnel), and irregular lots (corners, L-shapes).
+**genome** from the seed and says what it chose (`nb_genome` in `nav.h`, `NB_GEN(...)`; the cart shows it
+in a strip across the top of the map). `nb_pick(rng, n)` is a structural choice: with `nb_vary = 0` it
+returns 0, the **reference layout**, which the sabotage tests use (they poke known coordinates); the
+sweeps run with variation on, 200 seeds a building. `gal_mirror_x` now also mirrors opening hours,
+belts and workshops, so any generator can mirror.
+
+What the seed decides, per building:
+
+| Building | Variation |
+|---|---|
+| castle | moat width, range depth, the gate's place, the great tower's corner, which wall each range stands against and its rooms' order, the keep's and the well's place |
+| station | the hall's width (25-31 m) and where it stands along the line, how far the platforms run, the ticket office's side (mirror), 1-3 street doors, bench spacing |
+| night shelter | mirror (kitchen side, which wing is the men's), the intake desk's place on its line, the washrooms by the escape stairs or by the landing, 1-3 front dormitories a wing |
+| prison | mirror (the visitors' side, which wing is the men's), yard width (7-10 m), day-room width (5-8 m), cells 3 or 4 m wide (so the cell count changes) |
+
+Next: the others (galerij: tower position and gallery side; row: house widths, gables; mall: L-shape,
+two atria, anchors at both ends; supermarket, portiek, factory, atelier, camping), then irregular lots
+(corners, L-shapes).
 
 ## Build order (each one adds what later ones need)
 

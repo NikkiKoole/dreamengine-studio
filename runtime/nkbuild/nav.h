@@ -16,6 +16,7 @@
 #define NKBUILD_NAV_H
 #include <stdint.h>
 #include <string.h>
+#include <stdio.h>
 
 // ---------- mirror: navkit src/world/grid.h CellType ----------
 enum {
@@ -372,6 +373,14 @@ static int pf_step_ok(const Prefab *p, int x, int y, int z, int nx, int ny) {
     if (pf_in(p, nx, ny, z) && pf_ramp_low(p->c[z][ny][nx].cell, nx, ny, &lx, &ly) && (x != lx || y != ly)) return 0;
     return 1;
 }
+// VARIATION: a generator draws its structural choices from the seed and writes them here, short and
+// comma-separated, so the bench can say why this one looks different. nb_vary = 0 builds the
+// reference layout (the sabotage tests poke known coordinates).
+static int nb_vary = 1;
+static char nb_genome[256]; static int nb_gn;
+static void nb_gen_reset(void) { nb_genome[0] = 0; nb_gn = 0; }
+#define NB_GEN(...) (nb_gn += snprintf(nb_genome + nb_gn, nb_gn < (int)sizeof nb_genome ? sizeof nb_genome - nb_gn : 0, __VA_ARGS__), \
+                     nb_gn = nb_gn < (int)sizeof nb_genome ? nb_gn : (int)sizeof nb_genome - 1)
 static int nb_hour = -1;   // the clock the access walks use: -1 = "in opening hours" (every public door open)
 static int pf_public_open(const Prefab *p, int x, int y, int z) {
     if (nb_hour < 0) return 1;
@@ -426,4 +435,5 @@ static uint32_t nb_rand(NbRng *r) {
     return (uint32_t)((z ^ (z >> 31)) >> 32);
 }
 static int nb_rnd(NbRng *r, int n) { return n > 0 ? (int)(nb_rand(r) % (uint32_t)n) : 0; }
+static int nb_pick(NbRng *r, int n) { return nb_vary ? nb_rnd(r, n) : 0; }   // a structural choice: 0 = the reference layout
 #endif

@@ -279,6 +279,10 @@ static void gal_mirror_x(Prefab *p) {
     }
     for (int i = 0; i < p->nthing; i++) p->thing[i].x = p->w - 1 - p->thing[i].x;
     for (int i = 0; i < p->npile; i++) p->pile[i].x = p->w - p->pile[i].x - p->pile[i].w;
+    for (int i = 0; i < p->nhours; i++) p->hours[i].x = p->w - 1 - p->hours[i].x;
+    for (int i = 0; i < p->nbelt; i++) { NbBelt *b = &p->belt[i]; b->x = p->w - 1 - b->x;
+        if (b->dir == NK_BELT_E) b->dir = NK_BELT_W; else if (b->dir == NK_BELT_W) b->dir = NK_BELT_E; }
+    for (int i = 0; i < p->nworks; i++) p->works[i].x = p->w - p->works[i].x - NK_WS_TEMPLATE[p->works[i].type].w;   // (the template itself isn't flipped)
     for (int i = 0; i < gal_nunits; i++) { int a = p->w - 1 - gal_units[i].x1; gal_units[i].x1 = p->w - 1 - gal_units[i].x0; gal_units[i].x0 = a; }
     p->entX = p->w - 1 - p->entX;
 }

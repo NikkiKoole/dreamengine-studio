@@ -34,6 +34,11 @@ static void prison_build(Prefab *p, const PrisonLot *L) {
     pf_clear(p, W, H, 2);
     gal_nunits = 0; gal_misfit = 0; memset(gal_misfit_by, 0, sizeof gal_misfit_by);
     memset(prs_cells, 0, sizeof prs_cells);
+    // VARIATION: mirrored (the visitors' side, which wing is the men's), the yards' and day rooms' width,
+    // single cells 3 or 4 m wide
+    nb_gen_reset();
+    int mirror = nb_pick(rg, 2), yw = 8 + (nb_vary ? nb_rnd(rg, 4) - 1 : 0), dw = 6 + (nb_vary ? nb_rnd(rg, 4) - 1 : 0), cw = 3 + nb_pick(rg, 2), P = cw + 1;
+    NB_GEN("visitors %s, men's wing %s, yards %d m, day rooms %d m, cells %dx3 m", mirror ? "right" : "left", mirror ? "right" : "left", yw, dw, cw);
     int u = ++p->nunit; p->unitPeople[u] = 0; p->unitShop[u] = SHOP_PRISON + 1;
     const int REL = NB_STAFFREL, ASC = NB_ASSOC | NB_STAFFREL;
     // ---- the perimeter wall ----
@@ -51,8 +56,8 @@ static void prison_build(Prefab *p, const PrisonLot *L) {
     // ---- the two wings ----
     for (int side = 0; side < 2; side++) {
         int who = side ? WHO_WOMEN : WHO_MEN;
-        int out0 = side ? cx + 3 : 11, out1 = side ? W - 12 : cx - 3;          // the wing's x range
-        int yard0 = side ? W - 10 : 2, yard1 = side ? W - 3 : 9;               // its yard
+        int out0 = side ? cx + 3 : yw + 3, out1 = side ? W - yw - 4 : cx - 3;   // the wing's x range
+        int yard0 = side ? W - 2 - yw : 2, yard1 = side ? W - 3 : 1 + yw;       // its yard
         int dir = side ? -1 : 1;                                               // from the outer end inwards
         int outer = side ? out1 : out0, inner = side ? out0 : out1;
         int yard = prs_room(p, RK_YARD, u, who, 0);
@@ -60,7 +65,7 @@ static void prison_build(Prefab *p, const PrisonLot *L) {
         gal_vwall(p, side ? yard0 - 1 : yard1 + 1, 11, 20, 0, mCon);
         // the day room at the outer end (6 wide, the wing's full depth), its yard door
         int dr = prs_room(p, RK_DAYROOM, u, who, 0);
-        int da = side ? outer - 5 : outer, db = side ? outer : outer + 5;
+        int da = side ? outer - (dw - 1) : outer, db = side ? outer : outer + dw - 1;
         prs_rect(p, da, 11, db, 20, dr, mCon);
         int dwall = side ? da - 1 : db + 1;
         gal_vwall(p, dwall, 11, 20, 0, mBrick);
@@ -76,10 +81,10 @@ static void prison_build(Prefab *p, const PrisonLot *L) {
         for (int row = 0; row < 2; row++) {
             int y0 = row ? 18 : 11, y1 = y0 + 2, doorY = row ? 17 : 14, front = row ? 18 : 13, back = row ? 21 : 10;
             for (int k = 0; ; k++) {
-                int c0 = side ? cb - 3 - k * 4 + 1 : ca + k * 4, c1 = c0 + 2;   // walk the cells from the day room inwards
+                int c1 = side ? cb - k * P : ca + k * P + cw - 1, c0 = c1 - cw + 1;   // walk the cells from the day room inwards
                 if (side ? c0 < ca : c1 > cb) break;
                 if (side ? c0 - 1 >= ca : c1 + 1 <= cb) gal_vwall(p, side ? c0 - 1 : c1 + 1, y0, y1, 0, mBrick);
-                int last = side ? c0 - 4 < ca : c1 + 4 > cb;
+                int last = side ? c0 - P < ca : c1 + P > cb;
                 if (row == 0 && last && !showerRoom) {   // the last top slot, by the wing door: the showers
                     showerRoom = prs_room(p, RK_BATH, u, who, 0);
                     prs_rect(p, c0, y0, c1, y1, showerRoom, mCon);
@@ -164,6 +169,7 @@ static void prison_build(Prefab *p, const PrisonLot *L) {
     for (int k = 0; k < 2; k++) row_table(p, rg, vis, 0, gx0, 32, cx - 3, 34, 2);
     gal_window(p, gx0 + 2, yP, 0);
     p->entX = dvx; p->entY = yP + 1;
+    if (mirror) gal_mirror_x(p);
     pf_finish(p);
 }
 #endif

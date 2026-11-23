@@ -76,8 +76,11 @@ static int seedsTried, seedsBuggy, seedsWorst;
 static const char *OVL[] = { "plan", "navkit verdict", "navkit rooms", "reach", "access" };
 #define NOVL 5
 
+static char genome[256];   // what the seed chose for the building on show (the sweep overwrites nb_genome)
 static void rebuild(void) {
+    nb_gen_reset();
     if (bkind == 0) gal_build(&pf, &lot); else if (bkind == 1) row_build(&pf, &rlot); else if (bkind == 2) market_build(&pf, &mlot); else if (bkind == 3) port_build(&pf, &plot); else if (bkind == 4) row_build(&pf, &clot); else if (bkind == 5) factory_build(&pf, &flot); else if (bkind == 6) atelier_build(&pf, &alot); else if (bkind == 7) camping_build(&pf, &klot); else if (bkind == 8) shelter_build(&pf, &slot); else if (bkind == 9) prison_build(&pf, &plot2); else if (bkind == 10) station_build(&pf, &tlot); else if (bkind == 11) mall_build(&pf, &wlot); else castle_build(&pf, &xlot);
+    snprintf(genome, sizeof genome, "%s", nb_genome);
     score = nb_judge(&pf);
     homes = nb_homes(&pf);
     access = nb_access(&pf);
@@ -556,19 +559,9 @@ static void draw_panel(void) {
         print("CASTLE", x, y, CLR_ORANGE); y += 9;
         print(str("site %dx%d m", pf.w, pf.h), x, y, CLR_WHITE); y += 7;
         print(str("seed %u (%s)", xlot.seed, xlot.keep ? "keep" : "water"), x, y, CLR_WHITE); y += 9;
-        print("the seed chose:", x, y, CLR_LIGHT_GREY); y += 7;
-        {   // the genome, wrapped at its commas
-            const char *q = castle_genome; char w[48]; int hx = x;
-            while (*q) {
-                int n = 0; while (q[n] && q[n] != ',' && n < 46) n++;
-                memcpy(w, q, n); w[n] = 0;
-                if (hx > x && hx + n * 4 > 98) { y += 7; hx = x; }
-                if (y > SCREEN_H - 31) break;   // keep clear of the key help
-                hx = print(w, hx, y, CLR_LIGHT_GREY) + 4;
-                q += n; if (*q == ',') q++; while (*q == ' ') q++;
-            }
-            y += 7;
-        }
+        print(str("%d people, %d beds", castS.people, castS.beds), x, y, CLR_LIGHT_GREY); y += 7;
+        print(str("hall seats %d", castS.seats), x, y, CLR_LIGHT_GREY); y += 7;
+        print(str("wall walk %d m", castS.walkCells), x, y, CLR_LIGHT_GREY); y += 7;
         y = SCREEN_H - 23;
         print("M keep []-= size", x, y, CLR_DARK_GREY); y += 7;
         print("SPC seed Q/E TAB", x, y, CLR_DARK_GREY);
@@ -1044,6 +1037,19 @@ void draw(void) {
     cls(CLR_BLACK);
     ui_begin();                 // ui.h: snapshot input before the top-bar buttons
     draw_map();
+    if (genome[0]) {   // what the seed chose: a strip across the top of the map
+        font(FONT_SMALL);
+        char g[300]; snprintf(g, sizeof g, "seed chose: %s", genome);
+        char *second = 0;   // too long for one line: break at the last comma that fits
+        if (text_width(g) > SCREEN_W - 8) for (char *c = g + strlen(g) - 1; c > g; c--) {
+            if (*c != ',') continue;
+            char keep = c[1]; c[1] = 0; int fits = text_width(g) <= SCREEN_W - 8; c[1] = keep;
+            if (fits) { c[1] = 0; second = c + 2; while (*second == ' ') second++; break; }
+        }
+        int w = text_width(g), w2 = second ? text_width(second) : 0; if (w2 > w) w = w2;
+        rectfill(2, TB + 1, w + 4, second ? 15 : 8, CLR_BLACK);
+        print(g, 4, TB + 2, CLR_LIGHT_GREY); if (second) print(second, 12, TB + 9, CLR_LIGHT_GREY);
+    }
     draw_topbar();
     if (legend) draw_legend(); else draw_panel();
     font(FONT_NORMAL);

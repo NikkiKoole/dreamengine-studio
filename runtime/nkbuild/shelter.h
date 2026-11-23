@@ -47,6 +47,13 @@ static void shelter_build(Prefab *p, const ShelterLot *L) {
     pf_clear(p, x1 + 3, yF + 4, 3);
     gal_nunits = 0; gal_misfit = 0; memset(gal_misfit_by, 0, sizeof gal_misfit_by);
     memset(shl_beds, 0, sizeof shl_beds);
+    // VARIATION: mirrored (kitchen side, which wing is the men's), where the intake desk stands on its
+    // line, the washroom by the escape stair or by the landing, one to three dormitories a wing at the front
+    nb_gen_reset();
+    int mirror = nb_pick(rg, 2), deskOff = nb_vary ? nb_rnd(rg, 7) - 3 : 0, washIn = nb_pick(rg, 2), nd = 2 + (nb_vary ? nb_rnd(rg, 3) - 1 : 0);
+    if (W < 30 && nd == 3) nd = 2;
+    NB_GEN("kitchen %s, men's wing %s, desk %s, washrooms by the %s, %d front dormitor%s a wing", mirror ? "left" : "right", mirror ? "right" : "left",
+           deskOff < 0 ? "left of the door" : deskOff > 0 ? "right of the door" : "by the door", washIn ? "landing" : "escape stairs", nd, nd == 1 ? "y" : "ies");
     int u = ++p->nunit; p->unitPeople[u] = 0; p->unitShop[u] = SHOP_SHELTER + 1;
 #define Y(ly) (yB + 1 + (ly))
     for (int z = 0; z <= 1; z++) {
@@ -87,7 +94,7 @@ static void shelter_build(Prefab *p, const ShelterLot *L) {
     pf_set(p, cx, Y(6), z, NK_CELL_RAMP_N, mCon);                            // the main stair up
     // the intake line: a wall, the INTAKE DESK, one gap beside it
     gal_hwall(p, x0, x1, Y(lineY), z, mBrick);
-    int deskX = cx - 2;
+    int deskX = cx - 2 + deskOff;
     int hall = shl_room(p, RK_LOBBY, u, 0, z), office = shl_room(p, RK_OFFICE, u, 0, z); p->room[hall].pub = 1;
     pf_floor(p, deskX, Y(lineY), z, mCon, hall); pf_thing(p, NB_FURN, NKP_FURN_INTAKE_DESK, deskX, Y(lineY), z);
     pf_door(p, deskX + 1, Y(lineY), z, 0, 0);                                // the way in: a door right beside the desk
@@ -141,26 +148,30 @@ static void shelter_build(Prefab *p, const ShelterLot *L) {
         gal_door(p, side ? cx + 2 : cx - 2, Y(5), z); pf_at(p, side ? cx + 2 : cx - 2, Y(5), z)->room = 0;   // landing -> this wing
         // back: the sanitary room, then a small dormitory
         int sa = side ? x1 - 8 : x0 + 3, sb = side ? x1 - 3 : x0 + 8;
+        if (washIn) { sa = side ? cx + 1 : cx - 6; sb = side ? cx + 6 : cx - 1; }
         int san = shl_room(p, RK_BATH, 0, who, z);
         shl_rect_room(p, sa, Y(0), sb, Y(3), z, san);
-        gal_vwall(p, side ? sa - 1 : sb + 1, Y(0), Y(3), z, mBrick);
+        if (washIn) gal_vwall(p, side ? sb + 1 : sa - 1, Y(0), Y(3), z, mBrick); else gal_vwall(p, side ? sa - 1 : sb + 1, Y(0), Y(3), z, mBrick);
         gal_door(p, (sa + sb) / 2, Y(4), z);
         int ba = side ? cx + 1 : sb + 2, bb = side ? sa - 2 : cx - 1;
+        if (washIn) { ba = side ? sb + 2 : x0 + 3; bb = side ? x1 - 3 : sa - 2; }
         if (bb - ba >= 2) { int d2 = shl_room(p, RK_DORM, 0, who, z); shl_rect_room(p, ba, Y(0), bb, Y(3), z, d2);
                             gal_door(p, side ? bb : ba, Y(4), z);   // its door away from the middle: never onto the wing's own door
                             shl_dorm(p, rg, d2, z, ba, Y(0), bb, Y(3), who); }
-        // front: two dormitories side by side
-        int mid = (wa + wb) / 2;
-        int dA = shl_room(p, RK_DORM, 0, who, z), dB = shl_room(p, RK_DORM, 0, who, z);
-        shl_rect_room(p, wa, Y(7), mid - 1, Y(D - 1), z, dA); gal_vwall(p, mid, Y(7), Y(D - 1), z, mBrick);
-        shl_rect_room(p, mid + 1, Y(7), wb, Y(D - 1), z, dB);
-        gal_door(p, (wa + mid - 1) / 2, Y(6), z); gal_door(p, (mid + 1 + wb) / 2, Y(6), z);
-        for (int x = wa + 1; x < mid; x += 2) gal_window(p, x, yF, z);
-        for (int x = mid + 2; x <= wb; x += 2) gal_window(p, x, yF, z);
+        // front: nd dormitories side by side (a door each, never under the landing)
+        int fr[3], fa[3], fb[3], inside = (wb - wa + 1) - (nd - 1), base = inside / nd, extra = inside % nd, fx = wa;
+        for (int i = 0; i < nd; i++) {
+            fa[i] = fx; fb[i] = fx + base + (i < extra) - 1; fx = fb[i] + 2;
+            fr[i] = shl_room(p, RK_DORM, 0, who, z);
+            shl_rect_room(p, fa[i], Y(7), fb[i], Y(D - 1), z, fr[i]);
+            if (i < nd - 1) gal_vwall(p, fb[i] + 1, Y(7), Y(D - 1), z, mBrick);
+            int dx = (fa[i] + fb[i]) / 2; if (abs(dx - cx) <= 2) dx = side ? fb[i] - 1 : fa[i] + 1;
+            gal_door(p, dx, Y(6), z);
+            for (int x = fa[i] + 1; x <= fb[i]; x += 2) gal_window(p, x, yF, z);
+        }
         for (int ly = 8; ly < D; ly += 3) gal_window(p, side ? x1 + 1 : x0 - 1, Y(ly), z);
         gal_window(p, (sa + sb) / 2, yB, z);
-        shl_dorm(p, rg, dA, z, wa, Y(7), mid - 1, Y(D - 1), who);
-        shl_dorm(p, rg, dB, z, mid + 1, Y(7), wb, Y(D - 1), who);
+        for (int i = 0; i < nd; i++) shl_dorm(p, rg, fr[i], z, fa[i], Y(7), fb[i], Y(D - 1), who);
         int need = (shl_beds[who] + 9) / 10; if (need < 1) need = 1;
         for (int k = 0; k < need; k++) gal_place(p, rg, san, z, sa, Y(0), sb, Y(3), NB_FURN, NK_FURN_TOILET, PL_WALL, 0, 0);
         for (int k = 0; k < need; k++) gal_place(p, rg, san, z, sa, Y(0), sb, Y(3), NB_FURN, NKP_FURN_SHOWER, PL_WALL, 0, 0);
@@ -169,6 +180,7 @@ static void shelter_build(Prefab *p, const ShelterLot *L) {
     // roof
     for (int y = yB; y <= yF; y++) for (int x = x0 - 1; x <= x1 + 1; x++) { NbCell *c = pf_at(p, x, y, 2); c->flags |= NB_FLOOR; c->floorMat = mCon; }
     p->entX = cx; p->entY = yF + 1;
+    if (mirror) gal_mirror_x(p);
     pf_finish(p);
 #undef Y
 }

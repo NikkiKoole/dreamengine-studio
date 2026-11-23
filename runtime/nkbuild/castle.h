@@ -18,7 +18,7 @@
 // with its own well and stores, a hall entered only on the first floor up an outside stair, the
 // lord's chamber above, a roof with battlements.
 //
-// VARIATION (the seed decides; castle_genome says what it chose): moat width, range depth, where the
+// VARIATION (the seed decides; nb_genome says what it chose): moat width, range depth, where the
 // gate sits, which corner has the great tower, which wall each range stands against and the order of
 // its rooms, where the well and the keep stand.
 #ifndef NKBUILD_CASTLE_H
@@ -27,7 +27,6 @@
 #include "row.h"
 
 typedef struct { int width, height, keep; uint32_t seed; } CastleLot;
-static char castle_genome[256];
 static int castle_beds;
 enum { CSG_HALL, CSG_LORD, CSG_GARRISON, CSG_STORES, CSG_CHAPEL, CSG_STABLES };
 static const char *CSG_NAME[] = { "hall", "lord", "garrison", "stores", "chapel", "stables" };
@@ -141,18 +140,18 @@ static void castle_build(Prefab *p, const CastleLot *L) {
     pf_clear(p, W, H, 4);
     gal_nunits = 0; gal_misfit = 0; memset(gal_misfit_by, 0, sizeof gal_misfit_by);
     castle_beds = 0;
-    char *G = castle_genome; int gn = 0; G[0] = 0;
-#define GEN(...) gn += snprintf(G + gn, sizeof castle_genome - gn > 0 ? sizeof castle_genome - gn : 0, __VA_ARGS__)
+    nb_gen_reset();
+#define GEN NB_GEN
     int u = ++p->nunit; p->unitShop[u] = SHOP_CASTLE + 1;
-    int m = 3 + nb_rnd(rg, 3);
+    int m = 3 + nb_pick(rg, 3);
     int x0 = m + 1, x1 = W - 2 - m, y0 = m + 1, y1 = H - 4 - m;
     cs_x0 = x0; cs_x1 = x1; cs_y0 = y0; cs_y1 = y1;
-    cs_D = 5 + nb_rnd(rg, 2); int D = cs_D;
+    cs_D = 5 + nb_pick(rg, 2); int D = cs_D;
     GEN("moat %d m, ranges %d m", m, D);
     // ---- the moat, the bridge ----
     for (int y = y0 - m; y <= y1 + m; y++) for (int x = x0 - m; x <= x1 + m; x++)
         if (x < x0 || x > x1 || y < y0 || y > y1) pf_at(p, x, y, 0)->water = 7;
-    int off = nb_rnd(rg, 3) - 1, gx = (x0 + x1) / 2 + off * ((x1 - x0) / 6);
+    int off = nb_pick(rg, 3) - 1, gx = (x0 + x1) / 2 + off * ((x1 - x0) / 6);
     GEN(", gate %s", off < 0 ? "left" : off > 0 ? "right" : "central");
     for (int y = y1 + 1; y <= y1 + m; y++) for (int x = gx; x <= gx + 1; x++) {
         NbCell *c = pf_at(p, x, y, 0); c->water = 0; c->flags |= NB_FLOOR; c->floorMat = NK_MAT_OAK;
@@ -168,7 +167,7 @@ static void castle_build(Prefab *p, const CastleLot *L) {
         else pf_wall(p, x, y, 2, mW);                                    // a merlon
     }
     // ---- the corner towers, three storeys, a ladder up the middle ----
-    int T[4] = { 5, 5, 5, 5 }, big = keep ? -1 : nb_rnd(rg, 4);
+    int T[4] = { 5, 5, 5, 5 }, big = keep ? -1 : nb_pick(rg, 4);
     static const char *CORNER[] = { "NW", "NE", "SW", "SE" };
     if (big >= 0) { T[big] = 7; GEN(", great tower %s", CORNER[big]); }
     for (int c = 0; c < 4; c++) {
@@ -200,8 +199,8 @@ static void castle_build(Prefab *p, const CastleLot *L) {
     for (int y = y0 + 2; y <= y1 - 2; y++) for (int x = x0 + 2; x <= x1 - 2; x++) { NbCell *c = pf_at(p, x, y, 0); if (c->cell == NK_CELL_AIR && !c->room) c->room = yard; }
     // ---- the ranges: the seed decides which wall stands behind which ----
     int big3[3] = { CSG_HALL, keep ? CSG_STORES : CSG_LORD, CSG_GARRISON };
-    for (int i = 2; i > 0; i--) { int j = nb_rnd(rg, i + 1), a = big3[i]; big3[i] = big3[j]; big3[j] = a; }
-    int fr = nb_rnd(rg, 2);   // chapel front-left or front-right
+    for (int i = 2; i > 0; i--) { int j = nb_pick(rg, i + 1), a = big3[i]; big3[i] = big3[j]; big3[j] = a; }
+    int fr = nb_pick(rg, 2);   // chapel front-left or front-right
     GEN(", %s back, %s left, %s right, chapel front %s", CSG_NAME[big3[0]], CSG_NAME[big3[1]], CSG_NAME[big3[2]], fr ? "right" : "left");
     cs_range(p, rg, u, 0, x0 + T[0] + 3, x1 - T[1] - 3, big3[0], mW, &castle_beds);
     // the side ranges keep clear of the back and front ranges' faces: a lane round every corner tower
@@ -216,7 +215,7 @@ static void castle_build(Prefab *p, const CastleLot *L) {
         int K = 11; if (kcy1 - 2 - kcy0 + 1 < K) K = 9;
         if (kcy1 - 2 - kcy0 + 1 < K || kcx1 - kcx0 + 1 < K) { GEN(", no room for a keep"); keep = 0; }
         else {
-            int where = nb_rnd(rg, 3), kx0 = where == 0 ? kcx0 : where == 2 ? kcx1 - K + 1 : (kcx0 + kcx1 - K + 1) / 2, ky0 = kcy0;
+            int where = nb_pick(rg, 3), kx0 = where == 0 ? kcx0 : where == 2 ? kcx1 - K + 1 : (kcx0 + kcx1 - K + 1) / 2, ky0 = kcy0;
             int kx1 = kx0 + K - 1, ky1 = ky0 + K - 1, kx = (kx0 + kx1) / 2;
             static const char *WH[] = { "left", "centre", "right" };
             GEN(", keep %d m %s", K, WH[where]);
@@ -258,7 +257,7 @@ static void castle_build(Prefab *p, const CastleLot *L) {
             if (r && p->room[r].kind == RK_GREATHALL && t->type == NK_FURN_CHAIR && t->kind == NB_FURN) seats++; }
         for (int i = p->nthing - 1; i >= 0 && castle_beds > 2 * seats; i--) { const NbThing *t = &p->thing[i]; int r = p->c[t->z][t->y][t->x].room;
             if (r && p->room[r].kind == RK_DORM && t->type == NK_FURN_PLANK_BED) { p->thing[i] = p->thing[--p->nthing]; castle_beds--; } }
-        gn += snprintf(G + gn, sizeof castle_genome - gn > 0 ? sizeof castle_genome - gn : 0, ", %d people", castle_beds);
+        NB_GEN(", %d people", castle_beds);
     }
     p->unitPeople[u] = castle_beds > 255 ? 255 : castle_beds;
     p->entX = gx; p->entY = H - 1;

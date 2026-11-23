@@ -30,9 +30,18 @@ static void station_build(Prefab *p, const StationLot *L) {
     int H = four ? 33 : 27;
     pf_clear(p, W, H, 3);
     gal_nunits = 0; gal_misfit = 0; memset(gal_misfit_by, 0, sizeof gal_misfit_by);
-    stn_platforms = 0;
+    stn_platforms = 0; nb_gen_reset();
     int u = ++p->nunit; p->unitPeople[u] = 0; p->unitShop[u] = SHOP_STATION + 1;
-    int px0 = 4, px1 = W - 5, cx = W / 2, bx = cx - 2;            // platforms x; the footbridge x band bx..bx+3
+    // VARIATION: the hall's width and where it stands along the line, how far the platforms run,
+    // which side the ticket office is on (mirror), how many street doors, the benches' spacing
+    int hw = 15 - nb_pick(rg, 4), at = nb_pick(rg, 3), cx = at == 1 ? hw + 4 : at == 2 ? W - 1 - hw - 4 : W / 2;
+    int bx = cx - 2, hxa = cx - hw - 1, hxb = cx + hw + 1;            // the footbridge band bx..bx+3; the hall's outer walls
+    int px0 = 4 + nb_pick(rg, hxa - 6 > 1 ? hxa - 6 : 1), px1 = W - 5 - nb_pick(rg, W - 5 - hxb - 2 > 1 ? W - 5 - hxb - 2 : 1);
+    int mirror = nb_pick(rg, 2), ndoor = 1 + (nb_vary ? 1 + nb_rnd(rg, 2) : 1) - (nb_vary && nb_rnd(rg, 3) == 0), bstep = 7 + nb_pick(rg, 5);
+    if (ndoor < 1) ndoor = 1;
+    if (ndoor == 3 && hw < 14) ndoor = 2;   // three doors need the wider hall (between the kiosk and the office)
+    NB_GEN("hall %s, %d m wide, platforms %d m, ticket office %s, %d street door%s, benches every %d m",
+           at == 0 ? "central" : (at == 1) != (mirror != 0) ? "left" : "right",   /* as built, after the mirror */ 2 * hw + 1, px1 - px0 + 1, mirror ? "left" : "right", ndoor, ndoor > 1 ? "s" : "", bstep);
     // ---- the rows, from the back ----
     int y = 1;
     for (int x = 0; x < W; x++) pf_set(p, x, y, z0, NKP_CELL_RAILING, NK_MAT_IRON);   // the back fence
@@ -77,7 +86,7 @@ static void station_build(Prefab *p, const StationLot *L) {
         if (plat[i].kind == 0) pf_thing(p, NB_FURN, NKP_FURN_DEPARTURES, bx + 2, plat[i].y0 + 1, z0);
     }
     // ---- the station hall ----
-    int hx0 = cx - 15 < 2 ? 2 : cx - 15, hx1 = cx + 15 > W - 3 ? W - 3 : cx + 15;
+    int hx0 = cx - hw < 2 ? 2 : cx - hw, hx1 = cx + hw > W - 3 ? W - 3 : cx + hw;
     gal_hwall(p, hx0 - 1, hx1 + 1, hallWall, z0, mBrick); gal_hwall(p, hx0 - 1, hx1 + 1, yF, z0, mBrick);
     gal_vwall(p, hx0 - 1, hallWall, yF, z0, mBrick); gal_vwall(p, hx1 + 1, hallWall, yF, z0, mBrick);
     // platform 1 is wider than the hall: fence the rest of its back edge, or the pavement beside the
@@ -128,21 +137,22 @@ static void station_build(Prefab *p, const StationLot *L) {
     pf_thing(p, NB_FURN, NKP_FURN_SINK, kx1, ky0 + 3, z0);
     for (int k = 0; k < 3; k++) pf_thing(p, NB_FURN, NKP_FURN_TICKET_MACHINE, kx1 + 3 + k * 2, hallBot, z0);
     for (int k = 0; k < 4; k++) pf_thing(p, NB_FURN, NKP_FURN_LOCKER, hx1 - 1 - k, hallTop + 1, z0);   // luggage lockers, paid side
-    // the entrance: two doors, open 05:00-01:00, panic bars
-    for (int k = -1; k <= 1; k += 2) {
-        int dx = cx + k * 3;
+    // the entrance: one to three doors, open 05:00-01:00, panic bars
+    static const int DOFF[3][3] = { { 0 }, { -3, 3 }, { -4, 0, 4 } };
+    for (int k = 0; k < ndoor; k++) {
+        int dx = cx + DOFF[ndoor - 1][k];
         pf_door(p, dx, yF, z0, u, 1); pf_at(p, dx, yF, z0)->flags |= NB_ESCAPE;
         if (p->nhours < 64) p->hours[p->nhours++] = (NbHours){ dx, yF, z0, 5, 1 };
     }
     for (int x = hx0 + 1; x <= hx1 - 1; x += 3) if (pf_at(p, x, yF, z0)->cell == NK_CELL_WALL) gal_window(p, x, yF, z0);
     // benches + bins: the hall's paid side and every platform (on the platform's back rows, off the edge)
     for (int k = 0; k < 3; k++) pf_thing(p, NB_FURN, NKP_FURN_BENCH, hx0 + 2 + k * 3, hallTop + 1, z0);
-    pf_thing(p, NB_FURN, NKP_FURN_BIN, hx0 + 11, hallTop + 1, z0); pf_thing(p, NB_FURN, NKP_FURN_BIN, cx + 6, hallBot - 1, z0);
+    pf_thing(p, NB_FURN, NKP_FURN_BIN, hx0 + 11, hallTop + 1, z0); pf_thing(p, NB_FURN, NKP_FURN_BIN, cx + 1, hallBot - 1, z0);
     pf_thing(p, NB_FURN, NKP_FURN_DEPARTURES, cx + 5, hallTop + 1, z0);
     for (int i = 0; i < np; i++) {
         int by = plat[i].kind == 2 ? plat[i].y1 : plat[i].kind == 1 ? plat[i].y0 + 1 : plat[i].y0;   // the row away from the tracks
         if (plat[i].kind == 1) by = plat[i].y0 + 2;
-        for (int x = px0 + 4; x <= px1 - 4; x += 9) {
+        for (int x = px0 + 4; x <= px1 - 4; x += bstep) {
             if (x >= bx - 1 && x <= bx + 4) continue;
             pf_thing(p, NB_FURN, NKP_FURN_BENCH, x, by, z0);
             pf_thing(p, NB_FURN, NKP_FURN_BIN, x + 2, by, z0);
@@ -150,13 +160,15 @@ static void station_build(Prefab *p, const StationLot *L) {
     }
     // bike parking along the street (a Dutch station's real front)
     for (int yy = yF + 2; yy <= yF + 3 && yy < H - 1; yy++) for (int x = 2; x < W - 2; x += 2)
-        if (abs(x - (cx - 3)) > 1 && abs(x - (cx + 3)) > 1) pf_thing(p, NB_FURN, NKP_FURN_BIKE_RACK, x, yy, z0);
+        { int clear = 1; for (int k = 0; k < ndoor; k++) if (abs(x - (cx + DOFF[ndoor - 1][k])) <= 1) clear = 0;
+          if (clear) pf_thing(p, NB_FURN, NKP_FURN_BIKE_RACK, x, yy, z0); }
     // the hall's roof
     for (int yy = hallWall; yy <= yF; yy++) for (int x = hx0 - 1; x <= hx1 + 1; x++) {
         NbCell *c = pf_at(p, x, yy, z1); if (c->room == bridge || c->cell != NK_CELL_AIR) continue;
         if (yy == hallTop + 3 && x == bx + 1) continue;
         c->flags |= NB_FLOOR; c->floorMat = mCon; }
-    p->entX = cx - 3; p->entY = yF + 1;
+    p->entX = cx + DOFF[ndoor - 1][0]; p->entY = yF + 1;
+    if (mirror) gal_mirror_x(p);
     pf_finish(p);
 }
 #endif

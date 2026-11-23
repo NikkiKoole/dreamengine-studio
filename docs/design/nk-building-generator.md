@@ -17,6 +17,8 @@ office block (see "Build order"). Eighth: the **camping** (an outdoor site; camp
 0 broken norms over 40 campings and 60 other buildings. Ninth: the **night shelter** (opening hours
 with a clock, an intake desk, two wings), 0 bugs and 0 broken norms over 40 shelters + 70 others. Tenth:
 the **prison** (the shelter inside out), 0 bugs and 0 broken norms over 30 prisons + 80 others.
+Eleventh: the **station**, 1:1 with navkit's own trains; 0 bugs and 0 broken norms over 40 stations;
+its port of navkit's stop detection found a **navkit bug** (see the station section).
 
 ## What this is
 
@@ -401,6 +403,42 @@ released still leaves each cell two ways out, through the other wing's yard. Fou
 staff block's wall cut the central corridor (the whole secure side unreachable), and the shelter
 checks ran on the prison (both sleep on purpose; the shelter check now keys on the shelter itself).
 
+## Station (`runtime/nkbuild/station.h`, norms `nb_station` in `norms.h`)
+
+A 1999 Dutch station on a through line, 2 or 4 tracks, and the first building that plugs straight
+into a navkit system that already runs: its trains. Real `CELL_TRACK` rows run the full width of the
+lot (a line through) and real `CELL_PLATFORM` platforms line them: platform 1 behind the hall, an
+island platform (4 tracks), a back platform; fenced at their ends and along the hall's sides. A
+footbridge at the upper level crosses the tracks, with stairs AND lifts at every platform; they stand
+in the platforms' middle rows so the edges stay unbroken (a navkit stop only follows contiguous
+platform cells). The hall: entrance open 05:00-01:00, ticket windows (a desk in the office wall, the
+till in front), ticket machines, a kiosk, public toilets, luggage lockers, benches, bins, departures
+boards; bike parking on the street. Ticket barriers are optional (M): **Dutch stations had none in
+1999** (the OV-chipkaart gates came around 2009), so "open" is the authentic default; "gated" is a
+metro-style variant.
+
+**Station norms**: STOPS (a port of navkit's `RebuildStations`: every platform that touches a track
+gets a stop), LINES (every track runs through end to end), REACH (at 08:00 every platform without
+stepping on a track), STEP-FREE (the same with stairs off limits: the lifts), TWO WAYS OFF, WIDTH (an
+island 4 m, a side platform 3), TICKETS (a machine or window before any barrier), FARE (gated: no way
+past the barriers), BENCHES (a bench and a bin per platform, a public toilet). Proven able to fail: a
+lift removed, a gap in the barrier railing, a gap in the fence beside the hall, no machines or tills, a
+broken track, no benches, a platform's stair and lift removed. (WIDTH is not yet sabotage-tested.)
+
+**A navkit bug, found by porting `RebuildStations` faithfully.** A stop claims up to 8 platform cells,
+walking `+trackDir` first and then `-trackDir`, and only the first cell is checked against cells
+already claimed. `trackDir` is derived from which side the platform is on, so for a platform BELOW
+(or left of) its track `+trackDir` runs back over cells an earlier stop already claimed: scanning left
+to right, nearly every platform cell starts a new stop. An 82-cell platform above its track makes 11
+stops; the same platform below it makes 75. With `MAX_STATIONS` at 64, one ordinary 4-track station
+(172 stops) blows the cap. The port reproduces it (the check reports it as a GAP); the fix belongs in
+navkit (skip claimed cells in the walk, or walk a fixed direction).
+
+Found on the way: the open (ungated) hall left the ticket office and kiosk without a top wall (a
+stranger walked into the ticket office; the gated version's railing had hidden it); the public
+toilets' door sat on a wall junction; platform 1, wider than the hall, could be walked onto from the
+pavement; and "a shop with a turnstile is self-service" asked the station kiosk for cart aisles.
+
 ## Build order (each one adds what later ones need)
 
 1. ~~Portiekflat~~: a key per entrance, ground-floor flats.
@@ -415,7 +453,7 @@ checks ran on the prison (both sleep on purpose; the shelter check now keys on t
    playground, gym hall.
 7. **GP practice / health centre**: waiting room as seated queuing, privacy (no walking through a
    treatment room), patient and staff routes.
-8. **Railway / metro station**: big public hall, platforms (navkit trains), ticket barriers, shops, warm
+8. ~~Railway / metro station~~: big public hall, platforms (navkit trains), ticket barriers, shops, warm
    all night.
 9. **Hospital**: all of the above plus bed-wide corridors and lifts, clean zones entered only through a
    changing room, separate flows.

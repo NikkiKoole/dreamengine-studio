@@ -2,13 +2,13 @@
 // The world itself is drawn procedurally (cells, glyphs); these sprites are CHROME: one 16x16
 // pixel icon per building kind in the top bar, slot == the cart's bkind:
 //   0 galerijflat · 1 street row · 2 supermarket · 3 portiekflat · 4 cafe · 5 factory · 6 atelier
-//   7 camping · 8 night shelter · 9 prison   (bar order: 0 3 1 4 2 5 6 7 8 9)
+//   7 camping · 8 night shelter · 9 prison · 10 station   (bar order: 0 3 1 4 2 5 6 7 8 9 10)
 // Transparent bg = index 0 (the colorkey); outlines use 16.
 // pico32 indices used: 4 brown · 5 dk-grey · 6 lt-grey · 7 white · 8 red · 9 orange · 10 yellow
 // · 11 green · 12 blue · 13 indigo · 20 dk-brown · 22 med-grey · 23 lt-yellow · 24 dk-red · 28 true blue.
 // Iterate: node tools/sprite-preview.js nk-build   (then Read the PNG).
 
-const { blank, pixel, rectfill, line, trifill, outlined, flat } = require('../sprite-draw.js')
+const { blank, pixel, rectfill, line, trifill, circlefill, outlined, flat } = require('../sprite-draw.js')
 
 // 0: a galerijflat — a long concrete slab, gallery bands across it, lit kitchen windows,
 //    the stair/lift tower sticking up at one end
@@ -157,8 +157,21 @@ function icon_prison() {
   return flat(outlined(g))
 }
 
+// 10: a station — a brick front with a big clock, a yellow train pulling in underneath
+function icon_station() {
+  const g = blank()
+  rectfill(g, 1, 3, 14, 9, 4)                  // the station front
+  trifill(g, 1, 3, 14, 3, 8, 0, 24)            // its gable
+  circlefill(g, 8, 5, 2, 7); pixel(g, 8, 4, 0); pixel(g, 9, 5, 0)   // the clock and its hands
+  rectfill(g, 3, 7, 4, 9, 12); rectfill(g, 12, 7, 13, 9, 12)        // windows
+  rectfill(g, 0, 10, 15, 13, 10)               // the train, NS yellow
+  for (let x = 1; x <= 13; x += 3) rectfill(g, x, 11, x + 1, 11, 28) // its windows
+  line(g, 0, 14, 15, 14, 5); pixel(g, 3, 14, 6); pixel(g, 11, 14, 6) // rails, wheels
+  return flat(outlined(g))
+}
+
 module.exports = {
   screenW: 480, screenH: 300, scale: 3,
   cellW: 16, cellH: 16,
-  sprites: { 0: icon_galerij(), 1: icon_row(), 2: icon_market(), 3: icon_portiek(), 4: icon_cafe(), 5: icon_factory(), 6: icon_atelier(), 7: icon_camping(), 8: icon_shelter(), 9: icon_prison() },
+  sprites: { 0: icon_galerij(), 1: icon_row(), 2: icon_market(), 3: icon_portiek(), 4: icon_cafe(), 5: icon_factory(), 6: icon_atelier(), 7: icon_camping(), 8: icon_shelter(), 9: icon_prison(), 10: icon_station() },
 }

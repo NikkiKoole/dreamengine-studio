@@ -195,7 +195,7 @@ static NbAccessScore nb_access(const Prefab *p) {
         )
         for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
             int r = p->c[z][y][x].room;
-            if (p->c[z][y][x].cell == NKP_CELL_TURNSTILE && r && p->room[r].unit == u) selfService = 1;
+            if (p->c[z][y][x].cell == NKP_CELL_TURNSTILE && r && p->room[r].unit == u && p->unitShop[u] - 1 != SHOP_STATION) selfService = 1;   // a station's barriers aren't a self-service shop
         }
         if (selfService) SHOP_THINGS(u,
             if (!nb_has_cap(t, NKP_CAP_DISPLAY)) continue;
@@ -204,8 +204,10 @@ static NbAccessScore nb_access(const Prefab *p) {
             if (!okc) cartBad++;
         )
         int horeca = shop_horeca(p->unitShop[u] - 1), factory = p->unitShop[u] - 1 == SHOP_FACTORY || p->unitShop[u] - 1 == SHOP_ATELIER || p->unitShop[u] - 1 == SHOP_PRISON;
+        int station = p->unitShop[u] - 1 == SHOP_STATION;
         nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DELIVER] = !factory;   // a factory: flow.h judges goods in/out
         if (shop_sleeps(p->unitShop[u] - 1)) nb_shop_need[u][SC_SELL] = 0;    // a shelter gives, it doesn't sell
+        if (station) nb_shop_need[u][SC_DELIVER] = 0;                       // a station's kiosk is stocked through the hall at night
         nb_shop_need[u][SC_DISPLAY] = !horeca && !factory;   // a cafe serves; it doesn't show goods to take away
         nb_shop_can[u][SC_SELL] = sell;
         nb_shop_need[u][SC_SEATS] = seats > 0; nb_shop_can[u][SC_SEATS] = seats > 0 && !seatsBad;

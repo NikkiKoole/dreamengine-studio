@@ -516,4 +516,130 @@ static NbPrisonScore nb_prison(const Prefab *p) {
     s.can[PR_WASH] = wash;
     return s;
 }
+// ---------- STATION norms (unitShop SHOP_STATION) ----------
+//   STOPS     a port of navkit's RebuildStations (trains.c): a stop = a track cell with a platform cell
+//             next to it, claiming up to 8 contiguous platform cells along the track; every platform
+//             that borders a track gets at least one stop (a long platform becomes several: a GAP note)
+//   LINES     every track runs through the site end to end (one connected line, both edges)
+//   REACH     at 08:00 a passenger from the street reaches every platform without stepping on a track
+//   STEPFREE  the same with the stairs off limits: the lifts must do it
+//   OFF       every platform has two ways off (stairs, lifts, doors into the hall)
+//   WIDTH     an island platform at least 4 m deep, a side platform 3
+//   TICKETS   a ticket machine or a ticket window reachable before any barrier
+//   FARE      (gated stations) with the barriers closed, no way from the street to a platform
+//   WAIT      a bench and a bin on every platform; a toilet in the hall
+enum { ST_STOPS, ST_LINES, ST_REACH, ST_STEPFREE, ST_OFF, ST_WIDTH, ST_TICKETS, ST_FARE, ST_WAIT, ST_COUNT };
+static const char *st_name(int c) { static const char *n[] = { "stops", "lines", "reach", "step-free", "two ways off", "width", "tickets", "fare", "benches" }; return n[c]; }
+typedef struct { int stations, platforms, stops, can[ST_COUNT], need[ST_COUNT]; } NbStationScore;
+
+static NbStationScore nb_station(const Prefab *p) {
+    NbStationScore s = { 0 };
+    char m[96];
+    int nu = p->nunit < 511 ? p->nunit : 511, any = 0;
+    for (int u = 1; u <= nu; u++) if (p->unitShop[u] == SHOP_STATION + 1) any = 1;
+    if (!any) return s;
+    s.stations = 1;
+    for (int c = 0; c < ST_COUNT; c++) s.need[c] = 1;
+    // ---- STOPS: navkit's RebuildStations, cell for cell ----
+    static uint8_t claimed[NB_H][NB_W]; memset(claimed, 0, sizeof claimed);
+    static int16_t platStops[NB_MAXROOM]; memset(platStops, 0, sizeof platStops);
+    int longPlat = 0;
+    static const int dx[] = { 0, 1, 0, -1 }, dy[] = { -1, 0, 1, 0 };
+    for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
+        if (p->c[0][y][x].cell != NK_CELL_TRACK) continue;
+        for (int d = 0; d < 4; d++) {
+            int px = x + dx[d], py = y + dy[d];
+            if (!pf_in(p, px, py, 0) || p->c[0][py][px].cell != NK_CELL_PLATFORM || claimed[py][px]) continue;
+            s.stops++; claimed[py][px] = 1; int cells = 1;
+            int tx = -(py - y), ty = px - x;   // along the track
+            for (int sgn = 1; sgn >= -1; sgn -= 2) {
+                int cx = px + sgn * tx, cy = py + sgn * ty;
+                while (cells < 8 && pf_in(p, cx, cy, 0) && p->c[0][cy][cx].cell == NK_CELL_PLATFORM) { claimed[cy][cx] = 1; cells++; cx += sgn * tx; cy += sgn * ty; }
+            }
+            int r = p->c[0][py][px].room; if (r) platStops[r]++;
+        }
+    }
+    int stopsOk = 1, overlap = 0;
+    for (int r = 1; r < p->nroom; r++) {
+        if (p->room[r].kind != RK_PLATFORM || !p->room[r].cells) continue;
+        s.platforms++;
+        if (!platStops[r]) { stopsOk = 0; nb_note(NF_NORM, "a platform no train stops at (no platform cell next to a track)"); }
+        // the cells of this platform that touch a track: a fair split is one stop per 8 of them
+        int edge = 0;
+        for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
+            if (p->c[0][y][x].room != r || p->c[0][y][x].cell != NK_CELL_PLATFORM) continue;
+            for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d]; if (pf_in(p, nx, ny, 0) && p->c[0][ny][nx].cell == NK_CELL_TRACK) { edge++; break; } } }
+        if (platStops[r] > 2) longPlat++;
+        if (platStops[r] > 2 * ((edge + 7) / 8)) overlap = 1;
+    }
+    s.can[ST_STOPS] = stopsOk;
+    if (longPlat) nb_note(NF_GAP, "navkit: 8 platform cells per stop");
+    // navkit's RebuildStations walks +trackDir first without checking claimed cells: for a platform below
+    // (or left of) its track that direction runs back over cells already claimed, so nearly every cell
+    // becomes a stop (and MAX_STATIONS is 64). Faithfully reproduced here; a fix belongs in navkit.
+    if (overlap) { snprintf(m, sizeof m, "navkit bug: stops overlap (%d, max 64)", s.stops); nb_note(NF_GAP, m); }
+    // ---- LINES: every track row reaches both side edges ----
+    int linesOk = 1;
+    for (int y = 0; y < p->h; y++) {
+        int any2 = 0, run = 1;
+        for (int x = 0; x < p->w; x++) { int t = p->c[0][y][x].cell == NK_CELL_TRACK; any2 |= t; if (!t) run = 0; }
+        if (any2 && !run) { linesOk = 0; nb_note(NF_NORM, "a track that doesn't run through end to end"); }
+    }
+    s.can[ST_LINES] = linesOk;
+    // the passenger walks: tracks never walked on; at 08:00
+    #define STN_WALK(AVOID_EXTRA) do { memset(nb_avoid, 0, sizeof nb_avoid); \
+        for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int c_ = p->c[z][y][x].cell; \
+            if (c_ == NK_CELL_TRACK || (AVOID_EXTRA)) nb_avoid[z][y][x] = 1; } \
+        nb_hour = 8; nb_walk(p, 0, WALK_NO_PAY); nb_hour = -1; } while (0)
+    #define STN_PLATS_REACHED(OUT) do { OUT = 0; static uint8_t seenR[NB_MAXROOM]; memset(seenR, 0, sizeof seenR); \
+        for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int r = p->c[z][y][x].room; \
+            if (r && p->room[r].kind == RK_PLATFORM && nb_walked[z][y][x] && !seenR[r]) { seenR[r] = 1; OUT++; } } } while (0)
+    int got;
+    STN_WALK(0); STN_PLATS_REACHED(got);
+    s.can[ST_REACH] = got == s.platforms;
+    if (got < s.platforms) { snprintf(m, sizeof m, "%d of %d platforms a passenger can't reach without the tracks", s.platforms - got, s.platforms); nb_note(NF_NORM, m); }
+    STN_WALK(nk_is_ramp(c_) || nk_is_ladder(c_)); STN_PLATS_REACHED(got);
+    s.can[ST_STEPFREE] = got == s.platforms;
+    if (got < s.platforms) { snprintf(m, sizeof m, "%d platforms with no step-free way (no lift)", s.platforms - got); nb_note(NF_NORM, m); }
+    // TICKETS: a selling station reachable with the barriers (turnstiles) closed
+    STN_WALK(c_ == NKP_CELL_TURNSTILE);
+    int ticket = 0;
+    for (int i = 0; i < p->nthing; i++) if (nb_has_cap(&p->thing[i], NKP_CAP_SELLING) && nb_walk_reaches_thing(&p->thing[i])) ticket = 1;
+    s.can[ST_TICKETS] = ticket; if (!ticket) nb_note(NF_NORM, "no ticket machine or window before the barriers");
+    // FARE: only where there are barriers
+    int gated = 0;
+    for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) if (p->c[0][y][x].cell == NKP_CELL_TURNSTILE) gated = 1;
+    s.need[ST_FARE] = gated;
+    if (gated) { STN_PLATS_REACHED(got); s.can[ST_FARE] = !got; if (got) nb_note(NF_NORM, "a way onto a platform that skips the ticket barriers"); }
+    #undef STN_WALK
+    #undef STN_PLATS_REACHED
+    // ---- OFF, WIDTH, WAIT per platform ----
+    int offOk = 1, widthOk = 1, waitOk = 1;
+    for (int r = 1; r < p->nroom; r++) {
+        if (p->room[r].kind != RK_PLATFORM || !p->room[r].cells) continue;
+        int ways = 0, rows = 0, minRow = 999, maxRow = -1, tracksBy = 0, bench = 0, bin = 0;
+        static uint8_t countedDoor[NB_H][NB_W]; memset(countedDoor, 0, sizeof countedDoor);
+        for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
+            const NbCell *c = &p->c[0][y][x]; if (c->room != r) continue;
+            if (nk_is_ramp(c->cell) || c->cell == NK_CELL_ELEVATOR) ways++;
+            if (y < minRow) minRow = y; if (y > maxRow) maxRow = y;
+            for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d]; if (!pf_in(p, nx, ny, 0)) continue;
+                if (p->c[0][ny][nx].cell == NK_CELL_DOOR && !countedDoor[ny][nx]) { countedDoor[ny][nx] = 1; ways++; }
+                if (p->c[0][ny][nx].cell == NK_CELL_TRACK && (d == 0 || d == 2)) tracksBy |= d == 0 ? 1 : 2; }
+        }
+        rows = maxRow - minRow + 1;
+        for (int i = 0; i < p->nthing; i++) if (p->c[0][p->thing[i].y][p->thing[i].x].room == r) {
+            bench |= p->thing[i].type == NKP_FURN_BENCH; bin |= p->thing[i].type == NKP_FURN_BIN; }
+        if (ways < 2) { offOk = 0; nb_note(NF_NORM, "a platform with one way off"); }
+        int island = tracksBy == 3;
+        if (rows < (island ? 4 : 3)) { widthOk = 0; snprintf(m, sizeof m, "%s platform %d m deep (%d needed)", island ? "an island" : "a side", rows, island ? 4 : 3); nb_note(NF_NORM, m); }
+        if (!bench || !bin) { waitOk = 0; nb_note(NF_NORM, "a platform without a bench or a bin"); }
+    }
+    int hallWc = 0;
+    for (int i = 0; i < p->nthing; i++) { int r = p->c[p->thing[i].z][p->thing[i].y][p->thing[i].x].room;
+        if (r && p->room[r].pub && p->thing[i].type == NK_FURN_TOILET) hallWc = 1; }
+    if (!hallWc) { waitOk = 0; nb_note(NF_NORM, "no public toilet in the station"); }
+    s.can[ST_OFF] = offOk; s.can[ST_WIDTH] = widthOk; s.can[ST_WAIT] = waitOk;
+    return s;
+}
 #endif

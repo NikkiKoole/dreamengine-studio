@@ -552,7 +552,7 @@ What the seed decides, per building:
 | prison | mirror (the visitors' side, which wing is the men's), yard width (7-10 m), day-room width (5-8 m), cells 3 or 4 m wide (so the cell count changes) |
 | shopping mall | mirror (the anchor at either end), the anchor's width, where the escalators and the lift stand along the arcade, 2 or 3 entrances, the tenants' target width (7-11 m, so their number); a big mall (104 m+) may get a second anchor: a one-storey supermarket at the far end, open 08-20, tenants above it (the HOURS norm lets food trade after 19:00: stalls and a supermarket) |
 | supermarket | (the lot's mirror as before) up to 4-8 checkouts, aisles 2 or 3 m (so the gondola count), produce by the entrance or on the far wall, a bottle machine or not, the order of the small back rooms |
-| galerijflat | (the flat mix as before) a second, stair-only escape stair at the far end of a long block, the gallery 2 or 3 m deep |
+| galerijflat | (the flat mix as before) a second, stair-only escape stair at the far end of a long block, the gallery 2 or 3 m deep; a **shop plinth** (winkelplint) on long blocks: the boxes and the bike shed keep the first part of the ground floor, shops take the rest (grocer, greengrocer, drugstore, bookshop, shoe shop: a stockroom with a staff wc and table, a back door for deliveries, a shop front on the street, 09-18). The shopkeepers hold their own group key, not the flats': a door from a shop into the box corridor is caught as a group leak |
 | street row | stairs mirrored in pairs or all on one side, gardens 4-6 m, houses 6-8 m wide, some houses a storey taller (a switchback stair) |
 | portiekflat | the two flats of a landing may differ (a one-bed beside a three-bed) |
 | factory | the line's row in the hall, the gap between workshops (when the lot allows), the order of the office annex's rooms. No mirror: navkit's workshop templates have one orientation, so a mirrored line would put the belts on the wrong tiles |
@@ -565,7 +565,7 @@ counted as reachable by stairs if ANY of its rooms was, so a flat cut off upstai
 through its storage box in the plinth. A household now counts only if every room it owns is reached
 (the old "ramp removed" sabotage test passed for that reason; it now fails as it should).
 
-Next: the mall's L-shape, a shop plinth under the galerijflat, irregular lots
+Next: the mall's L-shape, irregular lots
 (corners, L-shapes).
 
 ## Build order (each one adds what later ones need)

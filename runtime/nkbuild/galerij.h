@@ -308,7 +308,7 @@ static void gal_build(Prefab *p, const GalLot *L) {
     if (yF + 4 > H || x1 - x0 < 6 + 11) return;   // lot too small: empty prefab (the cart says so)
     // VARIATION: a second (escape) stair at the far end of a long block, the gallery 2 or 3 m deep
     nb_gen_reset();
-    int two = x1 - x0 >= 50 && nb_pick(&rng, 2), gw = 2 + (yF + 5 <= H ? nb_pick(&rng, 2) : 0);
+    int two = x1 - x0 >= 50 && nb_pick(&rng, 2), gw = 2 + (yF + 5 <= H ? nb_pick(&rng, 2) : 0), plint = x1 - x0 >= 50 && nb_pick(&rng, 2);
     int xe = two ? x1 - 4 : x1;   // the far party wall: the second stair's, or the end wall
 
     // ---- shell on every level: end walls, back/front walls, party walls come with the units ----
@@ -347,12 +347,14 @@ static void gal_build(Prefab *p, const GalLot *L) {
     pf_thing(p, NB_FURN, NKP_FURN_MAILBOX, x0 + 1, yF - 1, 0);
 
     // ---- plinth (z 0): storage boxes both sides of a corridor, a bike shed, a back door ----
-    int px0 = x0 + 6, px1 = xe - 1;
+    int px0 = x0 + 6, px1 = xe - 1, pxEnd = px1;
+    if (plint) px1 = px0 + ((px1 - px0 + 1) * 2 / 5 > 14 ? (px1 - px0 + 1) * 2 / 5 : 14) - 1;   // the boxes keep the first part
     int corr = pf_room(p, RK_HALL, 0, 0);
     gal_hwall(p, px0, px1, yB + 5, 0, mBrick); gal_hwall(p, px0, px1, yB + 7, 0, mBrick);
     gal_rect(p, px0, hallY, px1, hallY, 0, mCon, corr);
     gal_door(p, x0 + 5, hallY, 0);              // lobby -> corridor
-    if (two) gal_door(p, xe, hallY, 0);           // corridor -> the second stair (and out by its street door)
+    if (plint) ;                                   // the shops take the far end: the corridor stops at them
+    else if (two) gal_door(p, xe, hallY, 0);      // corridor -> the second stair (and out by its street door)
     else pf_door(p, x1, hallY, 0, NB_BLDKEY, 0);     // corridor -> outside at the far end
     int boxes = 0, nbox = 0; static int boxRoom[256], boxDoorX[256], boxDoorY[256];
     for (int band = 0; band < 2; band++) {
@@ -378,6 +380,36 @@ static void gal_build(Prefab *p, const GalLot *L) {
             for (int bx = x; bx <= px1; bx += 2) pf_thing(p, NB_FURN, NKP_FURN_BIKE_RACK, bx, y0, 0);
         } else if (x <= px1) {                           // leftover sliver: fold into the corridor's last box
             for (int y = y0; y <= y1; y++) for (int k = x - 1; k <= px1; k++) pf_wall(p, k, y, 0, mBrick);
+        }
+    }
+
+    // ---- the shop plinth (a 'winkelplint'): shops along the street under the flats ----
+    int nshop = 0;
+    if (plint) {
+        static const int KINDS[] = { SHOP_GROCER, SHOP_GREENGROCER, SHOP_DRUGSTORE, SHOP_BOOKS, SHOP_SHOES };
+        gal_vwall(p, px1 + 1, yB + 1, yF - 1, 0, mBrick);
+        int a0 = px1 + 2, len = pxEnd - a0 + 1, n = (len + 1) / 9; if (n < 1) n = 1;
+        int inside = len - (n - 1), base = inside / n, extra = inside % n, sx = a0;
+        for (int i = 0; i < n; i++) {
+            int a = sx, b = sx + base + (i < extra) - 1; sx = b + 2;
+            if (i < n - 1) gal_vwall(p, b + 1, yB + 1, yF - 1, 0, mBrick);
+            int kind = KINDS[nb_rnd(&rng, 5)], su = ++p->nunit; nshop++;
+            p->unitPeople[su] = 0; p->unitShop[su] = kind + 1; p->unitGroup[su] = 1;   // the shopkeepers don't hold the flats' key
+            int stock = pf_room(p, RK_STOCK, su, 0), shop = pf_room(p, RK_SHOP, su, 0); p->room[shop].pub = 1;
+            for (int y = yB + 1; y <= yB + 3; y++) for (int x = a; x <= b; x++) pf_floor(p, x, y, 0, mCon, stock);
+            gal_hwall(p, a, b, yB + 4, 0, mBrick);
+            for (int y = yB + 5; y <= yF - 1; y++) for (int x = a; x <= b; x++) pf_floor(p, x, y, 0, mCon, shop);
+            pf_door(p, a + 1, yB + 4, 0, su, 0);                                       // stockroom <-> shop: staff
+            pf_door(p, b - 1, yB, 0, su, 0);                                           // the back door: deliveries
+            for (int x = a; x <= b; x++) gal_window(p, x, yF, 0);
+            int dx = (a + b) / 2; pf_door(p, dx, yF, 0, su, 1); if (p->nhours < 64) p->hours[p->nhours++] = (NbHours){ dx, yF, 0, 9, 18 };
+            int goods = kind == SHOP_GREENGROCER ? NKP_FURN_CRATE : NKP_FURN_SHELF;
+            for (int y = yB + 6; y <= yB + 8; y++) { pf_thing(p, NB_FURN, goods, a, y, 0); pf_thing(p, NB_FURN, goods, b, y, 0); }
+            pf_thing(p, NB_WS, NK_WS_COUNTER, b - 1, yB + 6, 0); pf_thing(p, NB_FURN, NKP_FURN_TILL, b - 1, yB + 7, 0);
+            // the back: a wc and a sink, a table for the staff, the stock on pallets
+            pf_thing(p, NB_FURN, NK_FURN_TOILET, a, yB + 1, 0); pf_thing(p, NB_FURN, NKP_FURN_SINK, a, yB + 2, 0);
+            pf_thing(p, NB_FURN, NK_FURN_TABLE, b, yB + 3, 0); pf_thing(p, NB_FURN, NK_FURN_CHAIR, b - 1, yB + 3, 0);
+            if (p->npile < NB_MAXPILE) p->pile[p->npile++] = (NbPile){ a + 2, yB + 1, 0, b - a - 3 > 1 ? b - a - 3 : 1, 2 };
         }
     }
 
@@ -414,13 +446,16 @@ static void gal_build(Prefab *p, const GalLot *L) {
         for (int k = x0; k <= x1; k++) pf_set(p, k, yF + gw + 1, z, NKP_CELL_RAILING, NK_MAT_IRON);
         for (int y = yF + 1; y <= yF + gw; y++) { pf_set(p, x0, y, z, NKP_CELL_RAILING, NK_MAT_IRON); pf_set(p, x1, y, z, NKP_CELL_RAILING, NK_MAT_IRON); }
     }
-    p->ndwell = p->nunit;
+    p->ndwell = p->nunit - nshop;
     { int nb[4] = { 0 }; for (int i = 0; i < n; i++) nb[bedsOf[i]]++;
       NB_GEN("%d flats a floor (%d one-bed, %d two-bed, %d three-bed), %s, gallery %d m", n, nb[1], nb[2], nb[3],
-             two ? "a second stair at the far end" : "one stair", gw); }
-    // every flat gets a storage box (box i -> flat i+1), locked with its key; spares take the building key
+             two ? "a second stair at the far end" : "one stair", gw);
+      if (nshop) NB_GEN(", %d shops in the plinth", nshop); }
+    // every flat gets a storage box (in order), locked with its key; spares take the building key. The
+    // plinth's shops (units before the flats) get none: their stock is in their own back room
+    int flatIds[512], nflat = 0; for (int k = 1; k <= p->nunit && nflat < 512; k++) if (!p->unitShop[k]) flatIds[nflat++] = k;
     for (int i = 0; i < nbox; i++) {
-        int owner = i < p->nunit ? i + 1 : 0;
+        int owner = i < nflat ? flatIds[i] : 0;
         p->room[boxRoom[i]].unit = owner;
         if (boxDoorX[i] >= 0) pf_at(p, boxDoorX[i], boxDoorY[i], 0)->lock = owner ? owner : NB_BLDKEY;
     }

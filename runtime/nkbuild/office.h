@@ -28,17 +28,6 @@ static int of_deskZ[NB_Z];
 static int of_lx0, of_lx1, of_yS, of_yF, of_g0, of_x0, of_x1;   // the hall's x, the south wing's inner wall, the facade, the north gallery, the end walls (for tests)
 static const char *OF_TRADE[] = { "textiles", "shoes", "radios", "paper", "tobacco", "toys" };
 
-// one level of a switchback stair in a stair room st: vertical (horiz 0) cols sx, sx+1 at row sy+2; or
-// horizontal (horiz 1) rows sy, sy+1 at col sx+2. z < top climbs to z+1; z >= 1 opens the hole above the last ramp
-static void of_stair(Prefab *p, int sx, int sy, int horiz, int z, int top, int st) {
-    int ax = horiz ? sx + 2 : sx, ay = horiz ? sy : sy + 2, bx = horiz ? sx + 2 : sx + 1, by = horiz ? sy + 1 : sy + 2;
-    if (z >= 1) { int e = (z - 1) % 2 == 0; NbCell *c = pf_at(p, e ? ax : bx, e ? ay : by, z); c->flags &= ~NB_FLOOR; c->room = 0; }
-    if (z < top) {
-        int e = z % 2 == 0, rx = e ? ax : bx, ry = e ? ay : by;
-        pf_set(p, rx, ry, z, horiz ? (e ? NK_CELL_RAMP_E : NK_CELL_RAMP_W) : (e ? NK_CELL_RAMP_N : NK_CELL_RAMP_S), NKP_MAT_CONCRETE);
-        pf_at(p, rx, ry, z)->room = st;
-    }
-}
 static int of_room(Prefab *p, int kind, int unit, int z, int pub) { int r = pf_room(p, kind, unit, z); p->room[r].pub = pub; p->room[r].grp = 1; return r; }
 
 // one firm on one floor: x a..b, its front (showroom + storeroom, doors onto the gallery) only fa..fb;
@@ -125,7 +114,7 @@ static void office_build(Prefab *p, const OfficeLot *L) {
         // ---- the hall block ----
         int lob = of_room(p, RK_HALL, land, z, 1);
         for (int y = sIn + 1; y <= sIn + 3; y++) for (int x = lx0; x <= lx1; x++) pf_floor(p, x, y, z, mC, lob);
-        of_stair(p, lx0, sIn + 1, 1, z, F, lob);
+        pf_stair(p, lx0, sIn + 1, 1, z, F, lob);
         pf_set(p, lx1, sIn + 1, z, NK_CELL_ELEVATOR, NK_MAT_IRON); pf_set(p, lx1 - 1, sIn + 1, z, NK_CELL_ELEVATOR, NK_MAT_IRON);
         gal_hwall(p, lx0, lx1, yF - 6, z, mB);
         if (z == 0) {   // the hall: street doors, the porter at the one gap through to the lifts
@@ -152,7 +141,7 @@ static void office_build(Prefab *p, const OfficeLot *L) {
             int st = of_room(p, RK_STAIR, 0, z, 0);
             for (int y = g0; y <= g0 + 4; y++) for (int i = 1; i <= 6; i++) pf_floor(p, X(i), y, z, mC, st);
             for (int i = 1; i <= 6; i++) { pf_wall(p, X(i), g0 + 5, z, mC); pf_wall(p, X(i), g0 + 10, z, mC); }
-            of_stair(p, k ? x1 - 4 : x0 + 3, g0, 0, z, F, st);
+            pf_stair(p, k ? x1 - 4 : x0 + 3, g0, 0, z, F, st);
             pf_door(p, X(7), g0 + 2, z, G, 0); pf_at(p, X(7), g0 + 2, z)->flags |= NB_ESCAPE;
             if (z == 0) {   // the passage: the lorries' way in (or out), the stair's second door onto it
                 for (int y = pr0; y <= pr0 + 3; y++) for (int i = 0; i <= 7; i++) pf_floor(p, X(i), y, 0, mC, yard);
@@ -203,14 +192,14 @@ static void office_build(Prefab *p, const OfficeLot *L) {
         for (int y = g0; y <= g0 + 4; y++) for (int i = 1; i <= 6; i++) pf_floor(p, X(i), y, z, mC, st);
         for (int i = 0; i <= 7; i++) { pf_wall(p, X(i), nIn, z, mC); pf_wall(p, X(i), g0 + 5, z, mC); }
         for (int y = nIn; y <= g0 + 5; y++) { pf_wall(p, X(0), y, z, mC); pf_wall(p, X(7), y, z, mC); }
-        of_stair(p, k ? x1 - 4 : x0 + 3, g0, 0, z, F, st);
+        pf_stair(p, k ? x1 - 4 : x0 + 3, g0, 0, z, F, st);
         pf_door(p, X(7), g0 + 2, z, G, 0); pf_at(p, X(7), g0 + 2, z)->flags |= NB_ESCAPE;
         for (int y = nIn; y <= g0 + 5; y++) for (int i = 0; i <= 7; i++) { NbCell *c = pf_at(p, X(i), y, z + 1); c->flags |= NB_FLOOR; c->floorMat = mC; }
 #undef X
     }
     { int lob = of_room(p, RK_HALL, land, z, 1);
       for (int y = sIn + 1; y <= sIn + 3; y++) for (int x = lx0; x <= lx1; x++) pf_floor(p, x, y, z, mC, lob);
-      of_stair(p, lx0, sIn + 1, 1, z, F, lob);
+      pf_stair(p, lx0, sIn + 1, 1, z, F, lob);
       pf_set(p, lx1, sIn + 1, z, NK_CELL_ELEVATOR, NK_MAT_IRON); pf_set(p, lx1 - 1, sIn + 1, z, NK_CELL_ELEVATOR, NK_MAT_IRON);
       gal_hwall(p, lx0 - 1, lx1 + 1, sIn, z, mC); gal_hwall(p, lx0 - 1, lx1 + 1, yF - 6, z, mC);
       for (int y = sIn; y <= yF - 6; y++) { pf_wall(p, lx0 - 1, y, z, mC); pf_wall(p, lx1 + 1, y, z, mC); }

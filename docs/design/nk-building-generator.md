@@ -741,6 +741,44 @@ floor's toilets gone, half the canteen's tables gone, the showrooms kept locked 
 doors left unlocked (closed). 200 office blocks clean. The dom-kommuna's norms used to fire on any
 shared canteen: they now need households in its group.
 
+## Primary school: a 1990s Dutch basisschool (`runtime/nkbuild/school.h`, norms `nb_school`)
+
+One school (`SHOP_SCHOOL`): the teachers hold its key, the pupils are the public of school hours. A
+stream is eight groups: groups 1-2, the infants (kleuters), share two rooms; groups 3-8 have a classroom
+each (`RK_CLASSROOM`: tables in two rows, a chair either side, 28 places; an infants' room 24, and the
+teacher's desk). One stream builds one storey; two streams build two, with two stairs.
+
+From the schoolyard (north) to the street (south): the yard, fenced, with the infants' own yard fenced
+apart and a GATE in the playground fence that opens only 8-9 (fenced in at break); the north row: the
+INFANTS' WING (a pair of rooms with their toilets between, each a door onto their yard), a PASSAGE to the
+playground door, the CLASSROOMS (windows onto the yard); the HALL, a corridor that widens into the AULA at
+the front door; the south row outward from the aula: the TEACHERS' ROOM, the head's OFFICE and the staff
+wc on one side, the pupils' TOILETS (as many as the floor's classrooms need) and the caretaker's store on
+the other, the infants' MOTOR-PLAY room and a LIBRARY in what is left; east, the GYM (one storey) with two
+changing rooms with showers and a door of its own for the evening clubs. Upstairs (two streams): the rest
+of the classrooms, then SPARE classrooms (falling rolls in the 1990s), one over the aula, the toilets, a
+library. The yard's depth is sized from the classrooms (3 m2 a pupil), the toilets from the classrooms of
+the floor: the generator reasons from the norms rather than hoping.
+
+**School norms** (`nb_school`): CLASSES (every group a room, seated at tables, a teacher's desk; 3
+classrooms per 2 infants' rooms), SPACE (2 m2 a pupil), DAYLIGHT (every seat within 6 m of a window of its
+room), TOILETS (per floor, one per 15 pupils and a sink, from the hall, not through the infants' rooms),
+INFANTS (each infants' room reaches a toilet, a sink and its yard without crossing the hall), YARD (3 m2
+a pupil in each yard), FENCED (at 10:00, from each yard, no child gets out to the street or into the
+other yard except through the building), TEACHERS (a seat at the table per teacher, a staff toilet), GYM
+(100 m2+, reached indoors from the hall, two changing rooms with showers), ESCAPE (classrooms, infants'
+rooms, the gym, the library and the hall: two exits, no door but their own on both ways), HOURS (at 8:00
+every classroom reached from the street, at 22:00 nothing indoors). The microrayon's district norms used
+to fire on any playground: they now need a public one (unit 0).
+
+Proven able to fail (`neg21`): a gap in the back fence and the gate left open all day (fenced), the
+infants' fence taken down (fenced, and the yards' areas run together), a block of pupils' toilets gone,
+the infants' toilets walled off (infants), three tables out of a classroom (classes), four more pupils
+squeezed in (space), a classroom's windows bricked up (daylight), two of the teachers' tables gone, the
+gym's door from the corridor bricked up (gym), no panic bar but the front door's (escape: the hall has one
+way out), the front door left unlocked at night (hours), a shed over half the playground (yard). 200
+schools clean, one and two streams.
+
 ## Variation (the seed decides the building, not just the furniture)
 
 Until the castle, the seed mostly moved doors and furniture; the shelter, the prison and the station
@@ -769,6 +807,7 @@ What the seed decides, per building:
 | garment atelier | mirror (the side alley on either side) |
 | camping | pitches 8-10 m wide, the main road left / central / right, mirror (the reception on either side) |
 | factory-kitchen | the three lines' order north to south, how far into the hall the hearths stand (0, 2 or 4 m) |
+| primary school | the yard's depth (+0/2/4 m over what the pupils need), the aula off centre, the staff on the aula's west or east side, the playground gate at the side or the back |
 | office block | the court's depth (10-14 m), the firms' width (8-12 m, so their number), the hall off centre, which side of it the canteen stands, each firm's storeroom left or right of its showroom |
 
 Found by the wider sweeps: a family's table could fail to fit in a tight galerij living room (the
@@ -815,8 +854,8 @@ Next: more irregular lots (an L-shaped plot, a wedge).
    workplaces, many firms under one landlord, lorries into the court.
 5. ~~Night shelter~~ (city-1999's own): opening hours that matter, intake desk, dormitories, lockers,
    soup kitchen.
-6. **Primary school**: two user groups (pupils, staff), ratios (a wc per 15 pupils, seats per class),
-   playground, gym hall.
+6. ~~Primary school~~: two user groups (pupils, staff), ratios (a wc per 15 pupils, seats per class),
+   playground, gym hall; the infants apart, the fence and the gate's hours.
 7. **GP practice / health centre**: waiting room as seated queuing, privacy (no walking through a
    treatment room), patient and staff routes.
 8. ~~Railway / metro station~~: big public hall, platforms (navkit trains), ticket barriers, shops, warm

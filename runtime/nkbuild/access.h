@@ -212,6 +212,7 @@ static NbAccessScore nb_access(const Prefab *p) {
         if (p->upDeliver) nb_shop_need[u][SC_DELIVER] = 0;   // stocked up the goods lift: norms.h nb_unite judges that route
         if (p->unitShop[u] - 1 == SHOP_FKITCHEN) { nb_shop_need[u][SC_SELL] = 1; nb_shop_need[u][SC_DISPLAY] = nb_shop_need[u][SC_DELIVER] = 0; }   // its canteen sells; flow.h judges the goods
         if (p->unitShop[u] - 1 == SHOP_KINDERGARTEN) nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DISPLAY] = nb_shop_need[u][SC_DELIVER] = 0;   // it minds children
+        if (p->unitShop[u] - 1 == SHOP_SCHOOL) nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DISPLAY] = nb_shop_need[u][SC_DELIVER] = 0;   // it teaches (norms.h nb_school)
         if (p->unitShop[u] - 1 == SHOP_CASTLE) nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DISPLAY] = nb_shop_need[u][SC_DELIVER] = 0;   // a castle keeps, it doesn't sell
         if (p->unitShop[u] - 1 == SHOP_MALL) nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DISPLAY] = nb_shop_need[u][SC_DELIVER] = 0;   // the landlord sells nothing
         if (p->unitShop[u] - 1 == SHOP_OFFICES) nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DISPLAY] = nb_shop_need[u][SC_DELIVER] = 0;   // the building's landlord

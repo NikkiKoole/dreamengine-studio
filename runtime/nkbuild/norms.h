@@ -1227,7 +1227,7 @@ static int16_t mr_dist[NB_H][NB_W];
 static NbMicroScore nb_microrayon(const Prefab *p) {
     NbMicroScore s = { 0 };
     char m[96];
-    int play = 0; for (int r = 1; r < p->nroom; r++) if (p->room[r].kind == RK_PLAYGROUND && p->room[r].cells) play = 1;
+    int play = 0; for (int r = 1; r < p->nroom; r++) if (p->room[r].kind == RK_PLAYGROUND && p->room[r].unit == 0 && p->room[r].cells) play = 1;   // a public playground (a school's yard is the school's)
     if (!play) return s;
     s.districts = 1; for (int c = 0; c < MR_COUNT; c++) s.need[c] = 1;
     static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
@@ -1486,6 +1486,164 @@ static NbOfficeScore nb_office(const Prefab *p) {
           for (int d = 0; d < 4; d++) { int j = pf_thing_at(p, t->x + dx[d], t->y + dy[d], t->z); if (j >= 0 && p->thing[j].kind == NB_FURN && p->thing[j].type == NK_FURN_TABLE) { seats++; break; } } }
       s.seats = seats; int need = (desks + 7) / 8;
       s.can[OF_CANTEEN] = seats >= need; if (seats < need) { snprintf(m, sizeof m, "the canteen seats %d for %d desks (%d needed)", seats, desks, need); nb_note(NF_NORM, m); } }
+    return s;
+}
+
+// ---------- PRIMARY SCHOOL norms (unitShop SHOP_SCHOOL), close to Dutch practice of the 1990s, simplified ----------
+//   CLASSES   every group a room: a classroom seats a class of 28 at tables (an infants' room 24), with the
+//             teacher's desk; three classrooms (groups 3-8) for every two infants' rooms (groups 1-2)
+//   SPACE     2 m2 of classroom per pupil
+//   DAYLIGHT  every pupil's seat within 6 m of a glass window of its own room
+//   TOILETS   per floor, a toilet per 15 pupils (groups 3-8) and a sink, reached from the hall (not through
+//             the infants' rooms)
+//   INFANTS   every infants' room reaches a toilet, a sink and its own yard without crossing the hall
+//   YARD      3 m2 of yard per pupil: the infants' yard for the infants, the playground for the rest (reached
+//             from the hall)
+//   FENCED    at break (10:00), from each yard, no child gets out to the street or into the other yard
+//             without going through the building: the fence holds and the gate is shut
+//   TEACHERS  the teachers' room seats a teacher per group (4 a stream of 8 groups... 8) plus 2 at a table,
+//             and the staff have their own toilet
+//   GYM       a gym of 100 m2 or more reached from the hall indoors, two changing rooms with showers
+//   ESCAPE    every classroom, infants' room, gym, library and the hall reach 2 exits in a fire, and no door
+//             but a room's own lies on both ways out
+//   HOURS     at 8:00 a child from the street reaches every classroom; at 22:00 nothing indoors
+enum { SN_CLASSES, SN_SPACE, SN_DAYLIGHT, SN_TOILETS, SN_INFANTS, SN_YARD, SN_FENCED, SN_TEACHERS, SN_GYM, SN_ESCAPE, SN_HOURS, SN_COUNT };
+static const char *sn_name(int c) { static const char *n[] = { "classes", "space", "daylight", "toilets", "infants", "yard", "fenced", "teachers", "gym", "escape", "hours" }; return n[c]; }
+typedef struct { int schools, classes, nurseries, pupils, kleuters, can[SN_COUNT], need[SN_COUNT]; } NbSchoolScore;
+static int sn_at_table(const Prefab *p, const NbThing *t) {   // a chair next to a table
+    static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
+    if (t->kind != NB_FURN || t->type != NK_FURN_CHAIR) return 0;
+    for (int d = 0; d < 4; d++) { int j = pf_thing_at(p, t->x + dx[d], t->y + dy[d], t->z); if (j >= 0 && p->thing[j].kind == NB_FURN && p->thing[j].type == NK_FURN_TABLE) return 1; }
+    return 0;
+}
+static NbSchoolScore nb_school(const Prefab *p) {
+    NbSchoolScore s = { 0 };
+    char m[96];
+    int nu = p->nunit < 511 ? p->nunit : 511, sch = 0;
+    for (int u = 1; u <= nu; u++) if (p->unitShop[u] == SHOP_SCHOOL + 1) sch = u;
+    if (!sch) return s;
+    s.schools = 1; for (int c = 0; c < SN_COUNT; c++) s.need[c] = 1;
+    static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
+    static int seats[NB_MAXROOM], desk[NB_MAXROOM], area[NB_MAXROOM];
+    memset(seats, 0, sizeof seats); memset(desk, 0, sizeof desk); memset(area, 0, sizeof area);
+    for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) area[p->c[z][y][x].room]++;
+    int dark = 0, staffSeats = 0, staffWc = 0;
+    for (int i = 0; i < p->nthing; i++) {
+        const NbThing *t = &p->thing[i]; int r = p->c[t->z][t->y][t->x].room; if (!r) continue;
+        int k = p->room[r].kind;
+        if ((k == RK_CLASSROOM || k == RK_NURSERY) && t->kind == NB_FURN && t->type == NKP_FURN_DESK) desk[r] = 1;
+        if ((k == RK_CLASSROOM || k == RK_NURSERY) && sn_at_table(p, t)) {
+            seats[r]++;
+            int lit = 0;
+            for (int y = t->y - 6; y <= t->y + 6 && !lit; y++) for (int x = t->x - 6; x <= t->x + 6 && !lit; x++) {
+                if (!pf_in(p, x, y, t->z) || (x - t->x) * (x - t->x) + (y - t->y) * (y - t->y) > 36) continue;
+                const NbCell *c = &p->c[t->z][y][x]; if (c->cell != NK_CELL_WINDOW || c->wallMat != NK_MAT_GLASS) continue;
+                for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d]; if (pf_in(p, nx, ny, t->z) && p->c[t->z][ny][nx].room == r) lit = 1; }
+            }
+            if (!lit) dark++;
+        }
+        if (k == RK_STAFF && !p->room[r].pub && sn_at_table(p, t)) staffSeats++;
+        if (!p->room[r].pub && p->room[r].unit == sch && nb_has_cap(t, NKP_CAP_TOILET)) staffWc = 1;
+    }
+    // CLASSES, SPACE
+    int classBad = 0, spaceBad = 0;
+    for (int r = 1; r < p->nroom; r++) { int k = p->room[r].kind; if ((k != RK_CLASSROOM && k != RK_NURSERY) || !p->room[r].cells) continue;
+        int want = k == RK_NURSERY ? 24 : 28;
+        if (k == RK_NURSERY) { s.nurseries++; s.kleuters += seats[r]; } else { s.classes++; s.pupils += seats[r]; }
+        if (seats[r] < want || !desk[r]) { classBad++; snprintf(m, sizeof m, "a %s seats %d at tables (%d)%s", rk_name(k), seats[r], want, desk[r] ? "" : ", no teacher's desk"); nb_note(NF_NORM, m); }
+        if (area[r] < 2 * seats[r]) { spaceBad++; snprintf(m, sizeof m, "a %s: %d m2 for %d pupils (2 m2 each)", rk_name(k), area[r], seats[r]); nb_note(NF_NORM, m); } }
+    if (s.classes * 2 < s.nurseries * 3) { classBad++; snprintf(m, sizeof m, "%d classrooms for %d infants' rooms (3 for every 2)", s.classes, s.nurseries); nb_note(NF_NORM, m); }
+    s.can[SN_CLASSES] = !classBad; s.can[SN_SPACE] = !spaceBad;
+    s.can[SN_DAYLIGHT] = !dark; if (dark) { snprintf(m, sizeof m, "%d pupils' seats more than 6 m from a window", dark); nb_note(NF_NORM, m); }
+    // TOILETS: from the hall, at 11:00, not through the infants' rooms
+    memset(nb_seed, 0, sizeof nb_seed[0] * p->d); memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d);
+    for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int r = p->c[z][y][x].room; if (!r) continue;
+        if (p->room[r].kind == RK_HALL && p->room[r].unit == sch) nb_seed[z][y][x] = 1;
+        if (p->room[r].kind == RK_NURSERY) nb_avoid[z][y][x] = 1; }
+    nb_hour = 11; nb_walk(p, 0, WALK_SEEDED);
+    int wcBad = 0, plReached = 0;
+    static uint8_t plHall[NB_MAXROOM]; memset(plHall, 0, sizeof plHall);
+    for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int r = p->c[z][y][x].room; if (r && nb_walked[z][y][x] && p->room[r].kind == RK_PLAYGROUND) plHall[r] = 1; }
+    for (int z = 0; z < p->d; z++) {
+        int pz = 0, wc = 0, sink = 0;
+        for (int r = 1; r < p->nroom; r++) if (p->room[r].z == z && p->room[r].kind == RK_CLASSROOM) pz += seats[r];
+        if (!pz) continue;
+        for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; int r = p->c[t->z][t->y][t->x].room;
+            if (t->z != z || !r || !p->room[r].pub || p->room[r].kind != RK_WC || !nb_walk_reaches_thing(t)) continue;
+            if (nb_has_cap(t, NKP_CAP_TOILET)) wc++; if (nb_has_cap(t, NKP_CAP_WASHING)) sink = 1; }
+        int need = (pz + 14) / 15;
+        if (wc < need || !sink) { wcBad++; snprintf(m, sizeof m, "floor %d: %d pupils' toilets for %d pupils (%d needed)%s", z, wc, pz, need, sink ? "" : ", no sink"); nb_note(NF_NORM, m); }
+    }
+    s.can[SN_TOILETS] = !wcBad;
+    // INFANTS: each infants' room, not through the hall
+    int infBad = 0;
+    static uint8_t kyard[NB_MAXROOM]; memset(kyard, 0, sizeof kyard);
+    for (int r = 1; r < p->nroom; r++) {
+        if (p->room[r].kind != RK_NURSERY || !p->room[r].cells) continue;
+        memset(nb_seed, 0, sizeof nb_seed[0] * p->d); memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d);
+        for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int q = p->c[z][y][x].room;
+            if (q == r) nb_seed[z][y][x] = 1; if (q && p->room[q].kind == RK_HALL) nb_avoid[z][y][x] = 1; }
+        nb_walk(p, 0, WALK_SEEDED);
+        int wc = 0, sink = 0, yard = 0;
+        for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; int q = p->c[t->z][t->y][t->x].room;
+            if (!q || !p->room[q].pub || p->room[q].kind != RK_WC || !nb_walk_reaches_thing(t)) continue;
+            if (nb_has_cap(t, NKP_CAP_TOILET)) wc = 1; if (nb_has_cap(t, NKP_CAP_WASHING)) sink = 1; }
+        for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int q = p->c[0][y][x].room; if (q && nb_walked[0][y][x] && p->room[q].kind == RK_PLAYGROUND) { yard = 1; kyard[q] = 1; } }
+        if (!wc || !sink || !yard) { infBad++; snprintf(m, sizeof m, "an infants' room without its own %s", !wc ? "toilet" : !sink ? "sink" : "yard"); nb_note(NF_NORM, m); }
+    }
+    s.can[SN_INFANTS] = !infBad;
+    // YARD: areas
+    int kArea = 0, pArea = 0;
+    for (int r = 1; r < p->nroom; r++) if (p->room[r].kind == RK_PLAYGROUND && p->room[r].unit == sch) { if (kyard[r]) kArea += area[r]; else if (plHall[r]) pArea += area[r]; }
+    s.can[SN_YARD] = kArea >= 3 * s.kleuters && pArea >= 3 * s.pupils;
+    if (kArea < 3 * s.kleuters) { snprintf(m, sizeof m, "the infants' yard: %d m2 for %d (3 m2 each)", kArea, s.kleuters); nb_note(NF_NORM, m); }
+    if (pArea < 3 * s.pupils) { snprintf(m, sizeof m, "the playground: %d m2 for %d pupils (3 m2 each)", pArea, s.pupils); nb_note(NF_NORM, m); }
+    // FENCED: from each yard at 10:00, not through the building
+    int leak = 0;
+    for (int r = 1; r < p->nroom && !leak; r++) {
+        if (p->room[r].kind != RK_PLAYGROUND || p->room[r].unit != sch || !p->room[r].cells) continue;
+        memset(nb_seed, 0, sizeof nb_seed[0] * p->d); memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d);
+        for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int q = p->c[0][y][x].room;
+            if (q == r) nb_seed[0][y][x] = 1;
+            if (q && q != r && !rk_outdoor(p->room[q].kind)) nb_avoid[0][y][x] = 1; }
+        nb_hour = 10; nb_walk(p, 0, WALK_SEEDED);
+        for (int y = 0; y < p->h && !leak; y++) for (int x = 0; x < p->w && !leak; x++) { if (!nb_walked[0][y][x] || p->c[0][y][x].cell == NK_CELL_DOOR) continue; int q = p->c[0][y][x].room;
+            if (!q || (q != r && p->room[q].kind == RK_PLAYGROUND)) leak = 1; }
+        if (leak) { snprintf(m, sizeof m, "a child can get out of the %s at break", kyard[r] ? "infants' yard" : "playground"); nb_note(NF_NORM, m); }
+    }
+    s.can[SN_FENCED] = !leak;
+    // TEACHERS
+    int teachers = s.nurseries * 4 + 2;
+    s.can[SN_TEACHERS] = staffSeats >= teachers && staffWc;
+    if (!s.can[SN_TEACHERS]) { snprintf(m, sizeof m, "the teachers' room seats %d for %d teachers%s", staffSeats, teachers, staffWc ? "" : ", no staff toilet"); nb_note(NF_NORM, m); }
+    // GYM: indoors from the hall
+    memset(nb_seed, 0, sizeof nb_seed[0] * p->d); memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d);
+    for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { const NbCell *c = &p->c[z][y][x]; int r = c->room;
+        if (r && p->room[r].kind == RK_HALL && p->room[r].unit == sch) nb_seed[z][y][x] = 1;
+        if (c->cell != NK_CELL_DOOR && (!r || rk_outdoor(p->room[r].kind))) nb_avoid[z][y][x] = 1; }
+    nb_hour = 11; nb_walk(p, 0, WALK_SEEDED);
+    int gym = 0, changing = 0;
+    for (int r = 1; r < p->nroom; r++) { if (!p->room[r].cells || !of_room_reached(p, r)) continue;
+        if (p->room[r].kind == RK_GYM && area[r] >= 100) gym = 1;
+        if (p->room[r].kind == RK_CHANGING) { int sh = 0; for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; if (p->c[t->z][t->y][t->x].room == r && t->type == NKP_FURN_SHOWER && t->kind == NB_FURN) sh = 1; } changing += sh; } }
+    s.can[SN_GYM] = gym && changing >= 2;
+    if (!s.can[SN_GYM]) { snprintf(m, sizeof m, "%s, %d changing rooms with a shower (2)", gym ? "a gym" : "no gym of 100 m2 reached indoors", changing); nb_note(NF_NORM, m); }
+    // ESCAPE
+    { static uint8_t want[NB_MAXROOM]; memset(want, 0, sizeof want);
+      for (int r = 1; r < p->nroom; r++) { int k = p->room[r].kind; want[r] = p->room[r].unit == sch && (k == RK_CLASSROOM || k == RK_NURSERY || k == RK_GYM || k == RK_HALL || k == RK_LIBRARY); }
+      int why, n, bad = nb_escape_rooms(p, want, 1, 0, &why, &n);
+      s.can[SN_ESCAPE] = !bad;
+      if (why == 1) { snprintf(m, sizeof m, "a %s (floor %d): %d way%s out in a fire (2 needed)", rk_name(p->room[bad].kind), p->room[bad].z, n, n == 1 ? "" : "s"); nb_note(NF_NORM, m); }
+      if (why == 2) { snprintf(m, sizeof m, "a %s (floor %d): both ways out pass the same door", rk_name(p->room[bad].kind), p->room[bad].z); nb_note(NF_NORM, m); } }
+    // HOURS
+    memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d);
+    nb_hour = 8; nb_walk(p, 0, WALK_NO_PAY);
+    int shut = 0; for (int r = 1; r < p->nroom; r++) { int k = p->room[r].kind; if ((k == RK_CLASSROOM || k == RK_NURSERY) && p->room[r].cells && !of_room_reached(p, r)) shut++; }
+    nb_hour = 22; nb_walk(p, 0, WALK_NO_PAY); nb_hour = -1;
+    int night = 0; for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int r = p->c[z][y][x].room; if (nb_walked[z][y][x] && r && !rk_outdoor(p->room[r].kind)) night = 1; }
+    s.can[SN_HOURS] = !shut && !night;
+    if (shut) { snprintf(m, sizeof m, "%d classrooms a child can't reach at 8:00", shut); nb_note(NF_NORM, m); }
+    if (night) nb_note(NF_NORM, "the school is open at 22:00");
     return s;
 }
 #endif

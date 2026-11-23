@@ -958,6 +958,51 @@ by a pier (drive), the french doors bricked up (terrace), a side gate left unloc
 gate locked (doorbell), the en-suite given a door to the landing (en-suite), the kitchen only through the
 dining room (groceries). 200 villas clean, both styles.
 
+## Police station (`runtime/nkbuild/police.h`, norms `nb_police`)
+
+A 1990s Dutch politiebureau, two storeys, the first of the city's underside. Its plan keeps three people
+apart: the PUBLIC (a victim reporting a burglary, someone asking the way), the ARRESTED (brought in by van,
+booked, held, questioned) and the STAFF who move between them. Back (the alley) to front (the street):
+the CUSTODY BLOCK: the GARAGE (`RK_GARAGE`, the van drives in and the gate shuts: the sally port), 6 or 7
+CELLS along the back wall (9 m2, a plank bed, a steel toilet, no window), the CELL CORRIDOR
+(`RK_CELLBLOCK`), the CUSTODY DESK (`RK_CUSTODY`: the garage's inner door, the cell corridor's and the
+staff's all open into it), the INTERVIEW ROOMS (`RK_INTERVIEW`), the forensic doctor's room, the walled
+AIRING YARD open to the sky; the STAFF CORRIDOR with a side door; the CHANGING ROOM with the WEAPONS ROOM
+(`RK_ARMOURY`) behind it, the staff wc, a staff passage with the main stair, the FRONT OFFICE behind the
+counter window, a second stair; the REPORT ROOMS (`RK_REPORT`: a door from the hall for the victim, one
+from the staff passage for the officer) and the HALL with the front desk, benches and a public wc.
+Upstairs: the team room (the briefing), the detectives, the canteen, the archive, the chief, a wc. The
+cell and custody doors are staff-release (opened centrally in a fire, as in the prison); the desk is open
+8-22, or day and night at a district's main station.
+
+**Police norms** (`nb_police`): DESK (by day a stranger reaches the front desk and every report room, and
+nothing that isn't public), REPORT (the victim comes in from the hall through the report room's own door,
+nobody walks through it, and an officer reaches it from the staff side without crossing the hall), BACK
+WAY (the van drives from the street into a closed garage through no other room, and from the van the
+arrested reach the custody desk and every cell without leaving the garage, desk, corridor and cells),
+UNSEEN (no glass between that way and the street or a public room), CELLS (9 m2, a bed, a toilet, the door
+within 30 m of the custody desk: the rounds; our rule), CUSTODY (with the custody desk shut, a key-holder
+from the cells reaches nothing beyond the block: every way in or out passes the desk), INTERVIEWS (two or
+more, reached from the cells inside the block), AIRING (an airing yard open to the sky, reached the same
+way), ESCAPE (two ways from every cell to the open air in a fire, no door but its own on both), ARMS (the
+weapons room has no window and opens only onto the changing room: you arm where you change). The staff are
+judged by the workplace norms; a cell's plank bed no longer counts as "people sleep at the workplace".
+
+The generator reasons from the norms: an eighth cell would put the far cell door past the rounds' 30 m,
+so the row stops at seven; where no room is left over for the doctor, one interview room gives way; the
+big upstairs offices got a second door each when the workplace escape check asked for it. Proven able to
+fail (`neg30`), each alone: the staff door behind the front desk left unlocked (desk), a report room
+without the officer's door (report), the garage gate bricked up (back way), a garage window onto the
+alley (unseen), a cell without its toilet (cells), an interview room with a door to the staff corridor
+(custody), one interview room walled off (interviews), the airing yard roofed over (airing), the airing
+yard's door not released in a fire (escape: both ways out then pass the custody desk's door), a window in
+the weapons room and a second weapons-room door into the staff wc (arms). 200 stations clean.
+
+At night (the second reading): a day-and-night station is half watched (46-49%: the lit hall sees the
+street) and its hall is 13 dry sleeping spots, every one of them in view; that is real, the 24-hour desk
+is where people with nowhere to go end up. An 8-22 station drops to 25-29%: the custody desk is staffed
+all night but has no window, so the station watches nothing round the back.
+
 ## The second reading: every building at night (`runtime/nkbuild/dark.h`, `nb_dark`)
 
 The first reading plans for the people a building is for. The second reads the same prefab at 23:00 for
@@ -997,8 +1042,7 @@ front windows bricked up (front doors, hiding), hedges along a villa's front pat
 home), a villa without windows on the street side (front doors).
 
 **Next, the city's underside** (places the second reading wants to read; proposed, in this order): a
-POLICE STATION (the public desk, holding cells, interview rooms, the arrested brought in by a back way
-that never crosses the public), a COFFEESHOP (the tolerated front door, the illegal back door), a
+~~POLICE STATION~~ (built, above), a COFFEESHOP (the tolerated front door, the illegal back door), a
 DERELICT / SQUAT mode for every generator (boarded windows, forced doors, the services cut off), a DAY
 CENTRE for the homeless (the shelter closes at 9:00: showers, lockers, a laundry, a postal address). After
 those: a drug house (a mode for a flat), lock-up garages and a chop shop, a nightclub with a door policy,
@@ -1036,6 +1080,7 @@ What the seed decides, per building:
 | camping | pitches 8-10 m wide, the main road left / central / right, mirror (the reception on either side) |
 | factory-kitchen | the three lines' order north to south, how far into the hall the hearths stand (0, 2 or 4 m) |
 | villa | 1930s or modern, mirrored (the garage on either side), the house's place on the lot, where the trees stand |
+| police station | mirrored (the garage on either side), 6 or 7 cells (so the interview rooms and the doctor change), the desk open 8-22 or day and night, the front door's place along the hall |
 | brownstones | each house single, converted or flats; each house's hall (and stair) on the left or the right |
 | restaurant | mirrored (the bar and the toilets on either side), a terrace (plain, most seeds), the tables' grid offset |
 | night shop | mirrored (the stair and the counter's flap on either side), the street door's place, a gondola down the middle (wide shops) |

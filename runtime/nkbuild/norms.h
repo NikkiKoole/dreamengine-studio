@@ -68,7 +68,7 @@ static int nb_escape_exits(const Prefab *p, int r, int bx, int by, int bz) {
 // *why 1 = fewer than 2 exits (*n of them), 2 = both ways out pass one door.
 // circulation: rooms people pass through on their way out. Never exempt from "two independent ways"
 static int rk_circulation(int k) { return k == RK_HALL || k == RK_LOBBY || k == RK_GALLERY || k == RK_STAIR || k == RK_ARCADE || k == RK_CONCOURSE ||
-                                          k == RK_BRIDGE || k == RK_FOYER || k == RK_SERVICE || k == RK_STREET || k == RK_WALLWALK; }
+                                          k == RK_BRIDGE || k == RK_FOYER || k == RK_SERVICE || k == RK_STREET || k == RK_WALLWALK || k == RK_CELLBLOCK; }
 static int nb_escape_rooms(const Prefab *p, const uint8_t *want, int skipOwn, int shopOpen, int *why, int *n) {
     static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
     static uint8_t onWayAll[NB_Z][NB_H][NB_W]; memset(onWayAll, 0, sizeof onWayAll[0] * p->d);
@@ -177,10 +177,10 @@ static NbNormScore nb_norms(const Prefab *p) {
         int wcNeed = (workers + 14) / 15;
         s.need[NC_WC]++; s.can[NC_WC] += wcs >= wcNeed;
         if (wcs < wcNeed) { snprintf(m, sizeof m, "%d toilet%s for %d workers (%d needed)", wcs, wcs == 1 ? "" : "s", workers, wcNeed); nb_note(NF_NORM, m); }
-        // SLEEP: a bed or mattress anywhere in the business's rooms
+        // SLEEP: a bed or mattress anywhere in the business's rooms (a cell's plank bed is the detainee's, not a worker's)
         int sleeps = 0;
         for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; int r = p->c[t->z][t->y][t->x].room;
-            if (r && p->room[r].unit == u && nb_has_cap(t, NK_CAP_SLEEPING)) sleeps += nb_has_cap(t, NK_CAP_SLEEPING); }
+            if (r && p->room[r].unit == u && p->room[r].kind != RK_CELL && nb_has_cap(t, NK_CAP_SLEEPING)) sleeps += nb_has_cap(t, NK_CAP_SLEEPING); }
         s.need[NC_SLEEP]++; s.can[NC_SLEEP] += !sleeps;
         if (sleeps) { snprintf(m, sizeof m, "people sleep at the workplace (%d place%s)", sleeps, sleeps == 1 ? "" : "s"); nb_note(NF_NORM, m); }
         // ESCAPE: 10+ workers -> every workroom has 2 exits, and no single door cuts it off
@@ -2350,6 +2350,181 @@ static NbVillaScore nb_villa(const Prefab *p) {
       nb_walk(p, u, WALK_SEEDED);
       int kit = 0; for (int r = 1; r < p->nroom; r++) if (p->room[r].unit == u && p->room[r].kind == RK_KITCHEN && p->room[r].z == 0 && of_room_reached(p, r)) kit = 1;
       s.can[VN_GROCERIES] = kit; if (!kit) nb_note(NF_NORM, "the groceries go through the living room to the kitchen"); }
+    return s;
+}
+// ---------- POLICE STATION norms (unitShop SHOP_POLICE) ----------
+// Three people the plan keeps apart: the public, the arrested, the staff between them.
+//   DESK      by day (12:00) a stranger from the street reaches the front desk and every report room, and
+//             no room that isn't public
+//   REPORT    every report room: the victim comes in from the hall through its own door, nobody walks
+//             through it to another public room, and an officer reaches it from the staff side without
+//             crossing the hall
+//   BACK WAY  the van stands in a closed garage; from the street it drives in without crossing any other
+//             room, and from the van the arrested reach the custody desk and every cell without leaving the
+//             custody block (garage, custody desk, cell corridor, cells)
+//   UNSEEN    no glass between the arrested's way (garage, custody desk, cell corridor, cells) and a public
+//             room or the street
+//   CELLS     a cell: at least 9 m2, a bed, a toilet; its door within 30 m of the custody desk (the rounds;
+//             our rule)
+//   CUSTODY   with the custody desk shut, a key-holder from the cells reaches nothing but the custody block
+//             (cells, cell corridor, interview rooms, the doctor, the airing yard): every way in or out
+//             passes the desk
+//   INTERVIEW two interview rooms or more, reached from the cells inside the custody block
+//   AIRING    an airing yard (open to the sky, walled) reached from the cells inside the custody block
+//   ESCAPE    two ways from every cell to the open air in a fire (staff release), no door but its own on both
+//   ARMS      the weapons room has no window, and every door of it opens onto a staff room that isn't a
+//             corridor (the changing room: you arm where you change)
+enum { PO_DESK, PO_REPORT, PO_BACK, PO_UNSEEN, PO_CELLS, PO_CUSTODY, PO_INTERVIEW, PO_AIRING, PO_ESCAPE, PO_ARMS, PO_COUNT };
+static const char *po_name(int c) { static const char *n[] = { "desk", "report", "back way", "unseen", "cells", "custody", "interviews", "airing", "escape", "arms" }; return n[c]; }
+typedef struct { int stations, cells, can[PO_COUNT], need[PO_COUNT]; } NbPoliceScore;
+static int po_arrested_way(int k) { return k == RK_GARAGE || k == RK_CUSTODY || k == RK_CELLBLOCK || k == RK_CELL; }
+static int po_custody_block(int k) { return k == RK_CELLBLOCK || k == RK_CELL || k == RK_INTERVIEW || k == RK_EXAM || k == RK_YARD; }
+static NbPoliceScore nb_police(const Prefab *p) {
+    NbPoliceScore s = { 0 };
+    char m[96];
+    static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
+    int nu = p->nunit < 511 ? p->nunit : 511, u = 0;
+    for (int k = 1; k <= nu; k++) if (p->unitShop[k] == SHOP_POLICE + 1) u = k;
+    if (!u) return s;
+    s.stations = 1; for (int c = 0; c < PO_COUNT; c++) s.need[c] = 1;
+    int nrep = 0, nint = 0;
+    for (int r = 1; r < p->nroom; r++) { if (!p->room[r].cells) continue; int k = p->room[r].kind;
+        s.cells += k == RK_CELL; nrep += k == RK_REPORT; nint += k == RK_INTERVIEW; }
+    // ---- DESK ----
+    memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d); nb_hour = 12; nb_walk(p, 0, WALK_ALL_EDGES);
+    { int desk = 0, priv = 0, rep = 0;
+      for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; int r = p->c[t->z][t->y][t->x].room;
+          if (t->type == NKP_FURN_INTAKE_DESK && r && p->room[r].pub && nb_walk_reaches_thing(t)) desk = 1; }
+      for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int r = p->c[z][y][x].room;
+          if (nb_walked[z][y][x] && r && !p->room[r].pub && !rk_outdoor(p->room[r].kind)) priv = 1; }
+      for (int r = 1; r < p->nroom; r++) if (p->room[r].kind == RK_REPORT && p->room[r].cells && of_room_reached(p, r)) rep++;
+      s.can[PO_DESK] = desk && !priv && rep == nrep && nrep;
+      if (!desk) nb_note(NF_NORM, "the public can't get to the front desk");
+      if (priv) nb_note(NF_NORM, "the public can walk into the station's staff side");
+      if (rep < nrep || !nrep) nb_note(NF_NORM, "a report room the public can't get to"); }
+    // ---- REPORT ----
+    { int ok = nrep > 0;
+      int npub = 0; static uint8_t pubSeen[NB_MAXROOM]; memset(pubSeen, 0, sizeof pubSeen);
+      for (int r = 1; r < p->nroom; r++) if (p->room[r].pub && p->room[r].cells && p->room[r].kind != RK_REPORT && of_room_reached(p, r)) { pubSeen[r] = 1; npub++; }
+      for (int r = 1; r < p->nroom && ok; r++) {
+          if (p->room[r].kind != RK_REPORT || !p->room[r].cells) continue;
+          // nobody walks through it: with it shut, the public still reaches every other public room
+          memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d);
+          for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) if (p->c[z][y][x].room == r) nb_avoid[z][y][x] = 1;
+          memset(nb_seed, 0, sizeof nb_seed[0] * p->d);
+          for (int x = 0; x < p->w; x++) { nb_seed[0][p->h - 1][x] = 1; nb_seed[0][0][x] = 1; }
+          for (int y = 0; y < p->h; y++) { nb_seed[0][y][0] = 1; nb_seed[0][y][p->w - 1] = 1; }
+          nb_walk(p, 0, WALK_SEEDED);
+          for (int q = 1; q < p->nroom; q++) if (pubSeen[q] && !of_room_reached(p, q)) { ok = 0; nb_note(NF_NORM, "the public walks through a report room"); break; }
+          if (!ok) break;
+          // the officer: from the staff rooms, never through a public room but this one
+          memset(nb_seed, 0, sizeof nb_seed[0] * p->d); memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d);
+          for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int q = p->c[z][y][x].room; if (!q) continue;
+              if (p->room[q].kind == RK_OFFICE && pf_walkable(p, x, y, z)) nb_seed[z][y][x] = 1;
+              if (p->room[q].pub && q != r) nb_avoid[z][y][x] = 1; }
+          nb_walk(p, u, WALK_SEEDED);
+          if (!of_room_reached(p, r)) { ok = 0; nb_note(NF_NORM, "an officer gets to a report room only through the hall"); }
+      }
+      s.can[PO_REPORT] = ok; (void)npub; }
+    nb_hour = -1;
+    // ---- BACK WAY ----
+    { int gar = 0, van = 0, desk = 0, cells = 0, drive = 0;
+      for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; int r = p->c[t->z][t->y][t->x].room;
+          if (t->type == NKP_FURN_CAR && r && p->room[r].kind == RK_GARAGE) { gar = r; van = i + 1; } }
+      if (van) {
+          // the van drives in from outside the site, through no other room
+          memset(nb_seed, 0, sizeof nb_seed[0] * p->d); memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d);
+          for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int r = p->c[0][y][x].room;
+              if (!r && (x == 0 || y == 0 || x == p->w - 1 || y == p->h - 1)) nb_seed[0][y][x] = 1;
+              if (r && r != gar) nb_avoid[0][y][x] = 1; }
+          for (int z = 1; z < p->d; z++) memset(nb_avoid[z], 1, sizeof nb_avoid[z]);
+          nb_walk(p, u, WALK_SEEDED);
+          drive = nb_walk_reaches_thing(&p->thing[van - 1]);
+          // from the van: only the arrested's way
+          memset(nb_seed, 0, sizeof nb_seed[0] * p->d); memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d);
+          for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int r = p->c[0][y][x].room;
+              if (r == gar && pf_walkable(p, x, y, 0)) nb_seed[0][y][x] = 1;
+              if (!r || !po_arrested_way(p->room[r].kind)) nb_avoid[0][y][x] = p->c[0][y][x].cell != NK_CELL_DOOR; }
+          for (int z = 1; z < p->d; z++) memset(nb_avoid[z], 1, sizeof nb_avoid[z]);
+          nb_walk(p, u, WALK_SEEDED);
+          for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; int r = p->c[t->z][t->y][t->x].room;
+              if (t->type == NKP_FURN_INTAKE_DESK && r && p->room[r].kind == RK_CUSTODY && nb_walk_reaches_thing(t)) desk = 1; }
+          cells = 1; for (int r = 1; r < p->nroom; r++) if (p->room[r].kind == RK_CELL && p->room[r].cells && !of_room_reached(p, r)) cells = 0;
+      }
+      s.can[PO_BACK] = van && drive && desk && cells;
+      if (!van) nb_note(NF_NORM, "no closed garage for the van");
+      else if (!drive) nb_note(NF_NORM, "the van can't drive into its garage straight off the street");
+      else if (!desk) nb_note(NF_NORM, "the arrested reach the custody desk only through other rooms");
+      else if (!cells) nb_note(NF_NORM, "a cell the arrested reach only through other rooms"); }
+    // ---- UNSEEN ----
+    { int seen = 0;
+      for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
+          const NbCell *c = &p->c[z][y][x]; if (c->cell != NK_CELL_WINDOW) continue;
+          int way = 0, pub = 0;
+          for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d];
+              if (!pf_in(p, nx, ny, z)) { pub = 1; continue; }
+              int r = p->c[z][ny][nx].room; const NbCell *n2 = &p->c[z][ny][nx];
+              if (r && po_arrested_way(p->room[r].kind)) way = 1;
+              else if ((r && p->room[r].pub) || (!r && n2->cell == NK_CELL_AIR)) pub = 1; }
+          if (way && pub) seen = 1; }
+      s.can[PO_UNSEEN] = !seen; if (seen) nb_note(NF_NORM, "the arrested can be seen from the street or the hall"); }
+    // ---- CELLS: size, bed, toilet; the rounds from the custody desk ----
+    { int ok = s.cells > 0;
+      static int16_t dist[NB_H][NB_W]; static int16_t qx[NB_W * NB_H], qy[NB_W * NB_H]; int h = 0, n = 0;
+      for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) dist[y][x] = -1;
+      for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; int r = p->c[t->z][t->y][t->x].room;
+          if (t->type == NKP_FURN_INTAKE_DESK && t->z == 0 && r && p->room[r].kind == RK_CUSTODY)
+              for (int d = 0; d < 4; d++) { int nx = t->x + dx[d], ny = t->y + dy[d]; if (pf_in(p, nx, ny, 0) && pf_walkable(p, nx, ny, 0) && dist[ny][nx] < 0) { dist[ny][nx] = 1; qx[n] = nx; qy[n++] = ny; } } }
+      while (h < n) { int x = qx[h], y = qy[h++];
+          for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d];
+              if (!pf_in(p, nx, ny, 0) || dist[ny][nx] >= 0 || !pf_walkable(p, nx, ny, 0) || !pf_step_ok(p, x, y, 0, nx, ny) || !nb_door_open_for(p, nx, ny, 0, u)) continue;
+              dist[ny][nx] = dist[y][x] + 1; qx[n] = nx; qy[n++] = ny; } }
+      for (int r = 1; r < p->nroom; r++) {
+          if (p->room[r].kind != RK_CELL || !p->room[r].cells) continue;
+          int bed = 0, wc = 0, near = 0;
+          for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; if (p->c[t->z][t->y][t->x].room != r) continue;
+              bed |= t->type == NK_FURN_PLANK_BED; wc |= t->type == NK_FURN_TOILET; }
+          for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) if (p->c[0][y][x].cell == NK_CELL_DOOR && nb_door_of(p, r, x, y, 0) && dist[y][x] >= 0 && dist[y][x] <= 30) near = 1;
+          if (p->room[r].cells < 9 || !bed || !wc || !near) { ok = 0;
+              snprintf(m, sizeof m, "a cell %s", p->room[r].cells < 9 ? "under 9 m2" : !bed ? "without a bed" : !wc ? "without a toilet" : "more than 30 m from the custody desk"); nb_note(NF_NORM, m); }
+      }
+      s.can[PO_CELLS] = ok; }
+    // ---- CUSTODY, INTERVIEW, AIRING: from the cells, the custody desk shut ----
+    { memset(nb_seed, 0, sizeof nb_seed[0] * p->d); memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d);
+      for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int r = p->c[z][y][x].room; if (!r) continue;
+          if (p->room[r].kind == RK_CELL && pf_walkable(p, x, y, z)) nb_seed[z][y][x] = 1;
+          if (p->room[r].kind == RK_CUSTODY) nb_avoid[z][y][x] = 1; }
+      nb_walk(p, u, WALK_SEEDED);
+      int leak = 0, ints = 0, air = 0;
+      for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { if (!nb_walked[z][y][x] || p->c[z][y][x].cell == NK_CELL_DOOR) continue;
+          int r = p->c[z][y][x].room; if (!r || !po_custody_block(p->room[r].kind)) leak = 1; }
+      for (int r = 1; r < p->nroom; r++) { if (!p->room[r].cells) continue;
+          if (p->room[r].kind == RK_INTERVIEW && of_room_reached(p, r)) ints++;
+          if (p->room[r].kind == RK_YARD && of_room_reached(p, r)) {   // open to the sky: no floor above any of it
+              int open = 1; for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) if (p->c[0][y][x].room == r && p->d > 1 && (p->c[1][y][x].flags & NB_FLOOR)) open = 0;
+              if (open) air = 1; } }
+      s.can[PO_CUSTODY] = !leak; if (leak) nb_note(NF_NORM, "a way out of the custody block that doesn't pass the custody desk");
+      s.can[PO_INTERVIEW] = ints >= 2 && ints == nint; if (!s.can[PO_INTERVIEW]) nb_note(NF_NORM, ints < 2 ? "fewer than two interview rooms off the cells" : "an interview room reached from outside the custody block");
+      s.can[PO_AIRING] = air; if (!air) nb_note(NF_NORM, "no airing yard off the cells"); }
+    // ---- ESCAPE: every cell ----
+    { static uint8_t want[NB_MAXROOM]; memset(want, 0, sizeof want);
+      for (int r = 1; r < p->nroom; r++) want[r] = p->room[r].kind == RK_CELL;
+      int why, n, bad = nb_escape_rooms(p, want, 1, 0, &why, &n);
+      s.can[PO_ESCAPE] = !bad;
+      if (why == 1) { snprintf(m, sizeof m, "a cell: %d way%s out in a fire (2 needed)", n, n == 1 ? "" : "s"); nb_note(NF_NORM, m); }
+      if (why == 2) nb_note(NF_NORM, "a cell: both ways out pass the same door"); }
+    // ---- ARMS ----
+    { int arm = 0, ok = 1;
+      for (int r = 1; r < p->nroom; r++) if (p->room[r].kind == RK_ARMOURY && p->room[r].cells) arm = r;
+      if (!arm) ok = 0;
+      else for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
+          int c = p->c[z][y][x].cell; if ((c != NK_CELL_DOOR && c != NK_CELL_WINDOW) || !nb_door_of(p, arm, x, y, z)) continue;
+          if (c == NK_CELL_WINDOW) { ok = 0; continue; }
+          for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d];
+              if (!pf_in(p, nx, ny, z)) { ok = 0; continue; }
+              int q = p->c[z][ny][nx].room; if (q == arm || p->c[z][ny][nx].cell == NK_CELL_WALL) continue;
+              if (!q || p->room[q].pub || rk_outdoor(p->room[q].kind) || rk_circulation(p->room[q].kind) || p->room[q].kind != RK_CHANGING) ok = 0; } }
+      s.can[PO_ARMS] = ok; if (!ok) nb_note(NF_NORM, arm ? "the weapons room opens somewhere other than the changing room, or has a window" : "no weapons room"); }
     return s;
 }
 #endif

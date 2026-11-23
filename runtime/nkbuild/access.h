@@ -214,6 +214,7 @@ static NbAccessScore nb_access(const Prefab *p) {
         if (p->unitShop[u] - 1 == SHOP_KINDERGARTEN) nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DISPLAY] = nb_shop_need[u][SC_DELIVER] = 0;   // it minds children
         if (p->unitShop[u] - 1 == SHOP_PARK) nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DISPLAY] = nb_shop_need[u][SC_DELIVER] = 0;   // the city's park (norms.h nb_park)
         if (p->unitShop[u] - 1 == SHOP_HOSPITAL) nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DISPLAY] = nb_shop_need[u][SC_DELIVER] = 0;   // it heals (norms.h nb_hospital)
+        if (p->unitShop[u] - 1 == SHOP_POLICE) nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DISPLAY] = nb_shop_need[u][SC_DELIVER] = 0;   // it keeps the peace (norms.h nb_police)
         if (p->unitShop[u] - 1 == SHOP_GP) nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DISPLAY] = nb_shop_need[u][SC_DELIVER] = 0;   // it cures (norms.h nb_gp)
         if (p->unitShop[u] - 1 == SHOP_SCHOOL) nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DISPLAY] = nb_shop_need[u][SC_DELIVER] = 0;   // it teaches (norms.h nb_school)
         if (p->unitShop[u] - 1 == SHOP_CASTLE) nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DISPLAY] = nb_shop_need[u][SC_DELIVER] = 0;   // a castle keeps, it doesn't sell
@@ -226,6 +227,7 @@ static NbAccessScore nb_access(const Prefab *p) {
         // guest toilets: more than 10 seats needs two (gents, ladies), more than 50 a third, and a sink
         nb_shop_need[u][SC_WC] = seats > 10;
         if (p->unitShop[u] - 1 == SHOP_GP) nb_shop_need[u][SC_WC] = 0;
+        if (p->unitShop[u] - 1 == SHOP_POLICE) nb_shop_need[u][SC_WC] = 0;   // a victim's chair in a report room is not a guest's
         if (p->unitShop[u] - 1 == SHOP_HOSPITAL) nb_shop_need[u][SC_WC] = 0;   // (nb_hospital judges its toilets per ward)   // a patient's chair is not a guest's: nb_gp judges the patients' toilet
         nb_shop_can[u][SC_WC] = wcs >= (seats > 50 ? 3 : 2) && washing;
         s.seats += seats; s.guestWcs += wcs;

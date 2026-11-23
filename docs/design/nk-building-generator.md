@@ -891,6 +891,29 @@ SIGHT (a clear line from a till to the street door), COLD (beer in an open fridg
 Proven able to fail (`neg25`): open from the morning, shut at 22:00 (hours), the flap left open, one
 cabinet out on the shop floor (spirits), shelves across the shop (sight), no fridges (cold). 200 clean.
 
+## Restaurant, plain or luxe (`runtime/nkbuild/restaurant.h`, norms `nb_restaurant`)
+
+One generator, two modes (and two icons): `SHOP_RESTAURANT`, a horeca business. Back to front: the
+back-of-house STRIP (the COLD STORE, `RK_COLD`; the DRY STORE with the back door for deliveries; luxe: the
+WINE room; the staff's CHANGING ROOM with its own door, lockers and the staff table; the staff wc), the
+KITCHEN (the cooking line as an island, stoves by the covers, the dish wash, fridges, the PASS beside the
+service door, which sits near the middle so no table is far), the DINING ROOM (the bar along one wall, the
+waiters coming out behind it; guest toilets in a corner, a third when there are more than 50 seats; tables
+on a grid), an emergency door to the side passage. The plain one has a TERRACE on the pavement (most
+seeds); the LUXE one an ENTRANCE with the maitre d's desk and a CLOAKROOM (`RK_CLOAK`), twos and fours set
+wide apart, a bigger kitchen, and a SERVICE LOBBY whose doors turn a corner (a sideboard in it) so the
+kitchen is never in view.
+
+**Restaurant norms** (`nb_restaurant`): COVERS (16 or more at tables), SPACE (gross dining floor per
+cover: 1.2 m2, luxe 1.8), KITCHEN (30% of the dining room's floor, luxe 40%), WAITERS (every table within
+30 m of the kitchen's service door, never through the toilets), ESCAPE (the dining room: two ways out);
+luxe only (a restaurant with a cloakroom): CLOAK (the cloakroom off the entrance the street door opens
+into) and SCREENED (no guest's chair has a line of sight into the kitchen, even through open doors).
+Proven able to fail (`neg26`): half the kitchen taken for storage (kitchen), the emergency door bricked up
+(escape), the service door bricked up (waiters), six tables gone (covers), the cloakroom opening off the
+dining room (cloakroom), a door straight from the kitchen (screened), the dining floor packed with
+tables (space, at 1.7 m2 a cover). 200 restaurants clean, both modes.
+
 ## Variation (the seed decides the building, not just the furniture)
 
 Until the castle, the seed mostly moved doors and furniture; the shelter, the prison and the station
@@ -919,6 +942,7 @@ What the seed decides, per building:
 | garment atelier | mirror (the side alley on either side) |
 | camping | pitches 8-10 m wide, the main road left / central / right, mirror (the reception on either side) |
 | factory-kitchen | the three lines' order north to south, how far into the hall the hearths stand (0, 2 or 4 m) |
+| restaurant | mirrored (the bar and the toilets on either side), a terrace (plain, most seeds), the tables' grid offset |
 | night shop | mirrored (the stair and the counter's flap on either side), the street door's place, a gondola down the middle (wide shops) |
 | park | the tea house east or west of the central path (the playground opposite), which sides have a gate and where, the pond's size and place, how densely the trees stand |
 | hospital | mirrored (the emergency and the operating suite at either end), the core off centre, the wards' room mix (4-bed and single rooms, 4-bed rooms with singles between, 4-bed rooms only) |

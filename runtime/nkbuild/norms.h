@@ -2153,4 +2153,77 @@ static NbNightScore nb_nightshop(const Prefab *p) {
     s.can[NN_SIGHT] = sight; if (!sight) nb_note(NF_NORM, "the counter can't see the street door");
     return s;
 }
+
+// ---------- RESTAURANT norms (unitShop SHOP_RESTAURANT; a LUXE one has a cloakroom) ----------
+//   COVERS   16 seats at tables or more (the dining room's tables)
+//   SPACE    dining floor per cover (gross): 1.2 m2 (luxe: 1.8)
+//   KITCHEN  the kitchen at least 30% of the dining room's floor (luxe: 40%)
+//   WAITERS  every table within 30 m walking of the kitchen's service door, never through the toilets
+//   ESCAPE   the dining room reaches 2 exits in a fire, no single door on both ways
+//   CLOAK    (luxe) a cloakroom off the entrance, the guests' coats taken before the dining room
+//   SCREEN   (luxe) no guest's seat sees into the kitchen, even with the doors open
+enum { RN_COVERS, RN_SPACE, RN_KITCHEN, RN_WAITERS, RN_ESCAPE, RN_CLOAK, RN_SCREEN, RN_COUNT };
+static const char *rn_name(int c) { static const char *n[] = { "covers", "space", "kitchen", "waiters", "escape", "cloakroom", "screened" }; return n[c]; }
+typedef struct { int restaurants, luxe, covers, dining, kitchen, can[RN_COUNT], need[RN_COUNT]; } NbRestScore;
+static int nb_sight_open(const Prefab *p, int z, int ax, int ay, int bx, int by) {   // as nb_sight, but through open doors
+    int n = abs(bx - ax) > abs(by - ay) ? abs(bx - ax) : abs(by - ay);
+    for (int i = 1; i < n; i++) { int x = ax + (bx - ax) * i / n, y = ay + (by - ay) * i / n; const NbCell *c = &p->c[z][y][x];
+        if ((nk_solid(c->cell) && c->cell != NK_CELL_DOOR) || c->cell == NKP_CELL_RAILING || (c->flags & NB_BLOCKED)) return 0; }
+    return 1;
+}
+static NbRestScore nb_restaurant(const Prefab *p) {
+    NbRestScore s = { 0 };
+    char m[96];
+    int nu = p->nunit < 511 ? p->nunit : 511, u = 0;
+    for (int k = 1; k <= nu; k++) if (p->unitShop[k] == SHOP_RESTAURANT + 1) u = k;
+    if (!u) return s;
+    s.restaurants = 1; for (int c = 0; c < RN_COUNT; c++) s.need[c] = 1;
+    static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
+    int din = 0, kit = 0, cloak = 0, ent = 0;
+    for (int r = 1; r < p->nroom; r++) { if (p->room[r].unit != u || !p->room[r].cells) continue; int k = p->room[r].kind;
+        if (k == RK_DINING) { din = r; s.dining += p->room[r].cells; } if (k == RK_PROKITCHEN) { kit = r; s.kitchen += p->room[r].cells; }
+        if (k == RK_CLOAK) cloak = r; if (k == RK_LOBBY) ent = r; }
+    s.luxe = cloak != 0;
+    if (!s.luxe) s.need[RN_CLOAK] = s.need[RN_SCREEN] = 0;
+    // COVERS + SPACE
+    for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; if (p->c[t->z][t->y][t->x].room == din && sn_at_table(p, t)) s.covers++; }
+    s.can[RN_COVERS] = s.covers >= 16; if (!s.can[RN_COVERS]) { snprintf(m, sizeof m, "%d covers (16 at least)", s.covers); nb_note(NF_NORM, m); }
+    int per10 = s.covers ? s.dining * 10 / s.covers : 999, want10 = s.luxe ? 18 : 12;
+    s.can[RN_SPACE] = per10 >= want10; if (!s.can[RN_SPACE]) { snprintf(m, sizeof m, "%d.%d m2 a cover (%d.%d)", per10 / 10, per10 % 10, want10 / 10, want10 % 10); nb_note(NF_NORM, m); }
+    int kpct = s.dining ? s.kitchen * 100 / s.dining : 0, kwant = s.luxe ? 40 : 30;
+    s.can[RN_KITCHEN] = kpct >= kwant; if (!s.can[RN_KITCHEN]) { snprintf(m, sizeof m, "the kitchen %d%% of the dining room (%d%%)", kpct, kwant); nb_note(NF_NORM, m); }
+    // WAITERS: from the kitchen's door(s) toward the dining side, never through the toilets
+    { static int16_t dist[NB_H][NB_W]; static int16_t qx[NB_W * NB_H], qy[NB_W * NB_H]; int h = 0, n = 0, far = 0, tables = 0;
+      for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) dist[y][x] = -1;
+      for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) if (p->c[0][y][x].cell == NK_CELL_DOOR && nb_door_of(p, kit, x, y, 0)) {
+          int toDin = 0; for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d]; if (!pf_in(p, nx, ny, 0)) continue; int q = p->c[0][ny][nx].room; if (q && (q == din || p->room[q].kind == RK_SERVICE)) toDin = 1; }
+          if (toDin) { dist[y][x] = 0; qx[n] = x; qy[n++] = y; } }
+      while (h < n) { int x = qx[h], y = qy[h++]; for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d]; if (!pf_walkable(p, nx, ny, 0) || !pf_in(p, nx, ny, 0) || dist[ny][nx] >= 0) continue;
+          int q = p->c[0][ny][nx].room; if (q == kit || (q && (p->room[q].kind == RK_WC || p->room[q].kind == RK_TOILETS))) continue;
+          if (p->c[0][ny][nx].cell == NK_CELL_DOOR || q) { dist[ny][nx] = dist[y][x] + 1; qx[n] = nx; qy[n++] = ny; } } }
+      for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; if (t->kind != NB_FURN || t->type != NK_FURN_TABLE || p->c[t->z][t->y][t->x].room != din) continue;
+          tables++; int best = 9999; for (int d = 0; d < 4; d++) { int nx = t->x + dx[d], ny = t->y + dy[d]; if (pf_in(p, nx, ny, 0) && dist[ny][nx] >= 0 && dist[ny][nx] < best) best = dist[ny][nx]; }
+          if (dist[t->y][t->x] >= 0 && dist[t->y][t->x] < best) best = dist[t->y][t->x];
+          if (best > 30) far++; }
+      s.can[RN_WAITERS] = tables && !far; if (far) { snprintf(m, sizeof m, "%d tables more than 30 m from the kitchen", far); nb_note(NF_NORM, m); } }
+    // ESCAPE
+    { static uint8_t want[NB_MAXROOM]; memset(want, 0, sizeof want); want[din] = 1;
+      int why, n, bad = nb_escape_rooms(p, want, 0, 0, &why, &n); s.can[RN_ESCAPE] = !bad;
+      if (why == 1) { snprintf(m, sizeof m, "the dining room: %d way%s out in a fire (2 needed)", n, n == 1 ? "" : "s"); nb_note(NF_NORM, m); }
+      if (why == 2) nb_note(NF_NORM, "the dining room: both ways out pass the same door"); }
+    if (s.luxe) {
+        // CLOAK: the cloakroom opens off the entrance; the entrance is where the street door leads
+        int off = 0, street = 0;
+        for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { if (p->c[0][y][x].cell != NK_CELL_DOOR) continue;
+            if (nb_door_of(p, cloak, x, y, 0) && ent && nb_door_of(p, ent, x, y, 0)) off = 1;
+            if ((p->c[0][y][x].flags & NB_PUBLIC_HOURS) && ent && nb_door_of(p, ent, x, y, 0)) street = 1; }
+        s.can[RN_CLOAK] = off && street; if (!s.can[RN_CLOAK]) nb_note(NF_NORM, "no cloakroom off the entrance");
+        // SCREEN: no chair in the dining room sees a kitchen cell
+        int seen = 0;
+        for (int i = 0; i < p->nthing && !seen; i++) { const NbThing *t = &p->thing[i]; if (t->kind != NB_FURN || t->type != NK_FURN_CHAIR || p->c[t->z][t->y][t->x].room != din) continue;
+            for (int y = 0; y < p->h && !seen; y++) for (int x = 0; x < p->w; x++) if (p->c[0][y][x].room == kit && nb_sight_open(p, 0, t->x, t->y, x, y) && nb_sight_open(p, 0, x, y, t->x, t->y)) { seen = 1; break; } }
+        s.can[RN_SCREEN] = !seen; if (seen) nb_note(NF_NORM, "a guest's seat looks into the kitchen");
+    }
+    return s;
+}
 #endif

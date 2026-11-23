@@ -582,6 +582,15 @@ entrances on both streets. The prefab is now 96 m deep (NB_H) to fit it. 200 L-m
 the join is caught three ways (the east wing's upstairs shops lose their stairs, their lift and an
 independent way out). The corner block and the L-mall lay their east street as pavement.
 
+**Speed.** Toggling the L-mall froze the bench for ~5 s: the cart re-sweeps 40 seeds on every lot
+change, and the escape checks walked the building once per room per door (an L-mall's mall norms: 106 ms
+a seed, a prison's 108 ms). `nb_escape_rooms` (norms.h) now serves the mall, prison, shelter and
+workplace escape norms: one walk per room to count its exits, then per door on any room's way ONE walk
+out from the exits with that door blocked (the walk is symmetric), testing every room at once. With the
+walk buffers cleared only to the building's depth (not all 16 levels): prison 108 -> 6.5 ms a seed, L-mall
+121 -> ~33 ms, mall 23 -> 8 ms. The cart's sweep also stops after ~0.15 s and says how many seeds it
+tried; every escape sabotage test still fails as before.
+
 Next: more irregular lots (an L-shaped plot, a wedge).
 
 ## Build order (each one adds what later ones need)

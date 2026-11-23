@@ -40,7 +40,7 @@ static int nb_door_open_for(const Prefab *p, int x, int y, int z, int key) {
 // key: 0 = stranger, else a unit id (holds its own key + the building key)
 static void nb_walk(const Prefab *p, int key, int from) {
     static int16_t qx[NB_W * NB_H * NB_Z], qy[NB_W * NB_H * NB_Z]; static int8_t qz[NB_W * NB_H * NB_Z];
-    memset(nb_walked, 0, sizeof nb_walked);
+    memset(nb_walked, 0, sizeof nb_walked[0] * p->d);
     int head = 0, tail = 0;
 #define NW_OK(X, Y, Z) (pf_in(p, X, Y, Z) && !nb_walked[Z][Y][X] && pf_walkable(p, X, Y, Z) && nb_door_open_for(p, X, Y, Z, key) && \
         !(from == WALK_FROM_BACK && p->c[Z][Y][X].room && (p->room[p->c[Z][Y][X].room].pub || !rk_goods(p->room[p->c[Z][Y][X].room].kind))) && !((from == WALK_NO_PAY || from == WALK_SEEDED) && nb_avoid[Z][Y][X]))
@@ -300,7 +300,7 @@ static NbAccessScore nb_access(const Prefab *p) {
             if (p->room[r].kind == RK_PROKITCHEN && nb_has_cap(t, NK_CAP_HEAT_SOURCE)) kitchenHeat = 1;
         }
         if (tables && kitchenHeat) {
-            memset(nb_seed, 0, sizeof nb_seed); memset(nb_avoid, 0, sizeof nb_avoid);
+            memset(nb_seed, 0, sizeof nb_seed[0] * p->d); memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d);
             for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
                 int r = p->c[z][y][x].room;
                 if (r && (p->room[r].kind == RK_WC || p->room[r].kind == RK_TOILETS)) nb_avoid[z][y][x] = 1;
@@ -328,7 +328,7 @@ static NbAccessScore nb_access(const Prefab *p) {
         nb_shop_can[u][SC_DELIVER] = deliver;
     }
     // ---- 4. self-service: can goods leave without passing a till? (turnstiles one-way, till lanes closed) ----
-    memset(nb_avoid, 0, sizeof nb_avoid);
+    memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d);
     for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++)
         if (p->c[z][y][x].cell == NKP_CELL_TURNSTILE) nb_avoid[z][y][x] = 1;
     for (int i = 0; i < p->nthing; i++) {

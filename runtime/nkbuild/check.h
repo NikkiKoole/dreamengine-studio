@@ -35,7 +35,7 @@ static int nb_is_craft(int w) { return w == NK_WS_STONECUTTER || w == NK_WS_SAWM
 static void nb_detect(const Prefab *p) {
     static int16_t qx[NB_W * NB_H], qy[NB_W * NB_H];
     static uint8_t vis[NB_H][NB_W];
-    memset(nb_det, 0, sizeof nb_det); nb_ndet = 1;
+    memset(nb_det, 0, sizeof nb_det[0] * p->d); nb_ndet = 1;
     for (int z = 0; z < p->d; z++) {
         memset(vis, 0, sizeof vis);
         for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
@@ -103,7 +103,7 @@ static void nb_detect(const Prefab *p) {
 
 static void nb_reach(const Prefab *p, int useLift) {
     static int16_t qx[NB_W * NB_H * NB_Z], qy[NB_W * NB_H * NB_Z]; static int8_t qz[NB_W * NB_H * NB_Z];
-    memset(nb_reachable, 0, sizeof nb_reachable);
+    memset(nb_reachable, 0, sizeof nb_reachable[0] * p->d);
     int head = 0, tail = 0;
 #define NB_PUSH(X, Y, Z) do { if (pf_in(p, X, Y, Z) && !nb_reachable[Z][Y][X] && pf_walkable(p, X, Y, Z)) { \
         nb_reachable[Z][Y][X] = 1; qx[tail] = X; qy[tail] = Y; qz[tail++] = Z; } } while (0)

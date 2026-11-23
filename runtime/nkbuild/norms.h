@@ -44,7 +44,7 @@ static int nb_door_of(const Prefab *p, int r, int x, int y, int z) {
 }
 // flee from room r with door (bx,by,bz) blocked (bx < 0: none); count the exits reached
 static int nb_escape_exits(const Prefab *p, int r, int bx, int by, int bz) {
-    memset(nb_seed, 0, sizeof nb_seed); memset(nb_avoid, 0, sizeof nb_avoid);
+    memset(nb_seed, 0, sizeof nb_seed[0] * p->d); memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d);
     for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++)
         if (p->c[z][y][x].room == r && pf_walkable(p, x, y, z)) nb_seed[z][y][x] = 1;
     if (bx >= 0) nb_avoid[bz][by][bx] = 1;
@@ -52,6 +52,50 @@ static int nb_escape_exits(const Prefab *p, int r, int bx, int by, int bz) {
     int n = 0;
     for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) if (nb_walked[0][y][x] && nb_is_exit(p, x, y, 0)) n++;
     return n;
+}
+
+// TWO INDEPENDENT WAYS OUT for every room r with want[r]: it reaches 2+ exits fleeing a fire (no keys:
+// unlocked doors, panic bars, staff release), and no single door cuts it off. Fast: the walk is
+// symmetric, so per door on any room's way ONE walk out from the exits (with that door blocked) answers
+// for every room at once. skipOwn: a room's own doors are exempt (a cell's door); shopOpen: a shop's own
+// doors count as open (its shutter is up while it trades). Returns the first failing room (0 = none),
+// *why 1 = fewer than 2 exits (*n of them), 2 = both ways out pass one door.
+static int nb_escape_rooms(const Prefab *p, const uint8_t *want, int skipOwn, int shopOpen, int *why, int *n) {
+    static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
+    static uint8_t onWayAll[NB_Z][NB_H][NB_W]; memset(onWayAll, 0, sizeof onWayAll[0] * p->d);
+    static int16_t sx[NB_W * NB_H * 4], sy[NB_W * NB_H * 4], sr[NB_W * NB_H * 4]; static int8_t sz[NB_W * NB_H * 4]; int ns = 0;
+    *why = 0; *n = 0;
+    for (int r = 1; r < p->nroom; r++) {
+        if (!want[r] || !p->room[r].cells) continue;
+        int own = shopOpen && p->room[r].kind == RK_SHOP;
+        memset(nb_seed, 0, sizeof nb_seed[0] * p->d); memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d);
+        for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
+            const NbCell *c = &p->c[z][y][x];
+            if (c->room == r && pf_walkable(p, x, y, z)) { nb_seed[z][y][x] = 1; if (ns < NB_W * NB_H * 4) { sx[ns] = x; sy[ns] = y; sz[ns] = z; sr[ns++] = r; } }
+            if (own && c->cell == NK_CELL_DOOR && nb_door_of(p, r, x, y, z))
+                for (int d = 0; d < 4; d++) { int bx = x + dx[d], by = y + dy[d];
+                    if (pf_in(p, bx, by, z) && p->c[z][by][bx].room != r && pf_walkable(p, bx, by, z)) { nb_seed[z][by][bx] = 1;
+                        if (ns < NB_W * NB_H * 4) { sx[ns] = bx; sy[ns] = by; sz[ns] = z; sr[ns++] = r; } } }
+        }
+        nb_walk(p, -1, WALK_SEEDED);
+        int k = 0; for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) if (nb_walked[0][y][x] && nb_is_exit(p, x, y, 0)) k++;
+        if (k < 2) { *why = 1; *n = k; return r; }
+        for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++)
+            if (nb_walked[z][y][x] && p->c[z][y][x].cell == NK_CELL_DOOR && !nb_is_exit(p, x, y, z)) onWayAll[z][y][x] = 1;
+    }
+    static uint8_t out[NB_MAXROOM];
+    for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
+        if (!onWayAll[z][y][x]) continue;
+        memset(nb_seed, 0, sizeof nb_seed[0] * p->d); memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d);
+        for (int ey = 0; ey < p->h; ey++) for (int ex = 0; ex < p->w; ex++)
+            if (nb_is_exit(p, ex, ey, 0) && nb_door_open_for(p, ex, ey, 0, -1)) nb_seed[0][ey][ex] = 1;
+        nb_avoid[z][y][x] = 1;
+        nb_walk(p, -1, WALK_SEEDED);
+        memset(out, 0, sizeof out);
+        for (int i = 0; i < ns; i++) if (nb_walked[sz[i]][sy[i]][sx[i]]) out[sr[i]] = 1;
+        for (int r = 1; r < p->nroom; r++) if (want[r] && p->room[r].cells && !out[r] && !(skipOwn && nb_door_of(p, r, x, y, z))) { *why = 2; return r; }
+    }
+    return 0;
 }
 
 static NbNormScore nb_norms(const Prefab *p) {
@@ -65,7 +109,7 @@ static NbNormScore nb_norms(const Prefab *p) {
         if (!r) { char t; (void)t; const NkWsTemplate *T = &NK_WS_TEMPLATE[p->works[i].type];
             for (int ty = 0; ty < T->h && !r; ty++) for (int tx = 0; tx < T->w && !r; tx++) r = p->c[p->works[i].z][p->works[i].y + ty][p->works[i].x + tx].room; }
         if (r) places[r]++; }
-    static uint8_t winSeen[NB_Z][NB_H][NB_W]; memset(winSeen, 0, sizeof winSeen);
+    static uint8_t winSeen[NB_Z][NB_H][NB_W]; memset(winSeen, 0, sizeof winSeen[0] * p->d);
     for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
         int r = p->c[z][y][x].room; if (!r) continue;
         area[r]++;
@@ -106,18 +150,11 @@ static NbNormScore nb_norms(const Prefab *p) {
         if (sleeps) { snprintf(m, sizeof m, "people sleep at the workplace (%d place%s)", sleeps, sleeps == 1 ? "" : "s"); nb_note(NF_NORM, m); }
         // ESCAPE: 10+ workers -> every workroom has 2 exits, and no single door cuts it off
         if (workers >= 10) {
-            int ok = 1;
-            for (int r = 1; r < p->nroom && ok; r++) {
-                if (p->room[r].unit != u || !rk_workplace(p->room[r].kind) || !p->room[r].cells) continue;
-                int exits = nb_escape_exits(p, r, -1, 0, 0);
-                if (exits < 2) { ok = 0; snprintf(m, sizeof m, "%s: %d way%s out in a fire (2 needed)", rk_name(p->room[r].kind), exits, exits == 1 ? "" : "s"); nb_note(NF_NORM, m); break; }
-                // every inside door on the way: block it, is there still a way out?
-                static uint8_t onWay[NB_Z][NB_H][NB_W]; memcpy(onWay, nb_walked, sizeof onWay);
-                for (int z = 0; z < p->d && ok; z++) for (int y = 0; y < p->h && ok; y++) for (int x = 0; x < p->w && ok; x++) {
-                    if (!onWay[z][y][x] || p->c[z][y][x].cell != NK_CELL_DOOR || nb_is_exit(p, x, y, z)) continue;
-                    if (!nb_escape_exits(p, r, x, y, z)) { ok = 0; snprintf(m, sizeof m, "%s: both ways out pass the same door", rk_name(p->room[r].kind)); nb_note(NF_NORM, m); }
-                }
-            }
+            static uint8_t want[NB_MAXROOM]; memset(want, 0, sizeof want);
+            for (int r = 1; r < p->nroom; r++) want[r] = p->room[r].unit == u && rk_workplace(p->room[r].kind);
+            int why, n, bad = nb_escape_rooms(p, want, 0, 0, &why, &n), ok = !bad;
+            if (why == 1) { snprintf(m, sizeof m, "%s: %d way%s out in a fire (2 needed)", rk_name(p->room[bad].kind), n, n == 1 ? "" : "s"); nb_note(NF_NORM, m); }
+            if (why == 2) { snprintf(m, sizeof m, "%s: both ways out pass the same door", rk_name(p->room[bad].kind)); nb_note(NF_NORM, m); }
             s.need[NC_ESCAPE]++; s.can[NC_ESCAPE] += ok;
         }
     }
@@ -323,7 +360,7 @@ static NbShelterScore nb_shelter(const Prefab *p) {
     s.can[SH_DAY] = !dayIn; if (dayIn) nb_note(NF_NORM, "the dormitories are open to the street by day");
     // ---- GATE: past the intake desk only ----
     nb_hour = 22;
-    memset(nb_avoid, 0, sizeof nb_avoid);
+    memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d);
     for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; if (t->type != NKP_FURN_INTAKE_DESK) continue;
         static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
         for (int d = 0; d < 4; d++) { int x = t->x + dx[d], y = t->y + dy[d]; if (pf_in(p, x, y, t->z)) nb_avoid[t->z][y][x] = 1; } }
@@ -348,7 +385,7 @@ static NbShelterScore nb_shelter(const Prefab *p) {
     }
     for (int w = WHO_MEN; w <= WHO_WOMEN && apart; w++) {
         if (!s.beds[w]) continue;
-        memset(nb_seed, 0, sizeof nb_seed); memset(nb_avoid, 0, sizeof nb_avoid);
+        memset(nb_seed, 0, sizeof nb_seed[0] * p->d); memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d);
         for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
             int r = p->c[z][y][x].room; if (!r) continue;
             if (p->room[r].kind == RK_DORM && p->room[r].who == w && pf_walkable(p, x, y, z)) nb_seed[z][y][x] = 1;
@@ -380,16 +417,11 @@ static NbShelterScore nb_shelter(const Prefab *p) {
     s.can[SH_LOCKERS] = lockOk; s.can[SH_WASH] = washN;
     // ---- ESCAPE: every dormitory ----
     int escOk = 1;
-    for (int r = 1; r < p->nroom && escOk; r++) {
-        if (p->room[r].kind != RK_DORM || !p->room[r].cells) continue;
-        int exits = nb_escape_exits(p, r, -1, 0, 0);
-        if (exits < 2) { escOk = 0; snprintf(m, sizeof m, "a dormitory: %d way%s out in a fire (2 needed)", exits, exits == 1 ? "" : "s"); nb_note(NF_NORM, m); break; }
-        static uint8_t onWay[NB_Z][NB_H][NB_W]; memcpy(onWay, nb_walked, sizeof onWay);
-        for (int z = 0; z < p->d && escOk; z++) for (int y = 0; y < p->h && escOk; y++) for (int x = 0; x < p->w && escOk; x++) {
-            if (!onWay[z][y][x] || p->c[z][y][x].cell != NK_CELL_DOOR || nb_is_exit(p, x, y, z) || nb_door_of(p, r, x, y, z)) continue;
-            if (!nb_escape_exits(p, r, x, y, z)) { escOk = 0; nb_note(NF_NORM, "a dormitory: both ways out pass the same door"); }
-        }
-    }
+    { static uint8_t want[NB_MAXROOM]; memset(want, 0, sizeof want);
+      for (int r = 1; r < p->nroom; r++) want[r] = p->room[r].kind == RK_DORM;
+      int why, n, bad = nb_escape_rooms(p, want, 1, 0, &why, &n); escOk = !bad;
+      if (why == 1) { snprintf(m, sizeof m, "a dormitory: %d way%s out in a fire (2 needed)", n, n == 1 ? "" : "s"); nb_note(NF_NORM, m); }
+      if (why == 2) nb_note(NF_NORM, "a dormitory: both ways out pass the same door"); }
     s.can[SH_ESCAPE] = escOk;
     // ---- MEALS ----
     int seats = 0;
@@ -432,7 +464,7 @@ static NbPrisonScore nb_prison(const Prefab *p) {
     int contain = 1, apart = 1, yards = 1;
     for (int w = WHO_MEN; w <= WHO_WOMEN; w++) {
         if (!s.inmates[w]) continue;
-        memset(nb_seed, 0, sizeof nb_seed); memset(nb_avoid, 0, sizeof nb_avoid);
+        memset(nb_seed, 0, sizeof nb_seed[0] * p->d); memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d);
         for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int r = p->c[0][y][x].room;
             if (r && p->room[r].kind == RK_CELL && p->room[r].who == w && pf_walkable(p, x, y, 0)) nb_seed[0][y][x] = 1; }
         nb_walk(p, -2, WALK_SEEDED);
@@ -450,7 +482,7 @@ static NbPrisonScore nb_prison(const Prefab *p) {
     }
     s.can[PR_CONTAIN] = contain; s.can[PR_APART] = apart; s.can[PR_YARD] = yards;
     // ---- SLUIS: the staff from the cells, every airlock closed off ----
-    memset(nb_seed, 0, sizeof nb_seed); memset(nb_avoid, 0, sizeof nb_avoid);
+    memset(nb_seed, 0, sizeof nb_seed[0] * p->d); memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d);
     for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int r = p->c[0][y][x].room; if (!r) continue;
         if (p->room[r].kind == RK_CELL && pf_walkable(p, x, y, 0)) nb_seed[0][y][x] = 1;
         if (p->room[r].kind == RK_SLUIS) nb_avoid[0][y][x] = 1; }
@@ -467,7 +499,7 @@ static NbPrisonScore nb_prison(const Prefab *p) {
         if (nb_walked[0][y][x] && r && !p->room[r].pub) wrong = 1; }
     nb_hour = -1;
     // the escort: staff from the wing corridors, not through any public room but the visiting room itself
-    memset(nb_seed, 0, sizeof nb_seed); memset(nb_avoid, 0, sizeof nb_avoid);
+    memset(nb_seed, 0, sizeof nb_seed[0] * p->d); memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d);
     for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int r = p->c[0][y][x].room; if (!r) continue;
         if (p->room[r].kind == RK_CELL && pf_walkable(p, x, y, 0)) nb_seed[0][y][x] = 1;
         if (p->room[r].pub && p->room[r].kind != RK_VISIT) nb_avoid[0][y][x] = 1; }
@@ -481,16 +513,11 @@ static NbPrisonScore nb_prison(const Prefab *p) {
     if (!escort) nb_note(NF_NORM, "the staff can't bring an inmate to the visiting room");
     // ---- ESCAPE: every cell ----
     int esc = 1;
-    for (int r = 1; r < p->nroom && esc; r++) {
-        if (p->room[r].kind != RK_CELL || !p->room[r].cells) continue;
-        int exits = nb_escape_exits(p, r, -1, 0, 0);
-        if (exits < 2) { esc = 0; snprintf(m, sizeof m, "a cell: %d way%s out in a fire (2 needed)", exits, exits == 1 ? "" : "s"); nb_note(NF_NORM, m); break; }
-        static uint8_t onWay[NB_Z][NB_H][NB_W]; memcpy(onWay, nb_walked, sizeof onWay);
-        for (int y = 0; y < p->h && esc; y++) for (int x = 0; x < p->w && esc; x++) {
-            if (!onWay[0][y][x] || p->c[0][y][x].cell != NK_CELL_DOOR || nb_is_exit(p, x, y, 0) || nb_door_of(p, r, x, y, 0)) continue;
-            if (!nb_escape_exits(p, r, x, y, 0)) { esc = 0; nb_note(NF_NORM, "a cell: both ways out pass the same door"); }
-        }
-    }
+    { static uint8_t want[NB_MAXROOM]; memset(want, 0, sizeof want);
+      for (int r = 1; r < p->nroom; r++) want[r] = p->room[r].kind == RK_CELL;
+      int why, n, bad = nb_escape_rooms(p, want, 1, 0, &why, &n); esc = !bad;
+      if (why == 1) { snprintf(m, sizeof m, "a cell: %d way%s out in a fire (2 needed)", n, n == 1 ? "" : "s"); nb_note(NF_NORM, m); }
+      if (why == 2) nb_note(NF_NORM, "a cell: both ways out pass the same door"); }
     s.can[PR_ESCAPE] = esc;
     // ---- CELL ----
     int cellsOk = 1;
@@ -587,7 +614,7 @@ static NbStationScore nb_station(const Prefab *p) {
     }
     s.can[ST_LINES] = linesOk;
     // the passenger walks: tracks never walked on; at 08:00
-    #define STN_WALK(AVOID_EXTRA) do { memset(nb_avoid, 0, sizeof nb_avoid); \
+    #define STN_WALK(AVOID_EXTRA) do { memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d); \
         for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int c_ = p->c[z][y][x].cell; \
             if (c_ == NK_CELL_TRACK || (AVOID_EXTRA)) nb_avoid[z][y][x] = 1; } \
         nb_hour = 8; nb_walk(p, 0, WALK_NO_PAY); nb_hour = -1; } while (0)
@@ -659,30 +686,13 @@ static const char *ml_name(int c) { static const char *n[] = { "public", "hours"
 typedef struct { int malls, tenants, can[ML_COUNT], need[ML_COUNT]; } NbMallScore;
 static uint8_t ml_reached[NB_MAXROOM];
 static void ml_walk(const Prefab *p, int hour, int noLift, int noSteps) {
-    memset(nb_avoid, 0, sizeof nb_avoid);
+    memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d);
     for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int c = p->c[z][y][x].cell;
         int r = p->c[z][y][x].room, inShop = r && p->room[r].kind == RK_SHOP;   // a shop's own stair isn't the mall's way up
         if ((noLift && (c == NK_CELL_ELEVATOR || (inShop && nk_is_ramp(c)))) || (noSteps && (nk_is_ramp(c) || nk_is_ladder(c)))) nb_avoid[z][y][x] = 1; }
     nb_hour = hour; nb_walk(p, 0, WALK_NO_PAY); nb_hour = -1;
     memset(ml_reached, 0, sizeof ml_reached);
     for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) if (nb_walked[z][y][x] && p->c[z][y][x].room) ml_reached[p->c[z][y][x].room] = 1;
-}
-// flee from room r (its own doors open), door (bx,by,bz) blocked (bx < 0: none): exits reached
-static int ml_escape(const Prefab *p, int r, int bx, int by, int bz) {
-    static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
-    memset(nb_seed, 0, sizeof nb_seed); memset(nb_avoid, 0, sizeof nb_avoid);
-    for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
-        const NbCell *c = &p->c[z][y][x];
-        if (c->room == r && pf_walkable(p, x, y, z)) nb_seed[z][y][x] = 1;
-        if (c->cell == NK_CELL_DOOR && p->room[r].kind == RK_SHOP && nb_door_of(p, r, x, y, z))
-            for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d];
-                if (pf_in(p, nx, ny, z) && p->c[z][ny][nx].room != r && pf_walkable(p, nx, ny, z)) nb_seed[z][ny][nx] = 1; }
-    }
-    if (bx >= 0) nb_avoid[bz][by][bx] = 1;
-    nb_walk(p, -1, WALK_SEEDED);
-    int n = 0;
-    for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) if (nb_walked[0][y][x] && nb_is_exit(p, x, y, 0)) n++;
-    return n;
 }
 static NbMallScore nb_mall(const Prefab *p) {
     NbMallScore s = { 0 };
@@ -741,19 +751,13 @@ static NbMallScore nb_mall(const Prefab *p) {
         s.can[k ? ML_STEPFREE : ML_STAIRS] = !miss;
         if (miss) { snprintf(m, sizeof m, "%d upstairs shops %s", miss, k ? "with no step-free way (a lift)" : "only reached by lift"); nb_note(NF_NORM, m); }
     }
-    // EXITS
+    // EXITS: the arcade, the gallery and every shop floor (a shop's own front counts as open)
     int exitsOk = 1;
-    for (int r = 1; r < p->nroom && exitsOk; r++) {
-        const NbRoom *R = &p->room[r];
-        if (!R->cells || !R->pub || !(R->kind == RK_ARCADE || R->kind == RK_SHOP)) continue;
-        int n = ml_escape(p, r, -1, 0, 0);
-        if (n < 2) { exitsOk = 0; snprintf(m, sizeof m, "the %s%s: %d way%s out in a fire (2 needed)", rk_name(R->kind), R->z ? " upstairs" : "", n, n == 1 ? "" : "s"); nb_note(NF_NORM, m); break; }
-        static uint8_t onWay[NB_Z][NB_H][NB_W]; memcpy(onWay, nb_walked, sizeof onWay);
-        for (int z = 0; z < p->d && exitsOk; z++) for (int y = 0; y < p->h && exitsOk; y++) for (int x = 0; x < p->w && exitsOk; x++) {
-            if (!onWay[z][y][x] || p->c[z][y][x].cell != NK_CELL_DOOR || nb_is_exit(p, x, y, z)) continue;
-            if (!ml_escape(p, r, x, y, z)) { exitsOk = 0; snprintf(m, sizeof m, "the %s: both ways out pass the same door", rk_name(R->kind)); nb_note(NF_NORM, m); }
-        }
-    }
+    { static uint8_t want[NB_MAXROOM]; memset(want, 0, sizeof want);
+      for (int r = 1; r < p->nroom; r++) want[r] = p->room[r].pub && (p->room[r].kind == RK_ARCADE || p->room[r].kind == RK_SHOP);
+      int why, n, bad = nb_escape_rooms(p, want, 0, 1, &why, &n); exitsOk = !bad;
+      if (why == 1) { snprintf(m, sizeof m, "the %s%s: %d way%s out in a fire (2 needed)", rk_name(p->room[bad].kind), p->room[bad].z ? " upstairs" : "", n, n == 1 ? "" : "s"); nb_note(NF_NORM, m); }
+      if (why == 2) { snprintf(m, sizeof m, "the %s: both ways out pass the same door", rk_name(p->room[bad].kind)); nb_note(NF_NORM, m); } }
     s.can[ML_EXITS] = exitsOk;
     return s;
 }
@@ -775,7 +779,7 @@ static const char *cs_name(int c) { static const char *n[] = { "closed", "moat",
 typedef struct { int castles, people, beds, seats, walkCells, can[CS_COUNT], need[CS_COUNT]; } NbCastleScore;
 // avoid: bit 1 deep water (no swimming), bit 2 the drawbridge (raised), bit 4 barracks, bit 8 doors next to room `room`
 static void cs_avoid(const Prefab *p, int bits, int room) {
-    memset(nb_avoid, 0, sizeof nb_avoid);
+    memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d);
     static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
     for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
         const NbCell *c = &p->c[z][y][x]; int r = c->room;
@@ -787,7 +791,7 @@ static void cs_avoid(const Prefab *p, int bits, int room) {
     }
 }
 static void cs_seed_kind(const Prefab *p, int kind) {
-    memset(nb_seed, 0, sizeof nb_seed);
+    memset(nb_seed, 0, sizeof nb_seed[0] * p->d);
     for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int r = p->c[z][y][x].room;
         if (r && p->room[r].kind == kind && pf_walkable(p, x, y, z)) nb_seed[z][y][x] = 1; }
 }
@@ -855,7 +859,7 @@ static NbCastleScore nb_castle(const Prefab *p) {
     if (s.walkCells < walkAll) { snprintf(m, sizeof m, "%d m of the wall walk out of the defenders' reach", walkAll - s.walkCells); nb_note(NF_NORM, m); }
     if (towersIn < towers) { snprintf(m, sizeof m, "%d tower rooms out of reach", towers - towersIn); nb_note(NF_NORM, m); }
     if (wallsOk) {   // block each door on the way up in turn: the walk must stay whole
-        static uint8_t onWay[NB_Z][NB_H][NB_W]; memcpy(onWay, nb_walked, sizeof onWay);
+        static uint8_t onWay[NB_Z][NB_H][NB_W]; memcpy(onWay, nb_walked, sizeof onWay[0] * p->d);
         for (int z = 0; z < p->d && wallsOk; z++) for (int y = 0; y < p->h && wallsOk; y++) for (int x = 0; x < p->w && wallsOk; x++) {
             if (!onWay[z][y][x] || p->c[z][y][x].cell != NK_CELL_DOOR) continue;
             cs_avoid(p, 0, 0); nb_avoid[z][y][x] = 1; cs_seed_kind(p, RK_YARD); nb_walk(p, u, WALK_SEEDED);

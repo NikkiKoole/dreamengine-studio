@@ -97,8 +97,10 @@ static void rebuild(void) {
     if (level >= pf.d) level = pf.d - 1;
 }
 
-// many seeds at the current lot: how often does the generator make a BUG?
+// many seeds at the current lot: how often does the generator make a BUG? Up to 40 seeds, but at most
+// ~0.15 s of them (a big L-mall's checks take ~20 ms a seed): a lot change never freezes the bench.
 static void sweep(void) {
+    float t0 = now();
     static Prefab tmp; GalLot l = lot; RowLot r = rlot; MarketLot mk = mlot; PortLot pt = plot; RowLot cf = clot; FactoryLot fc = flot; AtelierLot at = alot; CampLot kc = klot; ShelterLot sh = slot; PrisonLot pr = plot2; StationLot tl = tlot; MallLot wl = wlot; CastleLot xl = xlot; seedsTried = 40; seedsBuggy = 0; seedsWorst = 0;
     for (int s = 1; s <= seedsTried; s++) {
         if (bkind == 0) { l.seed = 1000 + s; gal_build(&tmp, &l); }
@@ -135,6 +137,7 @@ static void sweep(void) {
             fail |= as.can[SC_STAFF] < as.need[SC_STAFF];
         }
         if (fail) { seedsBuggy++; if (!seedsWorst) seedsWorst = 1000 + s; }
+        if (now() - t0 > 0.15f) { seedsTried = s; break; }
     }
 }
 
@@ -835,7 +838,7 @@ static void draw_panel(void) {
         }
         y += 7;
     }
-    print(str("40 seeds like this: %d with a bug", seedsBuggy), x, y, seedsBuggy ? CLR_RED : CLR_MEDIUM_GREEN); y += 7;
+    print(str("%d seeds like this: %d with a bug", seedsTried, seedsBuggy), x, y, seedsBuggy ? CLR_RED : CLR_MEDIUM_GREEN); y += 7;
     if (gal_misfit) {
         char b[160]; int n = snprintf(b, sizeof b, "no spot:");
         for (int k = 0; k < 2; k++) for (int t = 0; t < 256; t++) if (gal_misfit_by[k][t] && n < 150)

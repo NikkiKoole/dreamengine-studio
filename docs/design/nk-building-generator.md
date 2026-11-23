@@ -412,6 +412,38 @@ released still leaves each cell two ways out, through the other wing's yard. Fou
 staff block's wall cut the central corridor (the whole secure side unreachable), and the shelter
 checks ran on the prison (both sleep on purpose; the shelter check now keys on the shelter itself).
 
+## Koepel prison: the round panopticon (`koepel_build` in `runtime/nkbuild/prison.h`, norms `nb_prison`)
+
+The prison's second type (`PrisonLot.koepel`): a koepelgevangenis, the domed cell houses the Netherlands
+built after Bentham's panopticon (Breda and Arnhem 1886, Haarlem 1901). The cells stand in rings along a
+round outer wall, three or four storeys of them, their doors on ring GALLERIES (2 m, a railing on the
+void side) round an open hall; in the middle of the hall floor the GUARD POST (`RK_POST`), glass all round,
+from which one warder sees every cell door on every gallery. The ring is cut into sectors of about 14 m2
+(9 m2 clear once the radial walls are up): a cell each, with a door onto the gallery, a window in the outer
+wall, a plank bed, toilet, sink and desk; the sector beside the east stair is the gallery's shower room, a
+sliver too small for a cell a store. Two stairs (east, west) are switchbacks in the ring itself. On the
+ground floor a passage runs north through the ring to the walled AIRING YARD and one south along a
+corridor across the field to the front building: the remand prison's kitchen and staff block and its
+gatehouse (sally port, control room, the visitors' hall, airlock and visiting room), now shared code
+(`prs_front`). Men only, as the koepels were. A dome of 40-48 m (the lot's width), 47 to 112 cells.
+
+The prison norms now read every storey (they read the ground floor only), and gain **SIGHT**, needed only
+where there is a guard post: from the post every cell door is in plain view, a straight line in plan at the
+door's storey over the hall floor, the void and the gallery, nothing solid between (glass, railings and the
+post's own glazed door see through). Rasterising a circle threw up two generator bugs on the way: a cell
+door at a sector's corner that opened into two cells at once (no longer a dead end, so neither cell's door
+was exempt), and the post's own door hiding the cells due south.
+
+It also found a bug in the shared escape check: a STAIR room has one door per storey and goes on by its
+ramps, but `nb_escape_rooms` took any room whose doors all lead to one place for a dead end and never
+tried blocking its door, so the only stair door off a top gallery was never caught as a single point of
+failure. Circulation rooms are never dead ends now; every building (33 kinds x 60 seeds) still passes.
+Proven able to fail (`neg31`), each alone: a cupboard on the gallery on the line from the post to a cell
+door, and one on the hall floor (sight), the airing yard's door shut in association (yards), the east
+stair's door on the top gallery bricked up (escape), a cell window bricked up and a cell without its toilet
+(cells), three showers taken out (showers), the yard's gate onto the street (contain, sally port, visits).
+200 koepels clean; the remand prison's verdicts (`neg10`) unchanged.
+
 ## Station (`runtime/nkbuild/station.h`, norms `nb_station` in `norms.h`)
 
 A 1999 Dutch station on a through line, 2 or 4 tracks, and the first building that plugs straight
@@ -1080,6 +1112,7 @@ What the seed decides, per building:
 | camping | pitches 8-10 m wide, the main road left / central / right, mirror (the reception on either side) |
 | factory-kitchen | the three lines' order north to south, how far into the hall the hearths stand (0, 2 or 4 m) |
 | villa | 1930s or modern, mirrored (the garage on either side), the house's place on the lot, where the trees stand |
+| koepel prison | three or four storeys, the dome 40-48 m across (the lot), so the cells a ring; mirrored (the visitors' side) |
 | police station | mirrored (the garage on either side), 6 or 7 cells (so the interview rooms and the doctor change), the desk open 8-22 or day and night, the front door's place along the hall |
 | brownstones | each house single, converted or flats; each house's hall (and stair) on the left or the right |
 | restaurant | mirrored (the bar and the toilets on either side), a terrace (plain, most seeds), the tables' grid offset |

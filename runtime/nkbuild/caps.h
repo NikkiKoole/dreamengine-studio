@@ -87,6 +87,7 @@ static int nb_caps(int kind, int type, NbCap *o) {
         case NKP_FURN_TEA_URN: C(NKP_CAP_DRINKS, 2, 1); break;          // tea and coffee, poured all evening
         case NKP_FURN_TICKET_MACHINE: C(NKP_CAP_SELLING, 2, 1); break;  // coins in, a ticket out: a till nobody staffs
         case NKP_FURN_BENCH: C(NK_CAP_SEATING, 2, 3); break;
+        case NKP_FURN_WELL: C(NK_CAP_WATER_SOURCE, 2, 1); break;          // a bucket on a rope: water for a siege
         case NKP_FURN_CLOTHES_RACK: C(NKP_CAP_DISPLAY, 2, 1); break;   // clothes on hangers: goods out on show
     }
 #undef C
@@ -159,7 +160,7 @@ static NbHomeScore nb_homes(const Prefab *p) {
     char m[96];
     for (int u = 1; u <= nu; u++) {
         NbHome *h = &nb_home[u];
-        if (!h->people || p->unitCamp[u]) continue;   // a business, or campers on a pitch: judged elsewhere
+        if (!h->people || p->unitCamp[u] || (p->unitShop[u] && shop_sleeps(p->unitShop[u] - 1))) continue;   // a business, campers, a castle's household: judged elsewhere
         if (h->squareOnly && h->can[HC_COOK]) h->squareOnly = 0;
         h->can[HC_SLEEP] = h->sleeps >= h->people;
         h->can[HC_TABLE] = h->tableSeats >= h->people;

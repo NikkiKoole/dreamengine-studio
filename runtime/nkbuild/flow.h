@@ -38,8 +38,9 @@ static void nb_belt_next_cell(const NbBelt *b, int *x, int *y, int *z) {
 static NbFlowScore nb_flow(const Prefab *p) {
     NbFlowScore s = { 0 };
     char m[96];
+    int billed = 0; for (int w = 0; w < p->nworks; w++) billed += p->works[w].recipe >= 0;
+    if (!billed && !p->nbelt) return s;   // a hearth with no bill is a kitchen fire, not a production line
     s.works = p->nworks; s.belts = p->nbelt;
-    if (!p->nworks && !p->nbelt) return s;
     // ---- the lines ----
     static int next[1024]; static uint8_t fed[1024];
     memset(fed, 0, sizeof fed);

@@ -2,7 +2,7 @@
 // The world itself is drawn procedurally (cells, glyphs); these sprites are CHROME: one 16x16
 // pixel icon per building kind in the top bar, slot == the cart's bkind:
 //   0 galerijflat · 1 street row · 2 supermarket · 3 portiekflat · 4 cafe · 5 factory · 6 atelier
-//   7 camping · 8 night shelter · 9 prison · 10 station · 11 mall   (bar order: 0 3 1 4 2 11 5 6 7 8 9 10)
+//   7 camping · 8 night shelter · 9 prison · 10 station · 11 mall · 12 castle   (bar order: 0 3 1 4 2 11 5 6 7 8 9 10 12)
 // Transparent bg = index 0 (the colorkey); outlines use 16.
 // pico32 indices used: 4 brown · 5 dk-grey · 6 lt-grey · 7 white · 8 red · 9 orange · 10 yellow
 // · 11 green · 12 blue · 13 indigo · 20 dk-brown · 22 med-grey · 23 lt-yellow · 24 dk-red · 28 true blue.
@@ -187,8 +187,29 @@ function icon_mall() {
   return flat(outlined(g))
 }
 
+// 12: a castle — a brick curtain wall between two round-ish towers with battlements, a gate with a
+//     dark arch, the moat in front
+function icon_castle() {
+  const g = blank()
+  rectfill(g, 0, 13, 15, 14, 28)               // the moat
+  pixel(g, 3, 13, 12); pixel(g, 11, 14, 12)
+  rectfill(g, 3, 6, 12, 12, 4)                 // the curtain
+  for (let x = 3; x <= 12; x += 2) pixel(g, x, 5, 4)          // merlons
+  for (const tx of [0, 12]) {                  // two towers
+    rectfill(g, tx, 3, tx + 3, 12, 20)
+    pixel(g, tx, 2, 20); pixel(g, tx + 2, 2, 20)
+    pixel(g, tx + 1, 6, 0); pixel(g, tx + 1, 7, 0)            // an arrow slit
+  }
+  rectfill(g, 6, 9, 9, 12, 0)                  // the gate
+  pixel(g, 7, 8, 0); pixel(g, 8, 8, 0)
+  line(g, 6, 10, 9, 10, 5); line(g, 6, 12, 9, 12, 5)         // the portcullis
+  rectfill(g, 7, 13, 8, 14, 4)                 // the bridge
+  line(g, 13, 0, 13, 2, 7); rectfill(g, 14, 0, 15, 1, 8)     // a flag
+  return flat(outlined(g))
+}
+
 module.exports = {
   screenW: 480, screenH: 300, scale: 3,
   cellW: 16, cellH: 16,
-  sprites: { 0: icon_galerij(), 1: icon_row(), 2: icon_market(), 3: icon_portiek(), 4: icon_cafe(), 5: icon_factory(), 6: icon_atelier(), 7: icon_camping(), 8: icon_shelter(), 9: icon_prison(), 10: icon_station(), 11: icon_mall() },
+  sprites: { 0: icon_galerij(), 1: icon_row(), 2: icon_market(), 3: icon_portiek(), 4: icon_cafe(), 5: icon_factory(), 6: icon_atelier(), 7: icon_camping(), 8: icon_shelter(), 9: icon_prison(), 10: icon_station(), 11: icon_mall(), 12: icon_castle() },
 }

@@ -20,7 +20,9 @@ the **prison** (the shelter inside out), 0 bugs and 0 broken norms over 30 priso
 Eleventh: the **station**, 1:1 with navkit's own trains; 0 bugs and 0 broken norms over 40 stations;
 its port of navkit's stop detection found a **navkit bug** (see the station section), since fixed in navkit
 (ac6a0c5b) and mirrored here. Twelfth: the **shopping mall** (many tenants under one landlord, a
-shared service side, escalators), 0 bugs and 0 broken norms over 30 malls + 150 others.
+shared service side, escalators), 0 bugs and 0 broken norms over 30 malls + 150 others. Thirteenth:
+the **castle** (a Dutch water castle, or with a stone keep), the first building generated
+**variation-first** (see "Variation"), 0 bugs and 0 broken norms over 40 castles, every other sweep still clean.
 
 ## What this is
 
@@ -486,6 +488,60 @@ stockroom behind it), the public toilets' door bricked up.
 Found on the way: a sabotage test that removed the escalators still passed, because the public went
 up through the department store; real, but the mall can't lean on a tenant's stair, so STAIRS now
 ignores ramps inside shops.
+
+## Castle (`runtime/nkbuild/castle.h`, norms `nb_castle` in `norms.h`)
+
+Out of the 1999 catalogue on purpose: a late-medieval castle. navkit has one already (`terrain.c`
+`GenerateCastle`, scenario 13: a square curtain wall with corner and stair towers climbed by ladders, a
+wall walk with merlons, a gate), a test map rather than a judged building. This one is the **Dutch
+water castle** (Muiderslot is the model: square, brick, corner towers, a moat), with a **keep** variant
+(granite, the lord in a freestanding tower house: the British keep-and-bailey).
+
+It needs less proposed vocabulary than any 1999 building: navkit's own **hearth** (a 2x2 workshop with
+no bill: the kitchen fire), butcher, counter, plank beds, tables, chairs, stockpiles with food filters,
+ladders. New: **water** (`NbCell.water`, navkit's own 0..7 level per cell: the moat at 7), the
+**drawbridge** (`NB_DRAWBRIDGE`, a bridge span that can be raised), a **well**, an altar, a trough.
+`flow.h` now ignores workshops without a bill: a hearth is a fire, not a production line.
+
+The plan: the moat all round; a bridge from the street whose last two cells are the drawbridge; the
+gate passage through the front wall (open 07:00-19:00); a curtain wall 2 m thick, two storeys; a
+three-storey tower on every corner (one a great tower, 7 m, with a treasury), climbed by a ladder
+(navkit's castle does the same: a spiral stair is a ladder to navkit), with doors onto the courtyard
+and onto the wall walk both ways; the **wall walk** on top, merlons on the outer edge. **Ranges** stand
+against the inside of the walls round the courtyard: the great hall with its kitchen (a door between
+them) and stores; the lord's solar and chambers; the garrison's barracks and armoury; the chapel
+(public by day) and a guard room by the gate; the stables. Lanes run round every corner tower. The
+keep: a cellar with its own well and stores, a hall entered only on the first floor up an outside
+stair, the lord's chamber, a roof with battlements, a ladder through all four.
+
+**The garrison is as big as the hall can feed** in two sittings: barracks beds beyond that are left out
+(a rule, not a fix-up; a narrow hall means a small garrison).
+
+**Castle norms**: CLOSED (at night the shut gate alone keeps everyone out, drawbridge down, no swimming:
+each layer must hold on its own), MOAT (with every door open and the bridge raised, no dry way to the
+foot of a wall), BY DAY (the public reaches only the courtyard, the gate passage, the chapel), WALL WALK
+(from the courtyard the defenders reach every metre of it and every tower, and no single door cuts any
+of it off), WELL, FOOD (a kitchen fire, stores, seats for half the household), BEDS, LORD APART (his
+chambers without passing the barracks), KEEP (one door, a storey up; shut in, its own water, stores and
+a bed). Each proven able to fail (`neg13`): the gate unlocked, a dry causeway, a fixed bridge, the
+barracks unlocked, only one tower open, the well filled in, the stores emptied, a bed short, the lord's
+chamber behind a barracks, a cellar door in the keep, the keep's well filled in.
+
+Found on the way: the side ranges sealed the lane round a corner tower whenever the ranges were as deep
+as the tower was wide (every tower unreachable); and CLOSED first passed with the gate left unlocked,
+because the raised drawbridge alone held. Both layers are now judged apart.
+
+## Variation (the seed decides the building, not just the furniture)
+
+Until the castle, the seed mostly moved doors and furniture; the shelter, the prison and the station
+ignored it entirely. Now that every building has checks that can fail and a 40-seed sweep, the seed
+can make **structural** choices: the checks say which variants break. A generator draws a short
+**genome** from the seed and says what it chose (`castle_genome`, shown in the cart's lot column):
+moat width, range depth, the gate's place, which corner has the great tower, which wall each range
+stands against and the order of its rooms, where the keep and the well stand. Next: the same pass for
+the shelter, the prison and the station (their seed does nothing yet), then the others (galerij:
+tower position and gallery side; row: house widths, gables; mall: L-shape, two atria, anchors at both
+ends; prison: wing layouts; station: footbridge or tunnel), and irregular lots (corners, L-shapes).
 
 ## Build order (each one adds what later ones need)
 

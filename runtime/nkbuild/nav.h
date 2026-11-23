@@ -152,6 +152,7 @@ enum {
     NKP_FURN_TENT, NKP_FURN_CAR, NKP_FURN_CAMP_STOVE, NKP_FURN_SHOWER, NKP_FURN_POWER_POST,
     NKP_FURN_INTAKE_DESK, NKP_FURN_TEA_URN,
     NKP_FURN_TICKET_MACHINE, NKP_FURN_BENCH, NKP_FURN_BIN, NKP_FURN_DEPARTURES,
+    NKP_FURN_WELL, NKP_FURN_ALTAR, NKP_FURN_TROUGH,
     NKP_FURN_END
 };
 #define NK_IS_PROPOSED(id) ((id) >= NK_PROPOSED)
@@ -174,7 +175,7 @@ static const char *nk_furn_name(int f) {
     static const char *n[] = { "-","leaf pile","grass pile","plank bed","chair","toilet","table","tap" };
     static const char *p[] = { "DOUBLE_BED","WARDROBE","DESK","SOFA","TV","BATH","SINK","FRIDGE",
         "BIKE_RACK","MAILBOX","TILL","SHELF","CRATE","OVEN","FRYER","CHECKOUT","BELT","CHILLER","CART_BAY",
-        "BOTTLE_MACHINE","BEER_TAP","LOCKER","SEWING_MACHINE","CUTTING_TABLE","IRON","CLOTHES_RACK","MATTRESS","TENT","CAR","CAMP_STOVE","SHOWER","POWER_POST","INTAKE_DESK","TEA_URN","TICKET_MACHINE","BENCH","BIN","DEPARTURES" };
+        "BOTTLE_MACHINE","BEER_TAP","LOCKER","SEWING_MACHINE","CUTTING_TABLE","IRON","CLOTHES_RACK","MATTRESS","TENT","CAR","CAMP_STOVE","SHOWER","POWER_POST","INTAKE_DESK","TEA_URN","TICKET_MACHINE","BENCH","BIN","DEPARTURES","WELL","ALTAR","TROUGH" };
     if (f >= NK_PROPOSED && f < NKP_FURN_END) return p[f - NK_PROPOSED];
     return (f >= 0 && f < NK_FURN_TYPE_COUNT) ? n[f] : "?";
 }
@@ -207,6 +208,7 @@ static int nk_is_ladder(int c){ return c >= NK_CELL_LADDER_UP && c <= NK_CELL_LA
 #define NB_STAFFREL 16     // a secure door the staff release centrally in a fire (a prison). PROPOSED
 #define NB_ASSOC 32        // a door inmates may pass during association hours (cell, day room, yard). PROPOSED
 #define NB_ESCALATOR 64    // this ramp is an escalator (one way, moving). PROPOSED: navkit walks it as a ramp both ways
+#define NB_DRAWBRIDGE 128  // a bridge span that can be raised (a castle's). PROPOSED: raised = gone, the water below
 
 // ACCESS (proposed, city-1999 "ownership and access"): a door's LOCK says who holds the key.
 //   0            never locked (an inside door)
@@ -220,6 +222,7 @@ typedef struct {
     uint8_t cell, wallMat, floorMat, flags;
     uint16_t room;       // INTENDED room id (1-based into Prefab.rooms), 0 = none. Not exported.
     uint16_t lock;       // doors only: who holds the key (see ACCESS above)
+    uint8_t water;       // navkit water level 0..7 (WATER_MAX_LEVEL) standing in this cell: a moat
 } NbCell;
 
 enum { NB_FURN, NB_WS };
@@ -239,14 +242,16 @@ enum {  // intended room kinds: the generator's words, NOT navkit's (navkit has 
     RK_LOBBY, RK_STAIR, RK_GALLERY, RK_BALCONY, RK_ROOF, RK_SHOP, RK_STOCK, RK_BAKEHOUSE, RK_GARDEN,
     RK_STAFF, RK_OFFICE, RK_CAFE, RK_PROKITCHEN, RK_TOILETS, RK_TERRACE, RK_WORKHALL, RK_CHANGING, RK_YARD, RK_SEWING, RK_CUTTING,
     RK_PITCH, RK_CARAVAN, RK_SANITARY, RK_DORM, RK_DINING, RK_CELL, RK_DAYROOM, RK_SLUIS, RK_VISIT, RK_CONTROL, RK_FIELD,
-    RK_CONCOURSE, RK_PLATFORM, RK_BRIDGE, RK_TICKETS, RK_ARCADE, RK_SERVICE, RK_DOCK, RK_COUNT
+    RK_CONCOURSE, RK_PLATFORM, RK_BRIDGE, RK_TICKETS, RK_ARCADE, RK_SERVICE, RK_DOCK,
+    RK_GREATHALL, RK_TOWER, RK_WALLWALK, RK_GATEHOUSE, RK_CHAPEL, RK_STABLE, RK_GUARD, RK_COUNT
 };
 static const char *rk_name(int k) {
     static const char *n[] = { "-","living","kitchen","bedroom","bathroom","wc","hall","storage",
-        "bike shed","lobby","stairs","gallery","balcony","roof","shop","stockroom","bakehouse","garden","staff room","office","cafe","cafe kitchen","toilet lobby","terrace","work hall","changing room","yard","sewing room","cutting room","pitch","caravan","sanitary block","dormitory","dining hall","cell","day room","sally port","visiting room","control room","sports field","station hall","platform","footbridge","ticket office","arcade","service corridor","loading dock" };
+        "bike shed","lobby","stairs","gallery","balcony","roof","shop","stockroom","bakehouse","garden","staff room","office","cafe","cafe kitchen","toilet lobby","terrace","work hall","changing room","yard","sewing room","cutting room","pitch","caravan","sanitary block","dormitory","dining hall","cell","day room","sally port","visiting room","control room","sports field","station hall","platform","footbridge","ticket office","arcade","service corridor","loading dock",
+        "great hall","tower","wall walk","gate passage","chapel","stable","guard room" };
     return (k >= 0 && k < RK_COUNT) ? n[k] : "?";
 }
-static int rk_outdoor(int k) { return k == RK_GALLERY || k == RK_BALCONY || k == RK_ROOF || k == RK_GARDEN || k == RK_TERRACE || k == RK_YARD || k == RK_PITCH || k == RK_FIELD || k == RK_PLATFORM; }
+static int rk_outdoor(int k) { return k == RK_GALLERY || k == RK_BALCONY || k == RK_ROOF || k == RK_GARDEN || k == RK_TERRACE || k == RK_YARD || k == RK_PITCH || k == RK_FIELD || k == RK_PLATFORM || k == RK_WALLWALK || k == RK_GATEHOUSE; }
 static int rk_open(int k)    { return k == RK_PITCH; }   // someone's, but no door: trespass checks skip it (its caravan locks)
 // rooms goods may be carried through on a delivery (never an office, a corridor or a shop floor)
 static int rk_goods(int k)   { return k == RK_STOCK || k == RK_BAKEHOUSE || k == RK_WORKHALL || k == RK_GARDEN || k == RK_YARD || k == RK_PROKITCHEN || k == RK_CUTTING || k == RK_SERVICE || k == RK_DOCK; }
@@ -256,18 +261,19 @@ static int rk_work(int k)    { return k == RK_SHOP || k == RK_STOCK || k == RK_B
                                      k == RK_WORKHALL || k == RK_CHANGING || k == RK_YARD || k == RK_SEWING || k == RK_CUTTING ||
                                      k == RK_DORM || k == RK_DINING || k == RK_CELL || k == RK_DAYROOM || k == RK_SLUIS ||
                                      k == RK_VISIT || k == RK_CONTROL || k == RK_FIELD || k == RK_CONCOURSE || k == RK_PLATFORM ||
-                                     k == RK_BRIDGE || k == RK_TICKETS || k == RK_ARCADE || k == RK_SERVICE || k == RK_DOCK; }   // not part of a home
+                                     k == RK_BRIDGE || k == RK_TICKETS || k == RK_ARCADE || k == RK_SERVICE || k == RK_DOCK ||
+                                     k == RK_GREATHALL || k == RK_TOWER || k == RK_WALLWALK || k == RK_GATEHOUSE || k == RK_CHAPEL || k == RK_STABLE || k == RK_GUARD; }   // not part of a home
 
 // unit = the household it belongs to (0 = the building's common parts); pub = open to the public
 typedef struct { uint8_t kind, pub, grp, who; int16_t unit; int8_t z; int16_t cells; } NbRoom;   // grp: whose group a shared room serves
 enum { WHO_ANY, WHO_MEN, WHO_WOMEN };   // NbRoom.who: a room for one side only (a shelter's wings)
 
 enum { SHOP_GROCER, SHOP_BAKER, SHOP_GREENGROCER, SHOP_SNACKBAR, SHOP_SUPERMARKET, SHOP_CAFE, SHOP_FACTORY, SHOP_ATELIER, SHOP_CAMPING, SHOP_SHELTER, SHOP_PRISON, SHOP_STATION,
-       SHOP_MALL, SHOP_FASHION, SHOP_SHOES, SHOP_ELECTRONICS, SHOP_BOOKS, SHOP_DRUGSTORE, SHOP_JEWELLER, SHOP_DEPT, SHOP_COUNT };
+       SHOP_MALL, SHOP_FASHION, SHOP_SHOES, SHOP_ELECTRONICS, SHOP_BOOKS, SHOP_DRUGSTORE, SHOP_JEWELLER, SHOP_DEPT, SHOP_CASTLE, SHOP_COUNT };
 static int shop_horeca(int k) { return k == SHOP_SNACKBAR || k == SHOP_CAFE || k == SHOP_SHELTER; }
-static int shop_sleeps(int k) { return k == SHOP_SHELTER || k == SHOP_PRISON; }   // sleeping is what this business is for   // serve to eat/drink there, not goods to take
+static int shop_sleeps(int k) { return k == SHOP_SHELTER || k == SHOP_PRISON || k == SHOP_CASTLE; }   // sleeping is what this business is for   // serve to eat/drink there, not goods to take
 static const char *shop_name(int k) { static const char *n[] = { "grocer", "bakery", "greengrocer", "snack bar", "supermarket", "cafe", "factory", "garment atelier", "camping", "night shelter", "prison", "station",
-        "mall", "clothes shop", "shoe shop", "electronics", "bookshop", "drugstore", "jeweller", "department store" }; return (k >= 0 && k < SHOP_COUNT) ? n[k] : "?"; }
+        "mall", "clothes shop", "shoe shop", "electronics", "bookshop", "drugstore", "jeweller", "department store", "castle" }; return (k >= 0 && k < SHOP_COUNT) ? n[k] : "?"; }
 
 // navkit's FurnitureDef has a `blocking` field (furniture.c: "a blocking cell would drop out of its
 // room"); none of its own furniture uses it yet. A shelf, a checkout, a belt DO block: you walk round
@@ -277,7 +283,8 @@ static int nb_blocking(int kind, int type) {
     return type == NKP_FURN_SHELF || type == NKP_FURN_CRATE || type == NKP_FURN_CHECKOUT || type == NKP_FURN_BELT ||
            type == NKP_FURN_CHILLER || type == NKP_FURN_CART_BAY || type == NKP_FURN_BOTTLE_MACHINE ||
            type == NKP_FURN_SEWING_MACHINE || type == NKP_FURN_CUTTING_TABLE || type == NKP_FURN_CLOTHES_RACK ||
-           type == NKP_FURN_TENT || type == NKP_FURN_CAR || type == NKP_FURN_INTAKE_DESK;
+           type == NKP_FURN_TENT || type == NKP_FURN_CAR || type == NKP_FURN_INTAKE_DESK ||
+           type == NKP_FURN_WELL || type == NKP_FURN_ALTAR || type == NKP_FURN_TROUGH;
 }
 
 typedef struct {

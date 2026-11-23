@@ -757,4 +757,143 @@ static NbMallScore nb_mall(const Prefab *p) {
     s.can[ML_EXITS] = exitsOk;
     return s;
 }
+
+// ---------- CASTLE norms ----------
+//   CLOSED    at night (22:00) the shut gate alone keeps everyone out (the drawbridge left down, no
+//             swimming): each layer must hold on its own, the raised bridge + moat is MOAT's half
+//   MOAT      the moat is unbroken: even with every door open, no dry way to the foot of a wall (the bridge aside)
+//   BY DAY    the gate open (12:00, drawbridge down): the public reaches only public rooms (the courtyard, the chapel)
+//   WALLS     from the courtyard the defenders reach every metre of the wall walk and every tower, and
+//             no single door cuts the walk off (two ways up at least)
+//   WELL      water inside the walls: a well the defenders reach
+//   FOOD      a kitchen with a fire, stores the defenders reach, and seats at the hall's tables for half the household
+//   BEDS      a sleeping place for everyone in the household
+//   APART     the lord's chambers reached from the courtyard without passing through the barracks
+//   KEEP      (a keep) one door, a storey up; shut in, the keep has its own water, stores and a bed
+enum { CS_CLOSED, CS_MOAT, CS_DAY, CS_WALLS, CS_WELL, CS_FOOD, CS_BEDS, CS_APART, CS_KEEP, CS_COUNT };
+static const char *cs_name(int c) { static const char *n[] = { "closed", "moat", "by day", "wall walk", "well", "food", "beds", "lord apart", "keep" }; return n[c]; }
+typedef struct { int castles, people, beds, seats, walkCells, can[CS_COUNT], need[CS_COUNT]; } NbCastleScore;
+// avoid: bit 1 deep water (no swimming), bit 2 the drawbridge (raised), bit 4 barracks, bit 8 doors next to room `room`
+static void cs_avoid(const Prefab *p, int bits, int room) {
+    memset(nb_avoid, 0, sizeof nb_avoid);
+    static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
+    for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
+        const NbCell *c = &p->c[z][y][x]; int r = c->room;
+        if ((bits & 1) && c->water >= 4 && !(c->flags & NB_FLOOR)) nb_avoid[z][y][x] = 1;
+        if ((bits & 2) && (c->flags & NB_DRAWBRIDGE)) nb_avoid[z][y][x] = 1;
+        if ((bits & 4) && r && p->room[r].kind == RK_DORM) nb_avoid[z][y][x] = 1;
+        if ((bits & 8) && c->cell == NK_CELL_DOOR) for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d];
+            if (pf_in(p, nx, ny, z) && p->c[z][ny][nx].room == room) nb_avoid[z][y][x] = 1; }
+    }
+}
+static void cs_seed_kind(const Prefab *p, int kind) {
+    memset(nb_seed, 0, sizeof nb_seed);
+    for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int r = p->c[z][y][x].room;
+        if (r && p->room[r].kind == kind && pf_walkable(p, x, y, z)) nb_seed[z][y][x] = 1; }
+}
+static int cs_walk_cells(const Prefab *p) { int n = 0;
+    for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int r = p->c[z][y][x].room;
+        if (r && p->room[r].kind == RK_WALLWALK && nb_walked[z][y][x]) n++; } return n; }
+static NbCastleScore nb_castle(const Prefab *p) {
+    NbCastleScore s = { 0 };
+    char m[96];
+    int nu = p->nunit < 511 ? p->nunit : 511, u = 0;
+    for (int k = 1; k <= nu; k++) if (p->unitShop[k] == SHOP_CASTLE + 1) u = k;
+    if (!u) return s;
+    s.castles = 1; s.people = p->unitPeople[u];
+    for (int c = 0; c < CS_COUNT; c++) s.need[c] = c != CS_KEEP;
+    // CLOSED: night, gate shut, the drawbridge left down, no swimming
+    cs_avoid(p, 1, 0); nb_hour = 22; nb_walk(p, 0, WALK_NO_PAY); nb_hour = -1;
+    int in = 0; for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) in += nb_walked[z][y][x] && p->c[z][y][x].room;
+    s.can[CS_CLOSED] = !in; if (in) nb_note(NF_NORM, "at night the gate does not hold: someone walks in");
+    // MOAT: every door open, drawbridge up, no swimming: never at the foot of a wall
+    cs_avoid(p, 1 | 2, 0); nb_walk(p, u, WALK_NO_PAY);
+    int dry = 0; static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
+    for (int y = 0; y < p->h && !dry; y++) for (int x = 0; x < p->w && !dry; x++) {
+        if (!nb_walked[0][y][x] || p->c[0][y][x].room) continue;
+        for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d]; if (pf_in(p, nx, ny, 0) && (p->c[0][ny][nx].cell == NK_CELL_WALL || p->c[0][ny][nx].cell == NK_CELL_DOOR)) dry = 1; }
+    }
+    s.can[CS_MOAT] = !dry; if (dry) nb_note(NF_NORM, "a dry way across the moat to the foot of the walls");
+    // BY DAY: the public over the bridge, into public rooms only
+    cs_avoid(p, 1, 0); nb_hour = 12; nb_walk(p, 0, WALK_NO_PAY); nb_hour = -1;
+    int dayOk = 1, yardIn = 0; static uint8_t seenR[NB_MAXROOM]; memset(seenR, 0, sizeof seenR);
+    for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int r = p->c[z][y][x].room;
+        if (!r || !nb_walked[z][y][x] || seenR[r]) continue; seenR[r] = 1;
+        if (p->room[r].kind == RK_YARD) yardIn = 1;
+        if (!p->room[r].pub) { dayOk = 0; snprintf(m, sizeof m, "by day the public can walk into the %s", rk_name(p->room[r].kind)); nb_note(NF_NORM, m); } }
+    if (!yardIn) { dayOk = 0; nb_note(NF_NORM, "by day the gate keeps everyone out of the courtyard"); }
+    s.can[CS_DAY] = dayOk;
+    // WALLS: the defenders from the courtyard
+    int walkAll = 0, towers = 0, towersIn = 0;
+    for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int r = p->c[z][y][x].room; if (r && p->room[r].kind == RK_WALLWALK) walkAll++; }
+    cs_avoid(p, 0, 0); cs_seed_kind(p, RK_YARD); nb_walk(p, u, WALK_SEEDED);
+    s.walkCells = cs_walk_cells(p);
+    memset(seenR, 0, sizeof seenR);
+    for (int r = 1; r < p->nroom; r++) if (p->room[r].kind == RK_TOWER && p->room[r].cells) towers++;
+    for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int r = p->c[z][y][x].room;
+        if (r && p->room[r].kind == RK_TOWER && nb_walked[z][y][x] && !seenR[r]) { seenR[r] = 1; towersIn++; } }
+    // WELL, FOOD (same walk)
+    int well = 0, fire = 0, stores = 0, seats = 0, beds = 0;
+    for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; int r = p->c[t->z][t->y][t->x].room;
+        if (t->kind == NB_FURN && t->type == NKP_FURN_WELL && nb_walk_reaches_thing(t)) well = 1;
+        NbCap cap[4]; int nc = nb_caps(t->kind, t->type, cap);
+        for (int k = 0; k < nc; k++) if (cap[k].cap == NK_CAP_SLEEPING) beds += cap[k].places;
+        if (r && p->room[r].kind == RK_GREATHALL && t->kind == NB_FURN && t->type == NK_FURN_CHAIR && nb_walk_reaches_thing(t))
+            for (int d = 0; d < 4; d++) { int j = pf_thing_at(p, t->x + dx[d], t->y + dy[d], t->z);
+                if (j >= 0 && p->thing[j].kind == NB_FURN && p->thing[j].type == NK_FURN_TABLE) { seats++; break; } } }
+    for (int w = 0; w < p->nworks; w++) { const NbWorks *W = &p->works[w]; int r = p->c[W->z][W->y][W->x].room;
+        if (W->type == NK_WS_HEARTH && r && p->room[r].kind == RK_KITCHEN)
+            for (int ty = 0; ty < 2; ty++) for (int tx = 0; tx < 2; tx++) if (nb_walked[W->z][W->y + ty][W->x + tx]) fire = 1; }
+    for (int i = 0; i < p->npile; i++) { const NbPile *P = &p->pile[i]; int r = p->c[P->z][P->y][P->x].room;
+        if (r && p->room[r].kind == RK_STORAGE && nb_walked[P->z][P->y][P->x]) stores = 1; }
+    s.seats = seats; s.beds = beds;
+    s.can[CS_WELL] = well; if (!well) nb_note(NF_NORM, "no well inside the walls");
+    s.can[CS_FOOD] = fire && stores && seats * 2 >= s.people;
+    if (!s.can[CS_FOOD]) { snprintf(m, sizeof m, "food: %s, %s, %d hall seats for %d (two sittings)", fire ? "a kitchen fire" : "no kitchen fire", stores ? "stores" : "no stores", seats, s.people); nb_note(NF_NORM, m); }
+    s.can[CS_BEDS] = beds >= s.people; if (beds < s.people) { snprintf(m, sizeof m, "%d beds for %d people", beds, s.people); nb_note(NF_NORM, m); }
+    int wallsOk = s.walkCells == walkAll && towersIn == towers;
+    if (s.walkCells < walkAll) { snprintf(m, sizeof m, "%d m of the wall walk out of the defenders' reach", walkAll - s.walkCells); nb_note(NF_NORM, m); }
+    if (towersIn < towers) { snprintf(m, sizeof m, "%d tower rooms out of reach", towers - towersIn); nb_note(NF_NORM, m); }
+    if (wallsOk) {   // block each door on the way up in turn: the walk must stay whole
+        static uint8_t onWay[NB_Z][NB_H][NB_W]; memcpy(onWay, nb_walked, sizeof onWay);
+        for (int z = 0; z < p->d && wallsOk; z++) for (int y = 0; y < p->h && wallsOk; y++) for (int x = 0; x < p->w && wallsOk; x++) {
+            if (!onWay[z][y][x] || p->c[z][y][x].cell != NK_CELL_DOOR) continue;
+            cs_avoid(p, 0, 0); nb_avoid[z][y][x] = 1; cs_seed_kind(p, RK_YARD); nb_walk(p, u, WALK_SEEDED);
+            if (cs_walk_cells(p) < walkAll) { wallsOk = 0; nb_note(NF_NORM, "one door shut cuts the defenders off part of the wall walk"); }
+        }
+    }
+    s.can[CS_WALLS] = wallsOk;
+    // APART: to the lord's bedchambers without passing the barracks
+    cs_avoid(p, 4, 0); cs_seed_kind(p, RK_YARD); nb_walk(p, u, WALK_SEEDED);
+    int apart = 1; memset(seenR, 0, sizeof seenR);
+    for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int r = p->c[z][y][x].room; if (r && nb_walked[z][y][x]) seenR[r] = 1; }
+    for (int r = 1; r < p->nroom; r++) if (p->room[r].kind == RK_BEDROOM && p->room[r].cells && !seenR[r]) apart = 0;
+    s.can[CS_APART] = apart; if (!apart) nb_note(NF_NORM, "the lord's chamber only through the barracks");
+    // KEEP: a great hall above ground is a keep's
+    for (int r = 1; r < p->nroom; r++) {
+        if (p->room[r].kind != RK_GREATHALL || p->room[r].z < 1 || !p->room[r].cells) continue;
+        s.need[CS_KEEP] = 1;
+        int doors = 0;
+        for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++)
+            if (p->c[z][y][x].cell == NK_CELL_DOOR) for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d];
+                if (pf_in(p, nx, ny, z) && p->c[z][ny][nx].room == r) { doors++; break; } }
+        cs_avoid(p, 8, r); cs_seed_kind(p, RK_GREATHALL);
+        for (int z = 0; z < 1; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) nb_seed[z][y][x] = 0;   // the keep's hall only
+        nb_walk(p, u, WALK_SEEDED);
+        int out = 0, kwell = 0, kstore = 0, kbed = 0;
+        for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int q = p->c[z][y][x].room;
+            if (nb_walked[z][y][x] && q && (p->room[q].kind == RK_YARD || p->room[q].kind == RK_WALLWALK)) out = 1; }
+        for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; if (!nb_walk_reaches_thing(t)) continue;
+            if (t->type == NKP_FURN_WELL && t->kind == NB_FURN) kwell = 1;
+            if (t->kind == NB_FURN && (t->type == NK_FURN_PLANK_BED || t->type == NKP_FURN_DOUBLE_BED)) kbed = 1; }
+        for (int i = 0; i < p->npile; i++) if (nb_walked[p->pile[i].z][p->pile[i].y][p->pile[i].x]) kstore = 1;
+        int ok = doors == 1 && !out && kwell && kstore && kbed;
+        if (doors != 1) { snprintf(m, sizeof m, "the keep has %d doors (one, a storey up)", doors); nb_note(NF_NORM, m); }
+        if (out) nb_note(NF_NORM, "the keep can be entered another way than its door");
+        if (!kwell || !kstore || !kbed) nb_note(NF_NORM, "shut in, the keep lacks water, stores or a bed");
+        s.can[CS_KEEP] = ok;
+        break;
+    }
+    return s;
+}
 #endif

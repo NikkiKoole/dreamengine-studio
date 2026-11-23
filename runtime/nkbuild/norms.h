@@ -900,4 +900,112 @@ static NbCastleScore nb_castle(const Prefab *p) {
     }
     return s;
 }
+
+// ---------- UNITE norms: the brutalist slab's own (every flat and shop is judged by the usual checks) ----------
+//   STEPFREE  every flat's front door reached from the street without a step (the lift stops at the corridors)
+//   STREET    at noon the public reaches the shopping street, step-free
+//   PRIVATE   at noon the public reaches no residents' corridor, roof, nursery or escape stair
+//   DELIVER   at 07:00 (the street still shut) every shopkeeper gets from the ground to the stockroom with
+//             their own keys, up the core, never through the residents' corridors or the roof
+//   ROOF      the residents reach the terrace; nowhere they can walk borders a drop (a railing or a wall
+//             at every edge, a stair's own opening aside); the pool shallow
+//   NURSERY   a toilet and a sink in the nursery
+//   ESCAPE    every residents' corridor and the street: two independent ways out in a fire
+enum { UN_STEPFREE, UN_STREET, UN_PRIVATE, UN_DELIVER, UN_ROOF, UN_NURSERY, UN_ESCAPE, UN_COUNT };
+static const char *un_name(int c) { static const char *n[] = { "step-free", "street", "private", "deliveries", "roof", "nursery", "escape" }; return n[c]; }
+typedef struct { int unites, flats, shops, can[UN_COUNT], need[UN_COUNT]; } NbUniteScore;
+static int un_resident_corridor(const Prefab *p, int r) { return r && p->room[r].kind == RK_HALL && p->room[r].unit == 0 && !p->room[r].pub; }
+static NbUniteScore nb_unite(const Prefab *p) {
+    NbUniteScore s = { 0 };
+    char m[96];
+    int street = 0; for (int r = 1; r < p->nroom; r++) if (p->room[r].kind == RK_STREET && p->room[r].cells) street = 1;
+    if (!street || !p->upDeliver) return s;
+    s.unites = 1;
+    int nu = p->nunit < 511 ? p->nunit : 511, res = 0;
+    for (int u = 1; u <= nu; u++) { if (p->unitShop[u]) s.shops++; else if (p->unitPeople[u]) { s.flats++; if (!res) res = u; } }
+    for (int c = 0; c < UN_COUNT; c++) s.need[c] = 1;
+    static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
+    // STEPFREE: a resident, no ramps or ladders; each flat's front door has a walked cell beside it
+    memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d);
+    for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int c = p->c[z][y][x].cell; if (nk_is_ramp(c) || nk_is_ladder(c)) nb_avoid[z][y][x] = 1; }
+    nb_hour = 12; nb_walk(p, res, WALK_NO_PAY); nb_hour = -1;
+    int doorOk = 0;
+    for (int u = 1; u <= nu; u++) {
+        if (p->unitShop[u] || !p->unitPeople[u]) continue;
+        int ok = 0;
+        for (int z = 0; z < p->d && !ok; z++) for (int y = 0; y < p->h && !ok; y++) for (int x = 0; x < p->w && !ok; x++) {
+            if (p->c[z][y][x].cell != NK_CELL_DOOR || p->c[z][y][x].lock != u) continue;
+            for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d]; if (pf_in(p, nx, ny, z) && nb_walked[z][ny][nx] && un_resident_corridor(p, p->c[z][ny][nx].room)) ok = 1; }
+        }
+        doorOk += ok;
+    }
+    s.can[UN_STEPFREE] = doorOk == s.flats;
+    if (doorOk < s.flats) { snprintf(m, sizeof m, "%d flats without a step-free way to the front door", s.flats - doorOk); nb_note(NF_NORM, m); }
+    // STREET + PRIVATE: the public at noon (step-free for the street)
+    nb_hour = 12; nb_walk(p, 0, WALK_NO_PAY); nb_hour = -1;   // (nb_avoid still holds the ramps: step-free)
+    int streetIn = 0;
+    for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int r = p->c[z][y][x].room; if (r && nb_walked[z][y][x] && p->room[r].kind == RK_STREET) streetIn = 1; }
+    s.can[UN_STREET] = streetIn; if (!streetIn) nb_note(NF_NORM, "the public can't get to the shopping street step-free at noon");
+    memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d);
+    nb_hour = 12; nb_walk(p, 0, WALK_NO_PAY); nb_hour = -1;
+    static uint8_t seen[NB_MAXROOM]; memset(seen, 0, sizeof seen); int priv = 1;
+    for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int r = p->c[z][y][x].room;
+        if (!r || !nb_walked[z][y][x] || seen[r] || p->room[r].pub) continue; seen[r] = 1;
+        if (p->room[r].unit == 0) { priv = 0; snprintf(m, sizeof m, "the public can walk into the %s", rk_name(p->room[r].kind)); nb_note(NF_NORM, m); } }
+    s.can[UN_PRIVATE] = priv;
+    // DELIVER: each shopkeeper at 07:00 from the ground, never through a residents' corridor or the roof
+    memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d);
+    for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int r = p->c[z][y][x].room;
+        if (un_resident_corridor(p, r) || (r && (p->room[r].kind == RK_TERRACE || p->room[r].kind == RK_NURSERY))) nb_avoid[z][y][x] = 1; }
+    int delivered = 0;
+    for (int u = 1; u <= nu; u++) {
+        if (!p->unitShop[u]) continue;
+        nb_hour = 7; nb_walk(p, u, WALK_NO_PAY); nb_hour = -1;
+        int ok = 0;
+        for (int z = 0; z < p->d && !ok; z++) for (int y = 0; y < p->h && !ok; y++) for (int x = 0; x < p->w && !ok; x++) { int r = p->c[z][y][x].room;
+            if (r && nb_walked[z][y][x] && p->room[r].unit == u && p->room[r].kind == RK_STOCK) ok = 1; }
+        delivered += ok;
+    }
+    s.can[UN_DELIVER] = delivered == s.shops;
+    if (delivered < s.shops) { snprintf(m, sizeof m, "%d shops no shopkeeper can stock before opening", s.shops - delivered); nb_note(NF_NORM, m); }
+    // ROOF: the residents reach every terrace; no open edge; the pool shallow
+    memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d);
+    nb_walk(p, res, WALK_NO_PAY);
+    int roofOk = 1, open = 0, deep = 0;
+    memset(seen, 0, sizeof seen);
+    for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
+        const NbCell *c = &p->c[z][y][x]; int r = c->room;
+        if (!r || p->room[r].kind != RK_TERRACE) continue;
+        if (nb_walked[z][y][x]) seen[r] = 1;
+        if (c->water > 2) deep = 1;
+    }
+    // no edge to fall off: any cell a resident reaches above the ground, next to open air (a stair's
+    // opening over its own ramp aside), is a missing railing
+    for (int z = 1; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
+        if (!nb_walked[z][y][x] || !pf_walkable(p, x, y, z)) continue;
+        for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d];
+            if (!pf_in(p, nx, ny, z)) { open++; continue; }
+            const NbCell *n = &p->c[z][ny][nx];
+            if (n->cell == NK_CELL_AIR && !(n->flags & NB_FLOOR) && !pf_walkable(p, nx, ny, z) && !nk_is_ramp(p->c[z - 1][ny][nx].cell)) open++; }   // (furniture blocks a floor; a drop has none)
+    }
+    for (int r = 1; r < p->nroom; r++) if (p->room[r].kind == RK_TERRACE && p->room[r].cells && !seen[r]) { roofOk = 0; nb_note(NF_NORM, "a roof terrace the residents can't reach"); }
+    if (open) { roofOk = 0; snprintf(m, sizeof m, "%d m of roof edge with no railing", open); nb_note(NF_NORM, m); }
+    if (deep) { roofOk = 0; nb_note(NF_NORM, "the roof pool is too deep for a paddling pool"); }
+    s.can[UN_ROOF] = roofOk;
+    // NURSERY
+    int nursery = 0, nwc = 0, nsink = 0;
+    for (int r = 1; r < p->nroom; r++) if (p->room[r].kind == RK_NURSERY && p->room[r].cells) nursery = 1;
+    for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; int r = p->c[t->z][t->y][t->x].room;
+        if (!r || p->room[r].kind != RK_NURSERY) continue;
+        if (nb_has_cap(t, NKP_CAP_TOILET)) nwc = 1; if (nb_has_cap(t, NKP_CAP_WASHING)) nsink = 1; }
+    s.need[UN_NURSERY] = nursery; s.can[UN_NURSERY] = nwc && nsink;
+    if (nursery && !(nwc && nsink)) nb_note(NF_NORM, "the nursery has no toilet or no sink");
+    // ESCAPE
+    { static uint8_t want[NB_MAXROOM]; memset(want, 0, sizeof want);
+      for (int r = 1; r < p->nroom; r++) want[r] = un_resident_corridor(p, r) || p->room[r].kind == RK_STREET;
+      int why, n, bad = nb_escape_rooms(p, want, 0, 0, &why, &n); s.can[UN_ESCAPE] = !bad;
+      if (why == 1) { snprintf(m, sizeof m, "a %s: %d way%s out in a fire (2 needed)", p->room[bad].kind == RK_STREET ? "shopping street" : "corridor", n, n == 1 ? "" : "s"); nb_note(NF_NORM, m); }
+      if (why == 2) { snprintf(m, sizeof m, "a %s: both ways out pass the same door", p->room[bad].kind == RK_STREET ? "shopping street" : "corridor"); nb_note(NF_NORM, m); } }
+    return s;
+}
 #endif

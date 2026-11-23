@@ -531,6 +531,43 @@ Found on the way: the side ranges sealed the lane round a corner tower whenever 
 as the tower was wide (every tower unreachable); and CLOSED first passed with the gate left unlocked,
 because the raised drawbridge alone held. Both layers are now judged apart.
 
+## Brutalist slab: an Unité d'Habitation (`runtime/nkbuild/unite.h`, norms `nb_unite` in `norms.h`)
+
+Le Corbusier's Unité (Marseille 1952) and its 1960s offspring: flats, a shopping street and a roof
+terrace in one concrete block. The SECTION is the point: z0 PILOTIS (the slab on legs, only the cores
+touch the ground); DUPLEX BANDS of three floors whose middle floor carries the residents' CORRIDOR (the
+rue intérieure); a SHOPPING STREET floor between two bands; the ROOF TERRACE. Each slot along a corridor
+holds two interlocking duplexes: the UP flat (kitchen + living at corridor level on the north side, its
+own stair up to a full-depth floor over the corridor: two bedrooms, one per facade, a bath) and the DOWN
+flat (the same on the south side, its stair going down), so every flat has windows on both facades.
+CORES: a central core (stair + lift) and an escape stair at each end, full depth, every floor; their
+doors open only onto the corridors, the street, the ground and the roof. The street: small shops both
+sides (stockroom at the facade, the till by the counter, a shared staff room), public 08-20 up the
+central core. The roof: a terrace with railings, a nursery, a paddling pool (navkit water level 2).
+KEYS: residents hold the building key (corridors, roof, the entrance out of hours); shopkeepers group key
+1 (the street doors and a service door at the core's foot: they stock up the lift before opening).
+
+New: `Prefab.upDeliver` (shops stocked up a goods lift: access.h leaves their deliveries to nb_unite),
+room kinds shopping street and nursery.
+
+**Slab norms**: STEP-FREE (every flat's front door by lift: the lift opens onto the corridors), STREET (the
+public reaches it step-free at noon), PRIVATE (the public never reaches a residents' corridor, the roof, the
+nursery or an escape stair), DELIVERIES (at 07:00, the street shut, every shopkeeper gets from the ground
+to the stockroom with their own keys, never through a residents' corridor or the roof), ROOF (the terrace
+reached; nowhere a resident can walk borders a drop, a stair's own opening over its ramp aside; the pool
+shallow), NURSERY (a toilet and a sink), ESCAPE (every corridor and the street: two independent ways out).
+Proven able to fail (`neg14`): the lift taken out, the core's corridor doors unlocked, the service door
+bricked up, one metre of roof railing missing, the nursery's toilet out, the pool 1.5 m deep, the escape
+stairs' panic bars gone, the street's core doors bricked up. 100 slabs clean.
+
+Found on the way: the party walls between flats ran straight through the corridor (two thirds of the
+flats unreachable); and the first railing check only looked at terrace cells, so a missing railing (whose
+cell has floor but no room) went unseen. It now judges every cell a resident can reach on any floor, and
+learnt that furniture blocking a floor is not a drop.
+
+The seed varies the flats' width (5-6 m), which band the street sits over, the central core's place, a
+pool or not; the lot gives the length and the number of duplex bands (1-4; 4 bands is 15 storeys).
+
 ## Variation (the seed decides the building, not just the furniture)
 
 Until the castle, the seed mostly moved doors and furniture; the shelter, the prison and the station

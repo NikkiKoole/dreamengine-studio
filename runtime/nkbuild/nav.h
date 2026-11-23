@@ -244,12 +244,12 @@ enum {  // intended room kinds: the generator's words, NOT navkit's (navkit has 
     RK_STAFF, RK_OFFICE, RK_CAFE, RK_PROKITCHEN, RK_TOILETS, RK_TERRACE, RK_WORKHALL, RK_CHANGING, RK_YARD, RK_SEWING, RK_CUTTING,
     RK_PITCH, RK_CARAVAN, RK_SANITARY, RK_DORM, RK_DINING, RK_CELL, RK_DAYROOM, RK_SLUIS, RK_VISIT, RK_CONTROL, RK_FIELD,
     RK_CONCOURSE, RK_PLATFORM, RK_BRIDGE, RK_TICKETS, RK_ARCADE, RK_SERVICE, RK_DOCK,
-    RK_GREATHALL, RK_TOWER, RK_WALLWALK, RK_GATEHOUSE, RK_CHAPEL, RK_STABLE, RK_GUARD, RK_COUNT
+    RK_GREATHALL, RK_TOWER, RK_WALLWALK, RK_GATEHOUSE, RK_CHAPEL, RK_STABLE, RK_GUARD, RK_STREET, RK_NURSERY, RK_COUNT
 };
 static const char *rk_name(int k) {
     static const char *n[] = { "-","living","kitchen","bedroom","bathroom","wc","hall","storage",
         "bike shed","lobby","stairs","gallery","balcony","roof","shop","stockroom","bakehouse","garden","staff room","office","cafe","cafe kitchen","toilet lobby","terrace","work hall","changing room","yard","sewing room","cutting room","pitch","caravan","sanitary block","dormitory","dining hall","cell","day room","sally port","visiting room","control room","sports field","station hall","platform","footbridge","ticket office","arcade","service corridor","loading dock",
-        "great hall","tower","wall walk","gate passage","chapel","stable","guard room" };
+        "great hall","tower","wall walk","gate passage","chapel","stable","guard room","shopping street","nursery" };
     return (k >= 0 && k < RK_COUNT) ? n[k] : "?";
 }
 static int rk_outdoor(int k) { return k == RK_GALLERY || k == RK_BALCONY || k == RK_ROOF || k == RK_GARDEN || k == RK_TERRACE || k == RK_YARD || k == RK_PITCH || k == RK_FIELD || k == RK_PLATFORM || k == RK_WALLWALK || k == RK_GATEHOUSE; }
@@ -263,7 +263,7 @@ static int rk_work(int k)    { return k == RK_SHOP || k == RK_STOCK || k == RK_B
                                      k == RK_DORM || k == RK_DINING || k == RK_CELL || k == RK_DAYROOM || k == RK_SLUIS ||
                                      k == RK_VISIT || k == RK_CONTROL || k == RK_FIELD || k == RK_CONCOURSE || k == RK_PLATFORM ||
                                      k == RK_BRIDGE || k == RK_TICKETS || k == RK_ARCADE || k == RK_SERVICE || k == RK_DOCK ||
-                                     k == RK_GREATHALL || k == RK_TOWER || k == RK_WALLWALK || k == RK_GATEHOUSE || k == RK_CHAPEL || k == RK_STABLE || k == RK_GUARD; }   // not part of a home
+                                     k == RK_GREATHALL || k == RK_TOWER || k == RK_WALLWALK || k == RK_GATEHOUSE || k == RK_CHAPEL || k == RK_STABLE || k == RK_GUARD || k == RK_STREET || k == RK_NURSERY; }   // not part of a home
 
 // unit = the household it belongs to (0 = the building's common parts); pub = open to the public
 typedef struct { uint8_t kind, pub, grp, who; int16_t unit; int8_t z; int16_t cells; } NbRoom;   // grp: whose group a shared room serves
@@ -303,6 +303,7 @@ typedef struct {
     uint8_t unitGroup[512];           // which group key the household holds (NB_BLDKEY + group); 0 by default
     uint8_t unitCamp[512];            // 1 = campers on a pitch: judged by camp.h, not as a home
     int entX, entY;                   // street entrance cell at z 0 (reachability seed)
+    uint8_t upDeliver;                // 1 = the shops are stocked up a goods lift (a building's shopping street): nb_unite judges it
 } Prefab;
 
 static void pf_clear(Prefab *p, int w, int h, int d) {

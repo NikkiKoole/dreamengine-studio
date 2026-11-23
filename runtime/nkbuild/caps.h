@@ -66,6 +66,11 @@ static int nb_caps(int kind, int type, NbCap *o) {
         case NKP_FURN_BATH: C(NKP_CAP_WASHING, 2, 1); break;
         case NK_FURN_TOILET: C(NKP_CAP_TOILET, 2, 1); break;
         case NKP_FURN_FRIDGE: C(NKP_CAP_COLD_STORAGE, 2, 1); break;
+        case NKP_FURN_TILL: C(NKP_CAP_SELLING, 2, 1); break;          // one customer at a time: a queue
+        case NKP_FURN_SHELF: C(NKP_CAP_DISPLAY, 2, 1); break;
+        case NKP_FURN_CRATE: C(NKP_CAP_DISPLAY, 1, 1); break;
+        case NKP_FURN_OVEN: C(NK_CAP_HEAT_SOURCE, 3, 1); break;       // a baker's oven: heat 3, like a kiln
+        case NKP_FURN_FRYER: C(NK_CAP_HEAT_SOURCE, 2, 1); break;
     }
 #undef C
     return n;
@@ -112,6 +117,8 @@ static NbHomeScore nb_homes(const Prefab *p) {
     for (int i = 0; i < p->nthing; i++) {
         const NbThing *t = &p->thing[i];
         int u = nb_unit_of(p, t); if (u < 1 || u > nu) continue;
+        int rr = p->c[t->z][t->y][t->x].room;
+        if (rr && (rk_work(p->room[rr].kind) || p->room[rr].pub)) continue;   // the shop's things aren't the home's
         NbHome *h = &nb_home[u];
         h->sleeps += nb_has_cap(t, NK_CAP_SLEEPING);
         if (nb_has_cap(t, NKP_CAP_COLD_STORAGE)) h->can[HC_COLD] = 1;

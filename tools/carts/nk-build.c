@@ -1,7 +1,7 @@
 /* de:meta
 {
   "slug": "nk-build",
-  "title": "NavKit building generator: galerijflat",
+  "title": "NavKit building generator: galerijflat + street row",
   "status": "active",
   "created": "2026-11-23",
   "kind": ["probe"],
@@ -9,9 +9,9 @@
   "teaches": ["dungeon-generation"],
   "lineage": "The stamping step navkit's island.md says is missing: lot in, building out, in navkit's own cell vocabulary (runtime/nkbuild/). First of a 1999 city catalogue; design in docs/design/nk-building-generator.md. The galerijflat archetype comes from docs/design/galerijflat.md.",
   "description": {
-    "summary": "Rules grow a Dutch gallery-access apartment slab, cell for cell in navkit's world format, and navkit's own room detector judges it.",
-    "detail": "Lot in, building out: a plinth of storage boxes and a bike shed, a stair and lift core (stairs are navkit ramps, the roof hatch a ladder), an open gallery on every floor, and flats whose size picks a household that picks the furniture. Everything is navkit's CellType / MaterialType / FurnitureType / WorkshopType with the same numbers. What 1999 needs and navkit lacks (concrete, railings, sofas, double beds) is written as PROPOSED vocabulary and counted into the 'navkit would need' list. The checks re-run a faithful port of navkit's room detector: OK = navkit names the room right, GAP = navkit's vocabulary can't say it yet, BUG = the generator's fault (a leak, a merge, something unreachable).",
-    "controls": "Q / E level down / up · SPACE new seed · [ ] floors · - = lot width · M flat mix · R core left/right · TAB overlay (plan / navkit verdict / navkit rooms / reach) · L legend on/off · wheel or Z / X zoom · right-drag pan · hover a cell for details"
+    "summary": "Rules grow 1999 Dutch buildings (a gallery-access flat, a street row of houses and shops) cell for cell in navkit's world format, and checks judge them as navkit would.",
+    "detail": "Lot in, building out: a plinth of storage boxes and a bike shed, a stair and lift core (stairs are navkit ramps, the roof hatch a ladder), an open gallery on every floor, and flats whose size picks a household that picks the furniture. Everything is navkit's CellType / MaterialType / FurnitureType / WorkshopType with the same numbers. What 1999 needs and navkit lacks (concrete, railings, sofas, double beds) is written as PROPOSED vocabulary and counted into the 'navkit would need' list. The checks re-run a faithful port of navkit's room detector: OK = navkit names the room right, GAP = navkit's vocabulary can't say it yet, BUG = the generator's fault (a leak, a merge, something unreachable). A STREET ROW (B) adds row houses and shops with a flat above (grocer, bakery, greengrocer, snack bar): doors carry locks, rooms are public or private, and the checks walk the street as a stranger (must never reach a private room), as each household (must reach every room it owns) and as a delivery from the back alley (must reach the stockroom without crossing the shop); each shop must be able to sell, show its goods and make them.",
+    "controls": "B galerijflat / street row · Q / E level down / up · SPACE new seed · [ ] floors (row: lots) · - = lot width · M mix · R core left/right · TAB overlay (plan / navkit verdict / navkit rooms / reach / access) · L legend on/off · wheel or Z / X zoom · right-drag pan · hover a cell for details"
   }
 }
 de:meta */
@@ -21,6 +21,8 @@ de:meta */
 #include "nkbuild/check.h"
 #include "nkbuild/galerij.h"
 #include "nkbuild/caps.h"
+#include "nkbuild/row.h"
+#include "nkbuild/access.h"
 
 // nk-build — the building generator bench. See runtime/nkbuild/*.h for the contract.
 //
@@ -30,17 +32,22 @@ de:meta */
 #define MAPH 176
 static Prefab pf;
 static GalLot lot = { 70, 22, 4, 1, 0, 1 };
+static RowLot rlot = { 6, 1, 1 };
+static int bkind = 0;   // 0 = galerijflat, 1 = street row
 static NbScore score;
 static NbHomeScore homes;
+static NbAccessScore access;
 static int level = 1, overlay = 0, zoom = 0, legend = 1;
 static float panX = 0, panY = 0;
 static int seedsTried, seedsBuggy, seedsWorst;
-static const char *OVL[] = { "plan", "navkit verdict", "navkit rooms", "reach" };
+static const char *OVL[] = { "plan", "navkit verdict", "navkit rooms", "reach", "access" };
+#define NOVL 5
 
 static void rebuild(void) {
-    gal_build(&pf, &lot);
+    if (bkind == 0) gal_build(&pf, &lot); else row_build(&pf, &rlot);
     score = nb_judge(&pf);
     homes = nb_homes(&pf);
+    access = nb_access(&pf);
     nb_wishlist(&pf);
     nb_wish_caps(&pf);
     if (level >= pf.d) level = pf.d - 1;
@@ -48,13 +55,16 @@ static void rebuild(void) {
 
 // many seeds at the current lot: how often does the generator make a BUG?
 static void sweep(void) {
-    static Prefab tmp; GalLot l = lot; seedsTried = 40; seedsBuggy = 0; seedsWorst = 0;
+    static Prefab tmp; GalLot l = lot; RowLot r = rlot; seedsTried = 40; seedsBuggy = 0; seedsWorst = 0;
     for (int s = 1; s <= seedsTried; s++) {
-        l.seed = 1000 + s; gal_build(&tmp, &l);
+        if (bkind == 0) { l.seed = 1000 + s; gal_build(&tmp, &l); } else { r.seed = 1000 + s; row_build(&tmp, &r); }
         NbScore sc = nb_judge(&tmp);
         NbHomeScore hs = nb_homes(&tmp);
-        int homeFail = 0; for (int c = 0; c < HC_COUNT; c++) homeFail |= hs.can[c] < hs.flats;
-        if (sc.bug || sc.unitsReach < sc.units || homeFail) { seedsBuggy++; if (!seedsWorst) seedsWorst = l.seed; }
+        NbAccessScore as = nb_access(&tmp);
+        int fail = sc.bug || sc.unitsReach < sc.units || as.strangerRooms || as.unitsHome < as.units;
+        for (int c = 0; c < HC_COUNT; c++) fail |= hs.can[c] < hs.flats;
+        for (int c = 0; c < SC_COUNT; c++) fail |= as.can[c] < as.shops;
+        if (fail) { seedsBuggy++; if (!seedsWorst) seedsWorst = 1000 + s; }
     }
 }
 
@@ -64,14 +74,22 @@ void update(void) {
     int changed = 0, lotChanged = 0;
     if (keyp('Q') && level > 0) level--;
     if (keyp('E') && level < pf.d - 1) level++;
-    if (keyp(KEY_SPACE)) { lot.seed++; changed = 1; }
-    if (keyp('[') && lot.floors > 1) { lot.floors--; lotChanged = 1; }
-    if (keyp(']') && lot.floors < 13) { lot.floors++; lotChanged = 1; }
-    if (keyp('-') && lot.lotW > 24) { lot.lotW -= 2; lotChanged = 1; }
-    if (keyp('=') && lot.lotW < NB_W) { lot.lotW += 2; lotChanged = 1; }
-    if (keyp('M')) { lot.mix = (lot.mix + 1) % 3; lotChanged = 1; }
-    if (keyp('R')) { lot.towerRight ^= 1; lotChanged = 1; }
-    if (keyp(KEY_TAB)) overlay = (overlay + 1) % 4;
+    if (keyp('B')) { bkind ^= 1; level = bkind ? 0 : 1; panX = panY = 0; lotChanged = 1; }
+    if (bkind == 0) {
+        if (keyp(KEY_SPACE)) { lot.seed++; changed = 1; }
+        if (keyp('[') && lot.floors > 1) { lot.floors--; lotChanged = 1; }
+        if (keyp(']') && lot.floors < 13) { lot.floors++; lotChanged = 1; }
+        if (keyp('-') && lot.lotW > 24) { lot.lotW -= 2; lotChanged = 1; }
+        if (keyp('=') && lot.lotW < NB_W) { lot.lotW += 2; lotChanged = 1; }
+        if (keyp('M')) { lot.mix = (lot.mix + 1) % 3; lotChanged = 1; }
+        if (keyp('R')) { lot.towerRight ^= 1; lotChanged = 1; }
+    } else {
+        if (keyp(KEY_SPACE)) { rlot.seed++; changed = 1; }
+        if (keyp('[') && rlot.lots > 2) { rlot.lots--; lotChanged = 1; }
+        if (keyp(']') && rlot.lots < 11) { rlot.lots++; lotChanged = 1; }
+        if (keyp('M')) { rlot.mix = (rlot.mix + 1) % 3; lotChanged = 1; }
+    }
+    if (keyp(KEY_TAB)) overlay = (overlay + 1) % NOVL;
     if (keyp('L')) legend ^= 1;
     float wh = mouse_wheel();
     if ((wh > 0 || keyp('Z')) && zoom < 8) zoom++;
@@ -86,6 +104,8 @@ void update(void) {
     watch("bug", "%d", score.bug); watch("stairs", "%d", score.unitsStairs); watch("units", "%d/%d", score.unitsReach, score.units);
     watch("buggySeeds", "%d/%d", seedsBuggy, seedsTried); watch("misfit", "%d", gal_misfit);
     for (int c = 0; c < HC_COUNT; c++) watch(hc_name(c), "%d/%d", homes.can[c], homes.flats);
+    watch("stranger", "%d", access.strangerRooms); watch("home", "%d/%d", access.unitsHome, access.units);
+    for (int c = 0; c < SC_COUNT; c++) watch(sc_name(c), "%d/%d", access.can[c], access.shops);
 #endif
 }
 
@@ -96,8 +116,22 @@ static int room_tint(int kind) {
     case RK_LIVING: return CLR_LIGHT_PEACH; case RK_KITCHEN: return CLR_LIGHT_YELLOW; case RK_BEDROOM: return CLR_PEACH;
     case RK_BATH: case RK_WC: return CLR_BLUE; case RK_HALL: return CLR_MEDIUM_GREY; case RK_STORAGE: return CLR_INDIGO;
     case RK_BIKES: return CLR_MAUVE; case RK_LOBBY: return CLR_LIGHT_GREY; case RK_GALLERY: case RK_BALCONY: return CLR_WHITE;
-    case RK_ROOF: return CLR_DARK_GREY; default: return CLR_LIGHT_GREY;
+    case RK_ROOF: return CLR_DARK_GREY; case RK_SHOP: return CLR_LIME_GREEN; case RK_STOCK: return CLR_MAUVE;
+    case RK_BAKEHOUSE: return CLR_ORANGE; case RK_GARDEN: return CLR_MEDIUM_GREEN; default: return CLR_LIGHT_GREY;
     }
+}
+// access view: who may be here. public = green, the building's common parts = grey, a household's
+// rooms = one colour per household; doors: open = orange, a household's key = red, the building key =
+// purple, public in opening hours = yellow
+static int unit_col(int u) { static const int c[] = { CLR_PEACH, CLR_BLUE, CLR_PINK, CLR_LIGHT_YELLOW, CLR_INDIGO, CLR_LIGHT_PEACH, CLR_ORANGE, CLR_MAUVE }; return c[u % 8]; }
+static int access_col(const NbCell *c) {
+    if (!c->room) return -1;
+    const NbRoom *r = &pf.room[c->room];
+    return r->pub ? CLR_GREEN : r->unit == 0 ? CLR_MEDIUM_GREY : unit_col(r->unit);
+}
+static int door_col(const NbCell *c) {
+    if (c->flags & NB_PUBLIC_HOURS) return CLR_YELLOW;
+    return c->lock == 0 ? CLR_ORANGE : c->lock == NB_BLDKEY ? CLR_DARK_PURPLE : CLR_RED;
 }
 static int verdict_col(int v) { return v == NF_OK ? CLR_MEDIUM_GREEN : v == NF_GAP ? CLR_YELLOW : CLR_RED; }
 static int det_col(int id) {
@@ -118,6 +152,9 @@ static char thing_glyph(const NbThing *t, int *col) {
     case NKP_FURN_BATH: *col = CLR_TRUE_BLUE; return 'U'; case NKP_FURN_SINK: *col = CLR_TRUE_BLUE; return 's';
     case NKP_FURN_FRIDGE: *col = CLR_DARK_BLUE; return 'F'; case NKP_FURN_BIKE_RACK: *col = CLR_DARK_GREY; return '%';
     case NKP_FURN_MAILBOX: *col = CLR_DARK_GREY; return 'm';
+    case NKP_FURN_TILL: *col = CLR_DARK_GREEN; return '$'; case NKP_FURN_SHELF: *col = CLR_DARK_BROWN; return '=';
+    case NKP_FURN_CRATE: *col = CLR_DARK_GREEN; return 'x'; case NKP_FURN_OVEN: *col = CLR_DARK_RED; return 'O';
+    case NKP_FURN_FRYER: *col = CLR_DARK_RED; return 'f';
     }
     return '?';
 }
@@ -136,7 +173,7 @@ static void draw_map(void) {
         switch (c->cell) {
         case NK_CELL_WALL:   col = c->wallMat == NK_MAT_BRICK ? CLR_DARK_BROWN : c->wallMat == NKP_MAT_CONCRETE ? CLR_DARK_GREY : CLR_DARKER_GREY; break;
         case NK_CELL_WINDOW: col = CLR_BLUE; break;
-        case NK_CELL_DOOR:   col = CLR_ORANGE; break;
+        case NK_CELL_DOOR:   col = overlay == 4 ? door_col(c) : CLR_ORANGE; break;
         case NKP_CELL_RAILING: col = CLR_LIGHT_GREY; break;
         case NK_CELL_ELEVATOR: col = CLR_TRUE_BLUE; break;
         default: break;
@@ -158,6 +195,7 @@ static void draw_map(void) {
         if (overlay == 1 && c->room) base = verdict_col(nb_judged[c->room].verdict);
         if (overlay == 2) base = det_col(nb_det[z][y][x]);
         if (overlay == 3) base = nb_reachable[z][y][x] ? CLR_MEDIUM_GREEN : CLR_RED;
+        if (overlay == 4) { int a = access_col(c); base = a >= 0 ? a : (z == 0 ? CLR_DARK_GREY : CLR_LIGHT_GREY); }
         rectfill(px, py, cs, cs, base);
         if (cs >= 5 && !(overlay == 0 && !c->room)) pset(px, py, CLR_MEDIUM_GREY);
         if (nk_is_ramp(c->cell)) {
@@ -184,7 +222,8 @@ static void draw_map(void) {
     }
     clip(0, 0, 0, 0);
     font(FONT_SMALL);
-    print(str("z %d/%d  %s", z, pf.d - 1, z == 0 ? "ground: plinth" : z == pf.d - 1 ? "roof" : "dwelling floor"), 3, 3, CLR_WHITE);
+    print(str("%s  z %d/%d  %s", bkind ? "STREET ROW" : "GALERIJFLAT", z, pf.d - 1,
+              z == 0 ? (bkind ? "ground floor" : "ground: plinth") : z == pf.d - 1 ? "roof" : bkind ? "upstairs" : "dwelling floor"), 3, 3, CLR_WHITE);
     const char *ov = str("overlay: %s (TAB)", OVL[overlay]);
     print(ov, SCREEN_W - 3 - text_width(ov), 3, CLR_WHITE);
     const char *lg = legend ? "L: hide legend" : "L: legend";
@@ -203,11 +242,14 @@ static void hover_line(int y) {
     char a[200], b[200]; int n = 0, m = 0; b[0] = 0;
     n += snprintf(a + n, sizeof a - n, "(%d,%d,%d) %s", x, yy, z, nk_cell_name(c->cell));
     if (c->cell != NK_CELL_AIR) n += snprintf(a + n, sizeof a - n, " %s", nk_mat_name(c->wallMat));
+    if (c->cell == NK_CELL_DOOR) n += snprintf(a + n, sizeof a - n, ", %s", (c->flags & NB_PUBLIC_HOURS) ? "public in opening hours" :
+        c->lock == 0 ? "never locked" : c->lock == NB_BLDKEY ? "building key" : str("key of %s %d", bkind ? "lot" : "flat", c->lock));
     if (c->flags & NB_FLOOR) n += snprintf(a + n, sizeof a - n, ", floor %s", nk_mat_name(c->floorMat));
     if (c->room) {
         NbRoom *r = &pf.room[c->room]; NbJudge *j = &nb_judged[c->room];
         n += snprintf(a + n, sizeof a - n, "  |  %s", rk_name(r->kind));
-        if (r->unit) n += snprintf(a + n, sizeof a - n, " of flat %d", r->unit);
+        if (r->unit) n += snprintf(a + n, sizeof a - n, " of %s %d", bkind ? "lot" : "flat", r->unit);
+        if (r->pub) n += snprintf(a + n, sizeof a - n, " (public)");
         n += snprintf(a + n, sizeof a - n, ", navkit says %s", j->det ? nt_name(j->ntype) : "not a room");
     }
     int ti = pf_thing_at(&pf, x, yy, z);
@@ -222,15 +264,20 @@ static void hover_line(int y) {
         int fl = nb_capflags(t->kind, t->type);
         if (fl) m += snprintf(b + m, sizeof b - m, "  (navkit today: %s)", fl == NK_CAPF_PREP_SURFACE ? "PREP_SURFACE" : "WATER_SOURCE");
     } else if (c->room) {
-        for (int i = 0; i < gal_nunits; i++) {
-            GalUnit *u = &gal_units[i];
-            if (pf.room[c->room].unit != u->id) continue;
-            NbHome *hm = &nb_home[u->id];
-            m += snprintf(b + m, sizeof b - m, "flat %d: %d-bed, %s (%d)  can:", u->id, u->beds, hh_name(u->household), hm->people);
+        int uid = pf.room[c->room].unit;
+        if (uid > 0) {
+            NbHome *hm = &nb_home[uid];
+            if (bkind == 0) { for (int i = 0; i < gal_nunits; i++) if (gal_units[i].id == uid)
+                m += snprintf(b + m, sizeof b - m, "flat %d: %d-bed, %s (%d)  can:", uid, gal_units[i].beds, hh_name(gal_units[i].household), hm->people); }
+            else { for (int i = 0; i < row_nlots; i++) if (row_lots[i].unit == uid) {
+                RowLotInfo *L = &row_lots[i];
+                if (L->kind == LOT_SHOP) m += snprintf(b + m, sizeof b - m, "lot %d: %s + flat, %s (%d)  shop:%s%s%s%s  home can:", uid, shop_name(L->shop), hh_name(L->household), hm->people,
+                    nb_shop_can[uid][SC_SELL] ? " sell" : " NO sell", nb_shop_can[uid][SC_DISPLAY] ? " display" : " NO display",
+                    nb_shop_can[uid][SC_DELIVER] ? " deliveries" : " NO deliveries", nb_shop_can[uid][SC_MAKE] ? "" : " NO make");
+                else m += snprintf(b + m, sizeof b - m, "lot %d: row house, %s (%d)  can:", uid, hh_name(L->household), hm->people); } }
             for (int k = 0; k < HC_COUNT && m < 190; k++) if (k != HC_SLEEP && k != HC_TABLE)
                 m += snprintf(b + m, sizeof b - m, " %s%s", hm->can[k] ? "" : "NO ", hc_name(k));
             m += snprintf(b + m, sizeof b - m, "  beds %d/%d  at table %d/%d", hm->sleeps, hm->people, hm->tableSeats, hm->people);
-            break;
         }
     }
     int lines = b[0] ? 2 : 1, top = my > MAPH / 2 ? 18 : MAPH - 1 - lines * 8;   // stay out of the way of the pointer
@@ -246,6 +293,22 @@ static void draw_panel(void) {
     // column 1: the lot
     int x = 4, y = y0 + 11;
     static const char *MIX[] = { "small flats", "mixed", "family flats" };
+    static const char *RMIX[] = { "all houses", "corner shops", "shopping street" };
+    if (bkind == 1) {
+        print("STREET ROW", x, y, CLR_ORANGE); y += 9;
+        print(str("%d lots, %dx%d m", row_nlots, pf.w, pf.h), x, y, CLR_WHITE); y += 7;
+        print(str("seed %u", rlot.seed), x, y, CLR_WHITE); y += 7;
+        print(str("mix: %s", RMIX[rlot.mix]), x, y, CLR_WHITE); y += 9;
+        for (int i = 0; i < row_nlots && y < SCREEN_H - 30; i++) {
+            RowLotInfo *L = &row_lots[i];
+            print(str("%d %s", L->unit, L->kind == LOT_SHOP ? shop_name(L->shop) : "house"), x, y, L->kind == LOT_SHOP ? CLR_LIME_GREEN : CLR_LIGHT_GREY);
+            print(str("%d", L->people), x + 82, y, CLR_DARK_GREY); y += 7;
+        }
+        y = SCREEN_H - 23;
+        print("B kind  SPC seed", x, y, CLR_DARK_GREY); y += 7;
+        print("[] lots  M mix", x, y, CLR_DARK_GREY); y += 7;
+        print("Q/E level TAB view", x, y, CLR_DARK_GREY);
+    } else {
     print("GALERIJFLAT", x, y, CLR_ORANGE); y += 9;
     print(str("lot %dx%d m", lot.lotW, lot.lotH), x, y, CLR_WHITE); y += 7;
     print(str("seed %u", lot.seed), x, y, CLR_WHITE); y += 7;
@@ -261,7 +324,8 @@ static void draw_panel(void) {
     print(str("%d storage boxes", pf.npile), x, y, CLR_LIGHT_GREY); y += 9;
     print("Q/E level SPC seed", x, y, CLR_DARK_GREY); y += 7;
     print("[] floors -= width", x, y, CLR_DARK_GREY); y += 7;
-    print("M mix R core TAB", x, y, CLR_DARK_GREY);
+    print("M mix R core B kind", x, y, CLR_DARK_GREY);
+    }
     // column 2: navkit's verdict
     x = 104; y = y0 + 11;
     print("NAVKIT'S VERDICT", x, y, CLR_ORANGE); y += 9;
@@ -280,7 +344,17 @@ static void draw_panel(void) {
         }
         y += 7;
     }
-    print(str("40 seeds at this lot: %d with a bug", seedsBuggy), x, y, seedsBuggy ? CLR_RED : CLR_MEDIUM_GREEN); y += 7;
+    print(str("strangers in private rooms %d, homes %d/%d", access.strangerRooms, access.unitsHome, access.units), x, y,
+          access.strangerRooms || access.unitsHome < access.units ? CLR_RED : CLR_MEDIUM_GREEN); y += 7;
+    if (access.shops) {
+        int hx = x; hx = print(str("%d shops can:", access.shops), hx, y, CLR_WHITE) + 4;
+        for (int c = 0; c < SC_COUNT; c++) {
+            const char *t = access.can[c] == access.shops ? sc_name(c) : str("%s %d", sc_name(c), access.can[c]);
+            hx = print(t, hx, y, access.can[c] == access.shops ? CLR_MEDIUM_GREEN : CLR_RED) + 5;
+        }
+        y += 7;
+    }
+    print(str("40 seeds like this: %d with a bug", seedsBuggy), x, y, seedsBuggy ? CLR_RED : CLR_MEDIUM_GREEN); y += 7;
     if (gal_misfit) {
         char b[160]; int n = snprintf(b, sizeof b, "no spot:");
         for (int k = 0; k < 2; k++) for (int t = 0; t < 256; t++) if (gal_misfit_by[k][t] && n < 150)
@@ -324,7 +398,7 @@ static void lg_col(int x) { lx = x; ly = MAPH + 12; }
 static void lg_swatch(int col, int inner, const char *label) {   // inner = -1: none
     rectfill(lx, ly, 7, 6, col);
     if (inner >= 0) rectfill(lx + 1, ly + 1, 5, 4, inner);
-    print(label, lx + 11, ly, CLR_WHITE); ly += 8;
+    print(label, lx + 11, ly, CLR_WHITE); ly += 7;
 }
 static void lg_glyph(int kind, int type, const char *label) {
     NbThing t = { kind, type, 0, 0, 0 }; int col; char g = thing_glyph(&t, &col); char s[2] = { g, 0 };
@@ -359,10 +433,12 @@ static void draw_legend(void) {
         lg_swatch(CLR_MEDIUM_GREY, -1, "hall / corridor");
         lg_swatch(CLR_LIGHT_GREY, -1, "lobby + stairs");
         lg_swatch(CLR_INDIGO, -1, "storage box");
-        lg_swatch(CLR_MAUVE, -1, "bike shed");
+        lg_swatch(CLR_MAUVE, -1, "bike shed/stock");
+        lg_swatch(CLR_LIME_GREEN, -1, "shop");
+        lg_swatch(CLR_ORANGE, -1, "bakehouse");
+        lg_swatch(CLR_MEDIUM_GREEN, -1, "garden");
         lg_swatch(CLR_WHITE, -1, "gallery/balcony");
         lg_swatch(CLR_DARK_GREY, -1, "roof / street");
-        lg_swatch(CLR_DARK_GREEN, -1, "ground");
         rect(lx, ly, 7, 6, CLR_GREEN); print("stockpile zone", lx + 11, ly, CLR_WHITE); ly += 8;
     } else if (overlay == 1) {
         lg_head("NAVKIT VERDICT");
@@ -385,6 +461,17 @@ static void draw_legend(void) {
         lg_swatch(CLR_BLUE, CLR_GREEN, "GENERIC: own");
         print("colour per room", lx + 11, ly, CLR_LIGHT_GREY); ly += 8;
         lg_swatch(CLR_DARK_GREY, -1, "not a room");
+    } else if (overlay == 4) {
+        lg_head("ACCESS: WHO MAY");
+        lg_swatch(CLR_GREEN, -1, "public (a shop)");
+        lg_swatch(CLR_MEDIUM_GREY, -1, "building, shared");
+        lg_swatch(CLR_PEACH, CLR_BLUE, "a household's:");
+        print("colour per home", lx + 11, ly, CLR_LIGHT_GREY); ly += 9;
+        print("DOORS", lx, ly, CLR_ORANGE); ly += 8;
+        lg_swatch(CLR_ORANGE, -1, "never locked");
+        lg_swatch(CLR_RED, -1, "household key");
+        lg_swatch(CLR_DARK_PURPLE, -1, "building key");
+        lg_swatch(CLR_YELLOW, -1, "open hours");
     } else {
         lg_head("REACH");
         lg_swatch(CLR_MEDIUM_GREEN, -1, "walkable from");
@@ -403,7 +490,7 @@ static void draw_legend(void) {
     ly += 3;
     print("pink = PROPOSED:", lx, ly, CLR_PINK); ly += 7;
     print("navkit lacks it", lx, ly, CLR_PINK);
-    lg_col(330);
+    lg_col(322);
     lg_head("PROPOSED (not in navkit)");
     lg_glyph(NB_FURN, NKP_FURN_DOUBLE_BED, "double bed");
     lg_glyph(NB_FURN, NKP_FURN_WARDROBE, "wardrobe");
@@ -414,9 +501,13 @@ static void draw_legend(void) {
     lg_glyph(NB_FURN, NKP_FURN_BATH, "bath");
     lg_glyph(NB_FURN, NKP_FURN_SINK, "sink");
     lg_glyph(NB_FURN, NKP_FURN_BIKE_RACK, "bike rack");
+    lx = 404; ly = MAPH + 21;
     lg_glyph(NB_FURN, NKP_FURN_MAILBOX, "mailboxes");
-    lx = 4; ly = SCREEN_H - 8;
-    print("hover any cell for its exact navkit cell, material, room and verdict", lx, ly, CLR_DARK_GREY);
+    lg_glyph(NB_FURN, NKP_FURN_TILL, "till");
+    lg_glyph(NB_FURN, NKP_FURN_SHELF, "shelf");
+    lg_glyph(NB_FURN, NKP_FURN_CRATE, "crate");
+    lg_glyph(NB_FURN, NKP_FURN_OVEN, "oven");
+    lg_glyph(NB_FURN, NKP_FURN_FRYER, "fryer");
     hover_line(MAPH + 2);
 }
 

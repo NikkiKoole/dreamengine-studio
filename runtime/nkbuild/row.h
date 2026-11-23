@@ -1,0 +1,272 @@
+// nkbuild/row.h — a STREET ROW: narrow lots side by side, row houses and shops with a flat above.
+// NOT shelf (nk-build bench only). Reuses galerij.h's walls/doors/furniture placement.
+//
+// The Dutch street of 1999 (city-1999's first hand-built block): a row of 6-7 m wide lots sharing
+// party walls, a back garden behind a wooden fence with a gate onto an alley (the achterpad, where
+// bins and deliveries go), the pavement in front. Each lot is a ROW HOUSE (2 storeys) or a SHOP with
+// a flat above (3 storeys: shop + stockroom, then living + kitchen, then bedrooms).
+//
+// Section of one lot, back (alley, low y) to front (street, high y), local rows ly in the house:
+//
+//   alley x2 | fence + gate | garden x4 | back wall | BACK BAND ly 0-4 | wall 5 | MIDDLE 6 | wall 7 |
+//   FRONT BAND ly 8-10 | front wall | stoep | street x2
+//
+// A side column e (left or right, alternating lot to lot) carries the hall and the STAIR: a steep
+// straight Dutch stair is one navkit ramp per storey, each one row further back (z0 at ly 8, z1 at
+// ly 7), with the open well above each ramp left without a floor.
+//
+// Access (nav.h): the front door, back door and gate take the household's key; a shop door is
+// public in opening hours; the door from the flat's hall into the shop and from the shop into the
+// stockroom are the shopkeeper's (a customer must not wander into the stockroom).
+#ifndef NKBUILD_ROW_H
+#define NKBUILD_ROW_H
+#include "galerij.h"
+
+typedef struct {
+    int lots;            // 2..11
+    int mix;             // 0 = all houses, 1 = corner shops + houses, 2 = shopping street
+    uint32_t seed;
+} RowLot;
+
+enum { LOT_HOUSE, LOT_SHOP };
+typedef struct { int kind, shop, x0, x1, e, unit, household, kids, people; } RowLotInfo;
+static RowLotInfo row_lots[16]; static int row_nlots;
+
+// one lot's walls on one level (party walls are shared with the neighbours: both sides draw them)
+static void row_shell(Prefab *p, RowLotInfo *L, int z, int yB, int yF) {
+    gal_vwall(p, L->x0 - 1, yB, yF, z, NK_MAT_BRICK);
+    gal_vwall(p, L->x1 + 1, yB, yF, z, NK_MAT_BRICK);
+    gal_hwall(p, L->x0 - 1, L->x1 + 1, yB, z, NK_MAT_BRICK);
+    gal_hwall(p, L->x0 - 1, L->x1 + 1, yF, z, NK_MAT_BRICK);
+}
+
+// furnish a room rect with a list (shared by houses and flats)
+#define RPUT(R, X0, Y0, X1, Y1, K, T, RULE) gal_place(p, rng, R, z, X0, Y0, X1, Y1, K, T, RULE, 0, 0)
+static void row_table(Prefab *p, NbRng *rng, int r, int z, int a, int y0, int b, int y1, int people) {
+    int seats = people < 4 ? people : 4, mark = p->nthing, miss = gal_misfit, seated = 0;
+    for (int attempt = 0; attempt < 16 && seated < seats; attempt++) {
+        p->nthing = mark; seated = 0;
+        int t = RPUT(r, a, y0, b, y1, NB_FURN, NK_FURN_TABLE, attempt < 8 ? PL_OPEN : PL_ANY);
+        if (t < 0) continue;
+        for (int c = 0; c < seats; c++)
+            seated += gal_place(p, rng, r, z, a, y0, b, y1, NB_FURN, NK_FURN_CHAIR, PL_NEXT, p->thing[t].x, p->thing[t].y) >= 0;
+    }
+    if (seated == seats) gal_misfit = miss;
+}
+static void row_kitchen(Prefab *p, NbRng *rng, int r, int z, int a, int y0, int b, int y1) {
+    RPUT(r, a, y0, b, y1, NB_WS, NK_WS_STOVE, PL_WALL); RPUT(r, a, y0, b, y1, NB_WS, NK_WS_COUNTER, PL_WALL);
+    RPUT(r, a, y0, b, y1, NB_FURN, NK_FURN_TAP, PL_WALL); RPUT(r, a, y0, b, y1, NB_FURN, NKP_FURN_FRIDGE, PL_WALL);
+}
+static void row_bath(Prefab *p, NbRng *rng, int r, int z, int a, int y0, int b, int y1) {
+    RPUT(r, a, y0, b, y1, NB_FURN, NKP_FURN_BATH, PL_WALL); RPUT(r, a, y0, b, y1, NB_FURN, NKP_FURN_SINK, PL_WALL);
+    RPUT(r, a, y0, b, y1, NB_FURN, NK_FURN_TOILET, PL_WALL);
+}
+static void row_bedroom(Prefab *p, NbRng *rng, int r, int z, int a, int y0, int b, int y1, int dbl, int singles, int desk) {
+    if (dbl) RPUT(r, a, y0, b, y1, NB_FURN, NKP_FURN_DOUBLE_BED, PL_WALL);
+    for (int i = 0; i < singles; i++) RPUT(r, a, y0, b, y1, NB_FURN, NK_FURN_PLANK_BED, PL_WALL);
+    RPUT(r, a, y0, b, y1, NB_FURN, NKP_FURN_WARDROBE, PL_WALL);
+    if (desk) RPUT(r, a, y0, b, y1, NB_FURN, NKP_FURN_DESK, PL_WALL);
+}
+static void row_living(Prefab *p, NbRng *rng, int r, int z, int a, int y0, int b, int y1, int people) {
+    row_table(p, rng, r, z, a, y0, b, y1, people);
+    RPUT(r, a, y0, b, y1, NB_FURN, NKP_FURN_SOFA, PL_WALL);
+    RPUT(r, a, y0, b, y1, NB_FURN, NKP_FURN_TV, PL_WALL);
+}
+
+// ---------- one lot ----------
+static void row_lot(Prefab *p, NbRng *rng, RowLotInfo *L, int yB, int yF) {
+    const int mBrick = NK_MAT_BRICK, mCon = NKP_MAT_CONCRETE, mWood = NK_MAT_PINE;
+    int u = L->unit, w = L->x1 - L->x0 + 1, e = L->e, ep = e == L->x0 ? e + 1 : e - 1;
+    int top = L->kind == LOT_SHOP ? 2 : 1;          // highest storey with rooms
+#define Y(ly) (yB + 1 + (ly))
+    // the band rooms span x0..x1 except the side column (and its wall) where marked
+    int fa = e == L->x0 ? ep + 1 : L->x0, fb = e == L->x0 ? L->x1 : ep - 1;   // front rooms' x range
+    for (int z = 0; z <= top; z++) {
+        row_shell(p, L, z, yB, yF);
+        int fm = z == 0 ? mCon : mWood;
+        for (int y = Y(0); y <= Y(10); y++) for (int x = L->x0; x <= L->x1; x++) pf_floor(p, x, y, z, fm, 0);
+        gal_hwall(p, L->x0, L->x1, Y(5), z, mBrick);
+        // the stair: ramp at ly 8-z; the well above last storey's ramp stays open
+        if (z < top) pf_set(p, e, Y(8 - z), z, NK_CELL_RAMP_N, mWood);
+        if (z > 0) { NbCell *c = pf_at(p, e, Y(9 - z), z); c->flags &= ~NB_FLOOR; c->room = 0; }
+    }
+
+    // ===== ground floor =====
+    {
+        int z = 0;
+        int hall = pf_room(p, RK_HALL, u, z);
+        for (int ly = 8; ly <= 10; ly++) pf_at(p, e, Y(ly), z)->room = hall;
+        gal_vwall(p, ep, Y(7), Y(10), z, mBrick);
+        pf_wall(p, e, Y(7), z, mBrick);
+        pf_door(p, e, yF, z, u, 0);                                   // the household's front door
+        int shop = L->kind == LOT_SHOP;
+        int front = pf_room(p, shop ? RK_SHOP : RK_LIVING, u, z);
+        if (shop) p->room[front].pub = 1;
+        for (int ly = 6; ly <= 10; ly++) for (int x = fa; x <= fb; x++) pf_at(p, x, Y(ly), z)->room = front;
+        pf_at(p, e, Y(6), z)->room = front; pf_at(p, ep, Y(6), z)->room = front;
+        pf_door(p, ep, Y(9), z, shop ? u : 0, 0);                    // hall -> living (house) / into the shop (keeper only)
+        // back band: a small wc against the side, the rest kitchen / stockroom / bakehouse
+        int backKind = !shop ? RK_KITCHEN : L->shop == SHOP_BAKER ? RK_BAKEHOUSE : RK_STOCK;
+        int back = pf_room(p, backKind, u, z), wc = pf_room(p, RK_WC, u, z);
+        for (int ly = 0; ly <= 4; ly++) for (int x = L->x0; x <= L->x1; x++) pf_at(p, x, Y(ly), z)->room = back;
+        for (int ly = 0; ly <= 1; ly++) pf_at(p, e, Y(ly), z)->room = wc;
+        gal_vwall(p, ep, Y(0), Y(1), z, mBrick);
+        gal_door(p, e, Y(2), z);
+        pf_at(p, e, Y(2), z)->room = 0;
+        int dx = fa + nb_rnd(rng, fb - fa + 1);
+        pf_door(p, dx, Y(5), z, shop ? u : 0, 0);                    // front <-> back (the stockroom is private)
+        gal_windows(p, fa, fb, yB, z, 2);                             // windows first: the door goes over one
+        int bx = fa + nb_rnd(rng, fb - fa + 1);
+        pf_door(p, bx, yB, z, u, 0);                                  // back door to the garden
+        if (shop) {   // a shop window the width of the shop, the door in it, public in opening hours
+            int sd = (fa + fb + 1) / 2;
+            for (int x = fa; x <= fb; x++) if (x != sd) gal_window(p, x, yF, z);
+            pf_door(p, sd, yF, z, u, 1);
+        } else gal_windows(p, fa, fb, yF, z, 2);
+        // furnish
+        int bk0 = L->x0, bk1 = L->x1;
+        if (!shop) {
+            row_living(p, rng, front, z, fa, Y(6), fb, Y(10), L->people);
+            row_kitchen(p, rng, back, z, bk0, Y(0), bk1, Y(4));
+        } else {
+            // the counter line across the shop at ly 7, with a gap at the side for the shopkeeper;
+            // customers stand in front (ly 8-10), the keeper behind (ly 6)
+            int gap = e == L->x0 ? fa : fb;
+            int till = e == L->x0 ? fa + 1 : fb - 1;
+            for (int x = fa; x <= fb; x++) {
+                if (x == gap) continue;
+                if (x == till) pf_thing(p, NB_FURN, NKP_FURN_TILL, x, Y(7), z);
+                else pf_thing(p, NB_WS, NK_WS_COUNTER, x, Y(7), z);
+            }
+            int far = e == L->x0 ? fb : fa;   // goods along the far wall, where customers are
+            int goods = L->shop == SHOP_GREENGROCER ? NKP_FURN_CRATE : NKP_FURN_SHELF;
+            if (L->shop == SHOP_SNACKBAR) {
+                pf_thing(p, NB_FURN, NKP_FURN_FRYER, till, Y(6), z);
+                pf_thing(p, NB_FURN, NKP_FURN_SHELF, far, Y(10), z);                       // the menu / drinks
+                if (p->npile < NB_MAXPILE) p->pile[p->npile++] = (NbPile){ far, Y(10), z, 1, 1 };
+                row_table(p, rng, front, z, fa, Y(8), fb, Y(10), 2);                       // a table for customers
+            } else {
+                for (int ly = 8; ly <= 10; ly++) {
+                    int g = (L->shop == SHOP_GROCER && ly == 8) ? NKP_FURN_FRIDGE : goods;
+                    pf_thing(p, NB_FURN, g, far, Y(ly), z);
+                }
+                if (p->npile < NB_MAXPILE) p->pile[p->npile++] = (NbPile){ far, Y(8), z, 1, 3 };
+            }
+            // the back: stock on a 2x2 pile; a baker's oven, work table and tap
+            int px = e == L->x0 ? L->x1 - 1 : L->x0;
+            if (p->npile < NB_MAXPILE) p->pile[p->npile++] = (NbPile){ px, Y(0), z, 2, 2 };
+            if (L->shop == SHOP_BAKER) {
+                RPUT(back, bk0, Y(0), bk1, Y(4), NB_FURN, NKP_FURN_OVEN, PL_WALL);
+                RPUT(back, bk0, Y(0), bk1, Y(4), NB_WS, NK_WS_COUNTER, PL_WALL);
+                RPUT(back, bk0, Y(0), bk1, Y(4), NB_FURN, NK_FURN_TAP, PL_WALL);
+            }
+        }
+        pf_thing(p, NB_FURN, NK_FURN_TOILET, e, Y(0), z);
+    }
+
+    // ===== upstairs =====
+    for (int z = 1; z <= top; z++) {
+        // the landing: the middle row across the lot, plus the stair cell you arrive on
+        int land = pf_room(p, RK_HALL, u, z);
+        for (int x = L->x0; x <= L->x1; x++) pf_at(p, x, Y(6), z)->room = land;
+        gal_hwall(p, fa, fb, Y(7), z, mBrick);
+        for (int ly = 7; ly <= 10; ly++) pf_wall(p, ep, Y(ly), z, mBrick);
+        // the stair column: the open well above the ramp below, the arrival (a floor, or the next ramp
+        // up: a straight stair is stacked ramps), the rest wall
+        for (int ly = 7; ly <= 10; ly++) {
+            NbCell *c = pf_at(p, e, Y(ly), z);
+            if (ly == 9 - z) { c->cell = NK_CELL_AIR; c->flags &= ~NB_FLOOR; c->room = 0; }
+            else if (z == 1 && ly == 7) c->room = land;     // the arrival from the ground floor
+            else pf_wall(p, e, Y(ly), z, mBrick);
+        }
+        // front room
+        int frontKind = L->kind == LOT_HOUSE ? RK_BEDROOM : z == 1 ? RK_LIVING : RK_BEDROOM;
+        int front = pf_room(p, frontKind, u, z);
+        for (int ly = 8; ly <= 10; ly++) for (int x = fa; x <= fb; x++) pf_at(p, x, Y(ly), z)->room = front;
+        gal_door(p, fa + nb_rnd(rng, fb - fa + 1), Y(7), z);
+        gal_windows(p, fa, fb, yF, z, fb - fa + 1 >= 4 ? 3 : 2);
+        // back band: two rooms side by side, the narrow one (bath / storage) at the stair side
+        int narrow = w >= 7 ? 3 : 2, na0, na1, wa0, wa1;
+        if (e == L->x0) { na0 = L->x0; na1 = L->x0 + narrow - 1; wa0 = na1 + 2; wa1 = L->x1; }
+        else            { na1 = L->x1; na0 = L->x1 - narrow + 1; wa1 = na0 - 2; wa0 = L->x0; }
+        int sep = e == L->x0 ? na1 + 1 : na0 - 1;
+        gal_vwall(p, sep, Y(0), Y(4), z, mBrick);
+        int wideKind = L->kind == LOT_HOUSE ? RK_BEDROOM : z == 1 ? RK_KITCHEN : RK_BEDROOM;
+        int narrowKind = L->kind == LOT_SHOP && z == 2 ? RK_STORAGE : RK_BATH;
+        int wide = pf_room(p, wideKind, u, z), nar = pf_room(p, narrowKind, u, z);
+        for (int ly = 0; ly <= 4; ly++) {
+            for (int x = wa0; x <= wa1; x++) pf_at(p, x, Y(ly), z)->room = wide;
+            for (int x = na0; x <= na1; x++) pf_at(p, x, Y(ly), z)->room = nar;
+        }
+        gal_door(p, wa0 + nb_rnd(rng, wa1 - wa0 + 1), Y(5), z);
+        gal_door(p, na0 + nb_rnd(rng, na1 - na0 + 1), Y(5), z);
+        gal_windows(p, wa0, wa1, yB, z, 2);
+        gal_windows(p, na0, na1, yB, z, 1);
+        // the household moves in
+        int couple = L->household != HH_SINGLE;
+        if (frontKind == RK_BEDROOM) row_bedroom(p, rng, front, z, fa, Y(8), fb, Y(10), couple, couple ? 0 : 1, 0);
+        else row_living(p, rng, front, z, fa, Y(8), fb, Y(10), L->people);
+        if (wideKind == RK_KITCHEN) row_kitchen(p, rng, wide, z, wa0, Y(0), wa1, Y(4));
+        else row_bedroom(p, rng, wide, z, wa0, Y(0), wa1, Y(4), 0, L->kids ? L->kids : 1, L->kids > 0);
+        if (narrowKind == RK_BATH) row_bath(p, rng, nar, z, na0, Y(0), na1, Y(4));
+        else if (p->npile < NB_MAXPILE) p->pile[p->npile++] = (NbPile){ na0, Y(0), z, 1, 2 };   // the attic box room
+    }
+    // roof over the top storey (no room: navkit has no pitched roof, see the doc)
+    for (int y = yB; y <= yF; y++) for (int x = L->x0 - 1; x <= L->x1 + 1; x++) {
+        NbCell *c = pf_at(p, x, y, top + 1);
+        if (c->cell != NK_CELL_AIR || c->room) continue;   // a taller neighbour's wall or room: the roof stops at it
+        c->flags |= NB_FLOOR; c->floorMat = mWood;
+    }
+#undef Y
+}
+#undef RPUT
+
+// ---------- the row ----------
+static void row_build(Prefab *p, const RowLot *R) {
+    NbRng rng = { R->seed * 2246822519u + 101 };
+    int n = R->lots < 2 ? 2 : R->lots > 11 ? 11 : R->lots;
+    // lot widths first, to size the prefab
+    int widths[16], total = 0;
+    for (int i = 0; i < n; i++) { widths[i] = 6 + nb_rnd(&rng, 2); total += widths[i] + 1; }
+    const int m = 1, H = 24;
+    int W = m + 1 + total + m;
+    if (W > NB_W) W = NB_W;
+    pf_clear(p, W, H, 4);
+    gal_nunits = 0; gal_misfit = 0; memset(gal_misfit_by, 0, sizeof gal_misfit_by);
+    row_nlots = n;
+    const int yFence = 2, yB = 7, yF = 19;
+    // which lots are shops
+    int shopN = 0;
+    for (int i = 0; i < n; i++) {
+        RowLotInfo *L = &row_lots[i];
+        int corner = i == 0 || i == n - 1;
+        L->kind = R->mix == 2 ? LOT_SHOP : R->mix == 1 && corner && n >= 3 ? LOT_SHOP : LOT_HOUSE;
+        if (R->mix == 1 && !corner && n >= 5 && i == n / 2) L->kind = LOT_SHOP;   // one in the middle, too
+        L->shop = L->kind == LOT_SHOP ? (int)((R->seed + shopN++) % SHOP_COUNT) : -1;
+    }
+    int x = m + 1;
+    for (int i = 0; i < n; i++) {
+        RowLotInfo *L = &row_lots[i];
+        L->x0 = x; L->x1 = x + widths[i] - 1; x = L->x1 + 2;
+        if (L->x1 + 1 >= W) { row_nlots = i; break; }
+        L->e = (i & 1) ? L->x1 : L->x0;
+        L->unit = ++p->nunit;
+        int r = nb_rnd(&rng, 10);
+        if (L->kind == LOT_SHOP) L->household = r < 3 ? HH_SINGLE : r < 7 ? HH_COUPLE : HH_FAMILY;
+        else L->household = r < 1 ? HH_SINGLE : r < 4 ? HH_COUPLE : r < 6 ? HH_ELDERLY : HH_FAMILY;
+        L->kids = L->household == HH_FAMILY ? 1 + (L->kind == LOT_HOUSE && nb_rnd(&rng, 2)) : 0;
+        L->people = L->household == HH_SINGLE ? 1 : 2 + L->kids;
+        p->unitPeople[L->unit] = L->people;
+        p->unitShop[L->unit] = L->kind == LOT_SHOP ? L->shop + 1 : 0;
+        row_lot(p, &rng, L, yB, yF);
+        // the back garden: fenced (a wooden wall), with a gate onto the alley
+        int g = pf_room(p, RK_GARDEN, L->unit, 0);
+        for (int y = yFence + 1; y < yB; y++) for (int gx = L->x0; gx <= L->x1; gx++) pf_floor(p, gx, y, 0, NK_MAT_DIRT, g);
+        for (int y = yFence; y < yB; y++) { pf_wall(p, L->x0 - 1, y, 0, NK_MAT_PINE); pf_wall(p, L->x1 + 1, y, 0, NK_MAT_PINE); }
+        gal_hwall(p, L->x0 - 1, L->x1 + 1, yFence, 0, NK_MAT_PINE);
+        pf_door(p, L->x0 + nb_rnd(&rng, L->x1 - L->x0 + 1), yFence, 0, L->unit, 0);
+    }
+    p->ndwell = p->nunit;
+    p->entX = row_lots[0].e; p->entY = yF + 1;
+}
+#endif

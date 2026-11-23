@@ -71,6 +71,7 @@ enum { NKP_MAT_CONCRETE = NK_PROPOSED };
 enum {
     NKP_FURN_DOUBLE_BED = NK_PROPOSED, NKP_FURN_WARDROBE, NKP_FURN_DESK, NKP_FURN_SOFA, NKP_FURN_TV,
     NKP_FURN_BATH, NKP_FURN_SINK, NKP_FURN_FRIDGE, NKP_FURN_BIKE_RACK, NKP_FURN_MAILBOX,
+    NKP_FURN_TILL, NKP_FURN_SHELF, NKP_FURN_CRATE, NKP_FURN_OVEN, NKP_FURN_FRYER,
     NKP_FURN_END
 };
 #define NK_IS_PROPOSED(id) ((id) >= NK_PROPOSED)
@@ -91,7 +92,7 @@ static const char *nk_mat_name(int m) {
 static const char *nk_furn_name(int f) {
     static const char *n[] = { "-","leaf pile","grass pile","plank bed","chair","toilet","table","tap" };
     static const char *p[] = { "DOUBLE_BED","WARDROBE","DESK","SOFA","TV","BATH","SINK","FRIDGE",
-        "BIKE_RACK","MAILBOX" };
+        "BIKE_RACK","MAILBOX","TILL","SHELF","CRATE","OVEN","FRYER" };
     if (f >= NK_PROPOSED && f < NKP_FURN_END) return p[f - NK_PROPOSED];
     return (f >= 0 && f < NK_FURN_TYPE_COUNT) ? n[f] : "?";
 }
@@ -118,10 +119,18 @@ static int nk_is_ladder(int c){ return c >= NK_CELL_LADDER_UP && c <= NK_CELL_LA
 #define NB_MAXROOM  1024
 #define NB_MAXPILE  512
 #define NB_FLOOR 1       // == navkit CELL_FLAG_HAS_FLOOR meaning (constructed floor)
+#define NB_PUBLIC_HOURS 2  // a door the public may use in opening hours (a shop door). PROPOSED (city-1999)
+
+// ACCESS (proposed, city-1999 "ownership and access"): a door's LOCK says who holds the key.
+//   0            never locked (an inside door)
+//   1..NB_BLDKEY-1  that unit's household (its front door, its storage box)
+//   NB_BLDKEY    the building key: every household of the building has it (the slab's entrance)
+#define NB_BLDKEY 1000
 
 typedef struct {
     uint8_t cell, wallMat, floorMat, flags;
     uint16_t room;       // INTENDED room id (1-based into Prefab.rooms), 0 = none. Not exported.
+    uint16_t lock;       // doors only: who holds the key (see ACCESS above)
 } NbCell;
 
 enum { NB_FURN, NB_WS };
@@ -130,16 +139,22 @@ typedef struct { int8_t x, y, z, w, h; } NbPile;                    // stockpile
 
 enum {  // intended room kinds: the generator's words, NOT navkit's (navkit has 6 room types)
     RK_NONE, RK_LIVING, RK_KITCHEN, RK_BEDROOM, RK_BATH, RK_WC, RK_HALL, RK_STORAGE, RK_BIKES,
-    RK_LOBBY, RK_STAIR, RK_GALLERY, RK_BALCONY, RK_ROOF, RK_COUNT
+    RK_LOBBY, RK_STAIR, RK_GALLERY, RK_BALCONY, RK_ROOF, RK_SHOP, RK_STOCK, RK_BAKEHOUSE, RK_GARDEN,
+    RK_COUNT
 };
 static const char *rk_name(int k) {
     static const char *n[] = { "-","living","kitchen","bedroom","bathroom","wc","hall","storage",
-        "bike shed","lobby","stairs","gallery","balcony","roof" };
+        "bike shed","lobby","stairs","gallery","balcony","roof","shop","stockroom","bakehouse","garden" };
     return (k >= 0 && k < RK_COUNT) ? n[k] : "?";
 }
-static int rk_outdoor(int k) { return k == RK_GALLERY || k == RK_BALCONY || k == RK_ROOF; }
+static int rk_outdoor(int k) { return k == RK_GALLERY || k == RK_BALCONY || k == RK_ROOF || k == RK_GARDEN; }
+static int rk_work(int k)    { return k == RK_SHOP || k == RK_STOCK || k == RK_BAKEHOUSE; }   // not part of the home
 
-typedef struct { uint8_t kind; int16_t unit; int8_t z; int16_t cells; } NbRoom;
+// unit = the household it belongs to (0 = the building's common parts); pub = open to the public
+typedef struct { uint8_t kind, pub; int16_t unit; int8_t z; int16_t cells; } NbRoom;
+
+enum { SHOP_GROCER, SHOP_BAKER, SHOP_GREENGROCER, SHOP_SNACKBAR, SHOP_COUNT };
+static const char *shop_name(int k) { static const char *n[] = { "grocer", "bakery", "greengrocer", "snack bar" }; return (k >= 0 && k < SHOP_COUNT) ? n[k] : "?"; }
 
 typedef struct {
     int w, h, d;                      // used extent (<= NB_W/H/Z)
@@ -149,6 +164,7 @@ typedef struct {
     NbRoom room[NB_MAXROOM];    int nroom;   // room[0] unused
     int nunit, ndwell;                // units (dwellings) and how many are on dwelling floors
     uint8_t unitPeople[512];          // residents per unit (1-based), so navkit can spawn the household
+    uint8_t unitShop[512];            // 0 = a home; else SHOP_* + 1: this household runs a shop here
     int entX, entY;                   // street entrance cell at z 0 (reachability seed)
 } Prefab;
 
@@ -176,6 +192,11 @@ static int pf_room(Prefab *p, int kind, int unit, int z) {
     if (p->nroom >= NB_MAXROOM) return 0;
     NbRoom *r = &p->room[p->nroom]; r->kind = kind; r->unit = unit; r->z = z; r->cells = 0;
     return p->nroom++;
+}
+static void pf_door(Prefab *p, int x, int y, int z, int lock, int publicHours) {
+    if (!pf_in(p, x, y, z)) return;
+    NbCell *c = pf_at(p, x, y, z); c->cell = NK_CELL_DOOR; c->wallMat = NK_MAT_PINE; c->lock = lock;
+    c->flags = (c->flags & ~NB_PUBLIC_HOURS) | (publicHours ? NB_PUBLIC_HOURS : 0);
 }
 static int pf_thing(Prefab *p, int kind, int type, int x, int y, int z) {
     if (p->nthing >= NB_MAXTHING) return -1;

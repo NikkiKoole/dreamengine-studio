@@ -122,7 +122,7 @@ static void gal_vwall(Prefab *p, int x, int y0, int y1, int z, int mat) { for (i
 static void gal_rect(Prefab *p, int x0, int y0, int x1, int y1, int z, int mat, int room) {
     for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) pf_floor(p, x, y, z, mat, room);
 }
-static void gal_door(Prefab *p, int x, int y, int z) { pf_set(p, x, y, z, NK_CELL_DOOR, NK_MAT_PINE); }
+static void gal_door(Prefab *p, int x, int y, int z) { pf_door(p, x, y, z, 0, 0); }   // an inside door: never locked
 static void gal_window(Prefab *p, int x, int y, int z) { pf_set(p, x, y, z, NK_CELL_WINDOW, NK_MAT_GLASS); }
 static void gal_windows(Prefab *p, int x0, int x1, int y, int z, int want) {   // centred run of windows
     int w = x1 - x0 + 1; if (want > w) want = w; if (want <= 0) return;
@@ -196,7 +196,7 @@ static void gal_unit(Prefab *p, NbRng *rng, GalUnit *u, int yB, int yF) {
         lx = s->x1 + 2;
     }
     // facade: front door onto the gallery, windows front and back, balcony behind the living room
-    gal_door(p, LX(entryX), yF, z);
+    pf_door(p, LX(entryX), yF, z, uid, 0);   // the front door: this household's key
     for (int i = 0; i < nf; i++) {
         GalSlot *s = &front[i];
         int a = LX(s->x0), b = LX(s->x1); if (a > b) { int t = a; a = b; b = t; }
@@ -313,7 +313,7 @@ static void gal_build(Prefab *p, const GalLot *L) {
             int col = z % 2 == 0 ? a : b;
             pf_set(p, col, s1, z, z % 2 == 0 ? NK_CELL_RAMP_N : NK_CELL_RAMP_S, mCon);
         }
-        gal_door(p, x0 + 2, yF, z);
+        pf_door(p, x0 + 2, yF, z, z == 0 ? NB_BLDKEY : 0, 0);   // street door: building key; gallery doors open
         (void)s2;
     }
     p->entX = x0 + 2; p->entY = yF + 1;
@@ -325,16 +325,17 @@ static void gal_build(Prefab *p, const GalLot *L) {
     gal_hwall(p, px0, px1, yB + 5, 0, mBrick); gal_hwall(p, px0, px1, yB + 7, 0, mBrick);
     gal_rect(p, px0, hallY, px1, hallY, 0, mCon, corr);
     gal_door(p, x0 + 5, hallY, 0);              // lobby -> corridor
-    gal_door(p, x1, hallY, 0);                  // corridor -> outside at the far end
-    int boxes = 0;
+    pf_door(p, x1, hallY, 0, NB_BLDKEY, 0);     // corridor -> outside at the far end
+    int boxes = 0, nbox = 0; static int boxRoom[256], boxDoorX[256], boxDoorY[256];
     for (int band = 0; band < 2; band++) {
         int y0 = band ? yB + 8 : yB + 1, y1 = band ? yB + 10 : yB + 4, wy = band ? yB + 7 : yB + 5;
         int x = px0, shed = band == 1;   // the street-side band ends in the bike shed
         int shedW = shed ? 6 : 0;
         while (x + 1 <= px1 - shedW - (shed ? 1 : 0)) {
             int r = pf_room(p, RK_STORAGE, 0, 0);
+            if (nbox < 256) { boxRoom[nbox] = r; boxDoorX[nbox] = -1; }
             gal_rect(p, x, y0, x + 1, y1, 0, mCon, r);
-            gal_door(p, x + nb_rnd(&rng, 2), wy, 0);
+            { int dx = x + nb_rnd(&rng, 2); gal_door(p, dx, wy, 0); if (nbox < 256) { boxDoorX[nbox] = dx; boxDoorY[nbox] = wy; nbox++; } }
             int py = band ? y0 + 1 : y1 - 1;
             if (p->npile < NB_MAXPILE) p->pile[p->npile++] = (NbPile){ x, py, 0, 2, 2 };
             boxes++;
@@ -345,7 +346,7 @@ static void gal_build(Prefab *p, const GalLot *L) {
             int r = pf_room(p, RK_BIKES, 0, 0);
             gal_rect(p, x, y0, px1, y1, 0, mCon, r);
             gal_door(p, x + (px1 - x) / 2, wy, 0);
-            gal_door(p, x + (px1 - x) / 2, yF, 0);       // bikes go straight out to the street
+            pf_door(p, x + (px1 - x) / 2, yF, 0, NB_BLDKEY, 0);   // bikes go straight out to the street
             for (int bx = x; bx <= px1; bx += 2) pf_thing(p, NB_FURN, NKP_FURN_BIKE_RACK, bx, y0, 0);
         } else if (x <= px1) {                           // leftover sliver: fold into the corridor's last box
             for (int y = y0; y <= y1; y++) for (int k = x - 1; k <= px1; k++) pf_wall(p, k, y, 0, mBrick);
@@ -386,6 +387,12 @@ static void gal_build(Prefab *p, const GalLot *L) {
         for (int y = yF + 1; y <= yF + 2; y++) { pf_set(p, x0, y, z, NKP_CELL_RAILING, NK_MAT_IRON); pf_set(p, x1, y, z, NKP_CELL_RAILING, NK_MAT_IRON); }
     }
     p->ndwell = p->nunit;
+    // every flat gets a storage box (box i -> flat i+1), locked with its key; spares take the building key
+    for (int i = 0; i < nbox; i++) {
+        int owner = i < p->nunit ? i + 1 : 0;
+        p->room[boxRoom[i]].unit = owner;
+        if (boxDoorX[i] >= 0) pf_at(p, boxDoorX[i], boxDoorY[i], 0)->lock = owner ? owner : NB_BLDKEY;
+    }
     // ---- roof: a flat slab over everything, reached by a ladder (roof hatch) in the core ----
     int roof = pf_room(p, RK_ROOF, 0, F + 1);
     gal_rect(p, x0, yB, x1, yF, F + 1, mCon, roof);

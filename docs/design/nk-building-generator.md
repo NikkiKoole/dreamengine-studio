@@ -3,7 +3,9 @@
 STATUS: BUILDING (2026-11-23). First building type works: the galerijflat (`tools/carts/nk-build.c`,
 rules in `runtime/nkbuild/`). 0 generator bugs on 40 seeds; 1 to 13 floors; every flat reachable by
 stairs alone; every household can cook, keep food cold, wash, use a toilet, sleep and sit at its
-table (the station check). Next: the corner shop with a flat above; then the supermarket.
+table (the station check). Second type works: the **street row** (row houses and shops with a flat
+above; B in the cart), with **access** (locks, public rooms) and **shop** checks: 0 failures over
+120 rows. Next: the supermarket.
 
 ## What this is
 
@@ -76,6 +78,64 @@ from its chair; navkit furniture never blocks anyway).
 Spec mismatches to raise on the navkit side: the built bit is `PREP_SURFACE`, the planned type is
 `FLAT_SURFACE`; the spec has no capacity (places) per provider.
 
+## Access: who may go where (`runtime/nkbuild/access.h`)
+
+city-1999's core shift is "in a city everything belongs to someone". The prefab now says it, as
+**proposed** data (navkit has no locks or ownership yet):
+
+- every **door** has a `lock`: 0 = never locked, a unit id = that household holds the key,
+  `NB_BLDKEY` = the building key (every household of the building); and a `PUBLIC_HOURS` flag for a
+  door the public may use in opening hours (a shop door);
+- every **room** has a `unit` (the household it belongs to; 0 = the building's shared parts) and
+  `pub` (open to the public: a shop floor).
+
+The check walks the building three times with navkit's movement rules, each time holding the keys
+that person would hold:
+
+| walker | keys | must |
+|---|---|---|
+| a stranger | none (open doors + shop doors in opening hours) | never reach a private room |
+| each household | its own + the building key | reach every room it owns (incl. its storage box, its garden) |
+| a delivery | the shopkeeper's, starting from the back alley, never crossing a public room | reach the stockroom |
+
+Then each **shop** must be able to **sell** (a till in a public room that both a stranger and the
+shopkeeper reach), **display** (goods out where customers are), take **deliveries** at the back, and
+**make** its goods when it heats anything (a baker's oven, heat 3, or a fryer, heat 2, must share a
+room with a work surface). All proven able to fail: an unlocked stockroom door lets a stranger in, a
+shop door closed to the public can't sell, a walled-up garden gate stops deliveries, a snack bar
+without counters can't fry, a storage box with the wrong lock locks its own household out.
+
+The delivery rule had to be tightened once: the first version let the shopkeeper "deliver" by
+walking round the end of the row and in through the shop, which is the one route that doesn't count.
+
+## Street row (`runtime/nkbuild/row.h`)
+
+The Dutch street of 1999 and city-1999's first hand-built block: 6-7 m lots sharing party walls,
+each with a back garden behind a wooden fence and a gate onto the alley (the achterpad), the
+pavement in front. Mix: all houses / corner shops (+ one mid-row) / shopping street.
+
+- **Row house**, 2 storeys: a side hall with the stair, the living room across the front and
+  middle, a kitchen and wc at the back with the back door; upstairs a front bedroom, a back
+  bedroom (kids share when there are two) and a bathroom.
+- **Shop with a flat above**, 3 storeys: shop at the front (shop window, door public in opening
+  hours, a counter line with a till and a gap for the shopkeeper, goods along the far wall), a
+  stockroom or bakehouse behind (private, back door for deliveries), staff wc; the flat's own street
+  door and stair; living + kitchen + bath on the first floor, bedrooms and a box room on the second.
+- Kinds: **grocer** (shelves + a display fridge), **bakery** (bread shelves; bakehouse with oven, work
+  table, tap), **greengrocer** (crates), **snack bar** (fryer behind the counter, a customer table).
+- **A steep Dutch stair is stacked ramps**: one ramp per storey in the 1 m side hall, each one row
+  further back, the cell above each ramp left open. The arrival cell on the first floor can itself be
+  the next ramp up. *To verify on the navkit side:* stepping sideways off a ramp onto a landing at the
+  same level (the reach checks assume navkit allows it, as its walkability rule suggests).
+
+Generator bugs the checks caught while building it: a lower neighbour's roof overwrote the taller
+shop's party wall (top-floor rooms leaked into the roof); the kitchen windows overwrote the back door
+(deliveries had no back way in, hidden until the delivery rule was tightened).
+
+New navkit findings: an open-air **garden** behind a fence reads as a room (same as galleries and
+balconies); a **shop** with goods on a stockpile reads as STORAGE (or DINING for a snack bar); two
+kids sharing a bedroom reads as BARRACKS. No pitched roofs: every roof is a flat walkable floor.
+
 ## The checks (`runtime/nkbuild/check.h`)
 
 1. A **faithful port of navkit's room detector** (`src/simulation/rooms.c`: per-z flood fill bounded
@@ -134,11 +194,12 @@ Also noticed: navkit furniture is 1 cell; a real bed is 1x2 m. Not a problem yet
 
 ## Open
 
-- Next building types, in order: **corner shop with a flat above** (public vs private rooms, owner
-  and locks per room/door, a counter with a till = flat surface + SELLING, shelves = DISPLAY, a
-  stockroom with a back door for deliveries), then the **supermarket** (the same vocabulary as a
-  hall with aisles, checkouts, the bottle machine city-1999 wants), then school, hospital, factory,
-  power plant. The **portiekflat** (two flats per stair landing) is cheap and can slot in anytime.
-- The prefab has no **access** yet (owner / public / opening hours / locks): the shop needs it.
+- Next building types, in order: the **supermarket** (the shop vocabulary as a hall with aisles,
+  checkouts with a queue, the bottle machine city-1999 wants, a loading bay), then school, hospital,
+  factory, power plant. The **portiekflat** (two flats per stair landing) is cheap and can slot in
+  anytime.
+- A **queue** check for tills (places 1: the line must not block the shop door).
+- Opening hours are one flag; real hours (and a night view of the street) come with city-1999's
+  schedules.
 - Facade windows on end walls, a lift motor room drawn properly, vacant flats.
 - The navkit side: a prefab loader (later, by the maker's call).

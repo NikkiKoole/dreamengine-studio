@@ -998,7 +998,8 @@ booked, held, questioned) and the STAFF who move between them. Back (the alley) 
 the CUSTODY BLOCK: the GARAGE (`RK_GARAGE`, the van drives in and the gate shuts: the sally port), 6 or 7
 CELLS along the back wall (9 m2, a plank bed, a steel toilet, no window), the CELL CORRIDOR
 (`RK_CELLBLOCK`), the CUSTODY DESK (`RK_CUSTODY`: the garage's inner door, the cell corridor's and the
-staff's all open into it), the INTERVIEW ROOMS (`RK_INTERVIEW`), the forensic doctor's room, the walled
+staff's all open into it), two INTERVIEW ROOMS (`RK_INTERVIEW`) either side of the OBSERVATION ROOM
+(`RK_OBSERVATION`: one-way glass into each, an observer's post behind it), the forensic doctor's room, the walled
 AIRING YARD open to the sky; the STAFF CORRIDOR with a side door; the CHANGING ROOM with the WEAPONS ROOM
 (`RK_ARMOURY`) behind it, the staff wc, a staff passage with the main stair, the FRONT OFFICE behind the
 counter window, a second stair; the REPORT ROOMS (`RK_REPORT`: a door from the hall for the victim, one
@@ -1017,16 +1018,19 @@ within 30 m of the custody desk: the rounds; our rule), CUSTODY (with the custod
 from the cells reaches nothing beyond the block: every way in or out passes the desk), INTERVIEWS (two or
 more, reached from the cells inside the block), AIRING (an airing yard open to the sky, reached the same
 way), ESCAPE (two ways from every cell to the open air in a fire, no door but its own on both), ARMS (the
-weapons room has no window and opens only onto the changing room: you arm where you change). The staff are
+weapons room has no window and opens only onto the changing room: you arm where you change), OBSERVED (every
+interview room has one-way glass from an observation room with an observer's post, and no plain window to
+it: the detectives watch, the suspect sees a mirror; the night map marks both rooms seen end to end). The staff are
 judged by the workplace norms; a cell's plank bed no longer counts as "people sleep at the workplace".
 
 The generator reasons from the norms: an eighth cell would put the far cell door past the rounds' 30 m,
-so the row stops at seven; where no room is left over for the doctor, one interview room gives way; the
+so the row stops at seven, and the doctor's room fits only beside seven cells; the
 big upstairs offices got a second door each when the workplace escape check asked for it. Proven able to
 fail (`neg30`), each alone: the staff door behind the front desk left unlocked (desk), a report room
 without the officer's door (report), the garage gate bricked up (back way), a garage window onto the
 alley (unseen), a cell without its toilet (cells), an interview room with a door to the staff corridor
-(custody), one interview room walled off (interviews), the airing yard roofed over (airing), the airing
+(custody), one interview room walled off (interviews), plain glass into one interview room instead of
+one-way, and nobody behind the glass (observed), the airing yard roofed over (airing), the airing
 yard's door not released in a fire (escape: both ways out then pass the custody desk's door), a window in
 the weapons room and a second weapons-room door into the staff wc (arms). 200 stations clean.
 
@@ -1146,7 +1150,8 @@ floor every 9 m, floored with one-way glass, with an `OBSERVER_POST` on the spin
 **One-way glass** (`dark.h`): a window or a floor panel of one-way glass watches from its dark side, when the
 room behind it has an observer's post (or a staffed desk), and blocks every view from the bright side: there
 it is a mirror. A floor panel sees the storey below, 4 m round. What it sees is WATCHED, and EYE too: seen,
-without seeing who sees you. Nothing built before uses it, so their night readings are unchanged.
+without seeing who sees you. The police station's observation room uses it too (one-way windows into its
+two interview rooms). Nothing else uses it, so the other night readings are unchanged.
 
 **Casino norms** (`nb_casino`): EYE (every gaming table and slot machine watched through one-way glass; the
 generator spaces the catwalk strips so a panel's 4 m reaches every one), UNSEEN (no guest reaches the

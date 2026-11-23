@@ -2402,14 +2402,16 @@ static NbVillaScore nb_villa(const Prefab *p) {
 //             passes the desk
 //   INTERVIEW two interview rooms or more, reached from the cells inside the custody block
 //   AIRING    an airing yard (open to the sky, walled) reached from the cells inside the custody block
+//   OBSERVED  every interview room has one-way glass from an observation room with an observer's post, and
+//             no plain window to it: the detectives watch, the suspect sees a mirror
 //   ESCAPE    two ways from every cell to the open air in a fire (staff release), no door but its own on both
 //   ARMS      the weapons room has no window, and every door of it opens onto a staff room that isn't a
 //             corridor (the changing room: you arm where you change)
-enum { PO_DESK, PO_REPORT, PO_BACK, PO_UNSEEN, PO_CELLS, PO_CUSTODY, PO_INTERVIEW, PO_AIRING, PO_ESCAPE, PO_ARMS, PO_COUNT };
-static const char *po_name(int c) { static const char *n[] = { "desk", "report", "back way", "unseen", "cells", "custody", "interviews", "airing", "escape", "arms" }; return n[c]; }
+enum { PO_DESK, PO_REPORT, PO_BACK, PO_UNSEEN, PO_CELLS, PO_CUSTODY, PO_INTERVIEW, PO_AIRING, PO_ESCAPE, PO_ARMS, PO_OBSERVED, PO_COUNT };
+static const char *po_name(int c) { static const char *n[] = { "desk", "report", "back way", "unseen", "cells", "custody", "interviews", "airing", "escape", "arms", "observed" }; return n[c]; }
 typedef struct { int stations, cells, can[PO_COUNT], need[PO_COUNT]; } NbPoliceScore;
 static int po_arrested_way(int k) { return k == RK_GARAGE || k == RK_CUSTODY || k == RK_CELLBLOCK || k == RK_CELL; }
-static int po_custody_block(int k) { return k == RK_CELLBLOCK || k == RK_CELL || k == RK_INTERVIEW || k == RK_EXAM || k == RK_YARD; }
+static int po_custody_block(int k) { return k == RK_CELLBLOCK || k == RK_CELL || k == RK_INTERVIEW || k == RK_EXAM || k == RK_YARD || k == RK_OBSERVATION; }
 static NbPoliceScore nb_police(const Prefab *p) {
     NbPoliceScore s = { 0 };
     char m[96];
@@ -2556,6 +2558,19 @@ static NbPoliceScore nb_police(const Prefab *p) {
               int q = p->c[z][ny][nx].room; if (q == arm || p->c[z][ny][nx].cell == NK_CELL_WALL) continue;
               if (!q || p->room[q].pub || rk_outdoor(p->room[q].kind) || rk_circulation(p->room[q].kind) || p->room[q].kind != RK_CHANGING) ok = 0; } }
       s.can[PO_ARMS] = ok; if (!ok) nb_note(NF_NORM, arm ? "the weapons room opens somewhere other than the changing room, or has a window" : "no weapons room"); }
+    // ---- OBSERVED: one-way glass into every interview room from an observer's room; no plain glass ----
+    { static uint8_t post[NB_MAXROOM]; memset(post, 0, sizeof post);
+      for (int i = 0; i < p->nthing; i++) if (p->thing[i].type == NKP_FURN_OBSERVER) post[p->c[p->thing[i].z][p->thing[i].y][p->thing[i].x].room] = 1;
+      int bad = 0, n = 0;
+      for (int r = 1; r < p->nroom; r++) { if (p->room[r].kind != RK_INTERVIEW || !p->room[r].cells) continue; n++;
+          int z = p->room[r].z, eye = 0, plain = 0;
+          for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { const NbCell *c = &p->c[z][y][x]; if (c->cell != NK_CELL_WINDOW || !nb_door_of(p, r, x, y, z)) continue;
+              int obs = 0; for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d]; if (!pf_in(p, nx, ny, z)) continue; int q = p->c[z][ny][nx].room; if (q && q != r && p->room[q].kind == RK_OBSERVATION) obs = q; }
+              if (!obs) continue;
+              if (c->wallMat == NKP_MAT_ONEWAY && post[obs]) eye = 1; else plain = 1; }
+          if (!eye || plain) bad++; }
+      s.can[PO_OBSERVED] = n && !bad;
+      if (!s.can[PO_OBSERVED]) nb_note(NF_NORM, !n ? "no interview rooms" : "an interview room nobody watches through one-way glass"); }
     return s;
 }
 // ---------- BAR norms (unitShop SHOP_BAR: a kroeg, or a club with a dance floor) ----------

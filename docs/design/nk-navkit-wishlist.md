@@ -21,7 +21,7 @@ A material navkit has no MaterialType for.
 |---|---|---|---|
 | **CONCRETE** | 37 of 40 | 13,303 (brutalist slab) | all but camping, castle, kommunalka |
 | **BOARDS** | 2 of 40 | 236 (anti-kraak office block) | squatted portiekflat, anti-kraak office block |
-| **ONE_WAY_GLASS** | 1 of 40 | 235 (casino) | casino |
+| **ONE_WAY_GLASS** | 2 of 40 | 235 (casino) | police station, casino |
 
 ## Cells
 
@@ -67,6 +67,7 @@ A thing navkit has no FurnitureType for.
 | **COUCH** | 3 of 40 | 31 (hospital) | GP practice, hospital, police station |
 | **CHILLER** | 2 of 40 | 36 (supermarket) | supermarket, night shop |
 | **CAMP_STOVE** | 2 of 40 | 12 (camping) | camping, squatted portiekflat |
+| **OBSERVER_POST** | 2 of 40 | 5.6 (casino) | police station, casino |
 | **SAFE** | 2 of 40 | 4.5 (coffeeshop) | coffeeshop, casino |
 | **PORTER_DESK** | 2 of 40 | 1 (office block) | office block, anti-kraak office block |
 | **HOSPITAL_BED** | 1 of 40 | 137 (hospital) | hospital |
@@ -79,7 +80,6 @@ A thing navkit has no FurnitureType for.
 | **GAMING_TABLE** | 1 of 40 | 15 (casino) | casino |
 | **BELT** | 1 of 40 | 12 (supermarket) | supermarket |
 | **SPIRITS_CABINET** | 1 of 40 | 8 (night shop) | night shop |
-| **OBSERVER_POST** | 1 of 40 | 5.6 (casino) | casino |
 | **CART_BAY** | 1 of 40 | 3 (supermarket) | supermarket |
 | **TICKET_MACHINE** | 1 of 40 | 3 (station) | station |
 | **CUTTING_TABLE** | 1 of 40 | 2.5 (garment atelier) | garment atelier |
@@ -171,6 +171,7 @@ navkit's room detector has a handful of room types; these intended rooms come ou
 | gaming floor | 1 of 40 | casino |
 | gate passage | 1 of 40 | castle |
 | guard post | 1 of 40 | koepel prison |
+| observation room | 1 of 40 | police station |
 | operating theatre | 1 of 40 | hospital |
 | patient room | 1 of 40 | hospital |
 | patient transfer | 1 of 40 | hospital |

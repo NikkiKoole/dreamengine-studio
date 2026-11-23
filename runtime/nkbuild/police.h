@@ -8,7 +8,8 @@
 // between them. Back (the alley, low y) to front (the street, high y):
 //   the alley | the CUSTODY BLOCK: the GARAGE (the van drives in, the gate shuts: the sally port), the
 //   CELLS in a row along the back wall, the CELL CORRIDOR, then the CUSTODY DESK (every way in or out of the
-//   block passes it), the INTERVIEW ROOMS, the forensic doctor's room, the walled AIRING YARD |
+//   block passes it), two INTERVIEW ROOMS either side of the OBSERVATION room (one-way glass into each), the
+//   forensic doctor's room (7 cells), the walled AIRING YARD |
 //   the STAFF CORRIDOR (a side door) | the CHANGING ROOM with the WEAPONS ROOM behind it, the staff wc, the
 //   staff passage with the stair, the FRONT OFFICE (behind the counter window), a second stair |
 //   the REPORT ROOMS (a door from the hall for the victim, one from the staff passage for the officer),
@@ -69,19 +70,23 @@ static void police_build(Prefab *p, const PoliceLot *L) {
     pf_thing(p, NB_FURN, NKP_FURN_INTAKE_DESK, 11, 12, 0); pf_thing(p, NB_FURN, NK_FURN_CHAIR, 11, 11, 0);
     pf_thing(p, NB_FURN, NKP_FURN_SHELF, 9, 15, 0); pf_thing(p, NB_FURN, NKP_FURN_BENCH, 14, 15, 0);
     // the interview rooms (a table, the suspect, the lawyer, two detectives), the forensic doctor
-    int kmax = 0; while (19 + 5 * kmax <= AX0 - 2) kmax++;
-    if (AX0 - 2 - (15 + 5 * kmax) < 3 && kmax >= 3) kmax--;   // no room left over for the doctor: one interview room fewer
+    // two interview rooms (3 m) either side of the OBSERVATION room: one-way glass into each, an observer's
+    // post behind it (the detectives watch the interview; the suspect sees a mirror)
     int k = 0, wx = 15;
-    for (; k < kmax; k++) {
-        int a = 16 + 5 * k, r = po_room(p, RK_INTERVIEW, u, 0, 0);
-        po_fill(p, r, a, 11, a + 3, 15, 0, mC); gal_vwall(p, a + 4, 11, 15, 0, mB); wx = a + 4;
+    for (; k < 2; k++) {
+        int a = k ? 23 : 16, r = po_room(p, RK_INTERVIEW, u, 0, 0);
+        po_fill(p, r, a, 11, a + 2, 15, 0, mC); gal_vwall(p, a + 3, 11, 15, 0, mB); wx = a + 3;
         po_door(p, a + 1, 10, 0, u, REL);
-        pf_thing(p, NB_FURN, NK_FURN_TABLE, a + 1, 13, 0); pf_thing(p, NB_FURN, NK_FURN_TABLE, a + 2, 13, 0);
-        pf_thing(p, NB_FURN, NK_FURN_CHAIR, a + 1, 12, 0); pf_thing(p, NB_FURN, NK_FURN_CHAIR, a + 2, 12, 0);
-        pf_thing(p, NB_FURN, NK_FURN_CHAIR, a + 1, 14, 0); pf_thing(p, NB_FURN, NK_FURN_CHAIR, a + 2, 14, 0);
+        pf_thing(p, NB_FURN, NK_FURN_TABLE, a + 1, 12, 0); pf_thing(p, NB_FURN, NK_FURN_TABLE, a + 1, 13, 0);
+        pf_thing(p, NB_FURN, NK_FURN_CHAIR, a, 12, 0); pf_thing(p, NB_FURN, NK_FURN_CHAIR, a, 13, 0);
+        pf_thing(p, NB_FURN, NK_FURN_CHAIR, a + 2, 12, 0); pf_thing(p, NB_FURN, NK_FURN_CHAIR, a + 2, 13, 0);
     }
+    { int ob = po_room(p, RK_OBSERVATION, u, 0, 0);
+      po_fill(p, ob, 20, 11, 21, 15, 0, mC); gal_vwall(p, 22, 11, 15, 0, mB); po_door(p, 20, 10, 0, u, REL);
+      for (int y = 12; y <= 13; y++) { pf_set(p, 19, y, 0, NK_CELL_WINDOW, NKP_MAT_ONEWAY); pf_set(p, 22, y, 0, NK_CELL_WINDOW, NKP_MAT_ONEWAY); }
+      pf_thing(p, NB_FURN, NKP_FURN_OBSERVER, 20, 12, 0); pf_thing(p, NB_FURN, NKP_FURN_OBSERVER, 21, 13, 0); }
     po_interviews = k;
-    if (AX0 - 2 - wx >= 3) {   // the leftover: the forensic doctor's room
+    if (AX0 - 2 - wx >= 3) {   // the leftover (7 cells): the forensic doctor's room
         int r = po_room(p, RK_EXAM, u, 0, 0); po_doctor = 1;
         po_fill(p, r, wx + 1, 11, AX0 - 2, 15, 0, mC); po_door(p, wx + 2, 10, 0, u, REL);
         pf_thing(p, NB_FURN, NKP_FURN_COUCH, wx + 1, 14, 0); pf_thing(p, NB_FURN, NKP_FURN_COUCH, wx + 1, 15, 0); pf_thing(p, NB_FURN, NKP_FURN_SINK, AX0 - 2, 11, 0);

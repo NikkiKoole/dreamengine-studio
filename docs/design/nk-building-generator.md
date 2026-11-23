@@ -958,6 +958,55 @@ by a pier (drive), the french doors bricked up (terrace), a side gate left unloc
 gate locked (doorbell), the en-suite given a door to the landing (en-suite), the kitchen only through the
 dining room (groceries). 200 villas clean, both styles.
 
+## The second reading: every building at night (`runtime/nkbuild/dark.h`, `nb_dark`)
+
+The first reading plans for the people a building is for. The second reads the same prefab at 23:00 for
+the people it doesn't plan for: the homeless looking for somewhere to sleep, the offender looking for
+somewhere to wait, the resident walking home. It follows the Dutch police's safe-housing label of 1996
+(Politiekeurmerk Veilig Wonen): eyes on the street, no hiding places, entrances shut at night, a short and
+watched way home. It describes; it never fails a build (the sweeps don't count it). In the cart: TAB to
+"night", and two lines in the verdict panel.
+
+- **NIGHT**: what a stranger reaches at 23:00: the street and the open ground, every common part left
+  unlocked, anything still open (a night shop, a shelter, a hospital's hall).
+- **WATCHED**: a cell some lit window looks at: a home's living room, kitchen or dining room, a room still
+  open to the public (it also watches its own floor), a staffed desk's room. The view starts just outside
+  the glass, runs outward up to 15 m, and stops at walls, hedges and trunks (glass and railings let it
+  through); a window upstairs sees the ground below but never under a roof (a gallery, a porch, an
+  underpass, the pilotis).
+- **HIDE**: a night cell nobody watches, boxed in on two sides or more (a corner, a niche, an alley).
+- **SLEEP**: a night cell under a roof, out of the wind on two sides, dry, not a stair: a rough sleeper's
+  spot; counted again when nobody watches it.
+- **ROUTE**: each household's way home: the shortest walk at 23:00 from the street to its first private
+  room, with its own keys. Its blind metres count only what a stranger could stand on (behind a locked
+  entrance nobody waits); the door that matters is the first one a stranger can't pass (keys out, back to
+  the street), overlooked if the spot in front of it is watched.
+
+**The safe-housing reading**, where people live: ENTRANCE (no common part open to strangers at night),
+FRONT DOORS (every household's first locked door overlooked), WAY HOME (none with more than 15 m unwatched),
+HIDING (no hiding spot beside a way home).
+
+What it says about what we built, and why that is right: the galerijflat's and the portiekflat's
+entrances are not overlooked (the galerij's sits under the gallery in a plinth of storage boxes, the
+portiek's in a porch whose side walls hide it: both are the typologies' known faults, the ones the label
+was written against); the Unite's are under the pilotis; the khrushchyovka, the microrayon, the brownstones
+and the villa pass. The business districts are dark at night (the office block 4% watched: Jane Jacobs's
+point). Leave a galerij's street doors unlocked and it turns into 177 sleeping spots and 173 hiding places,
+its ways home 34 m in the dark. Proven to respond (`neg29`): those unlocked doors, a brownstone row's lower
+front windows bricked up (front doors, hiding), hedges along a villa's front path (hiding beside the way
+home), a villa without windows on the street side (front doors).
+
+**Next, the city's underside** (places the second reading wants to read; proposed, in this order): a
+POLICE STATION (the public desk, holding cells, interview rooms, the arrested brought in by a back way
+that never crosses the public), a COFFEESHOP (the tolerated front door, the illegal back door), a
+DERELICT / SQUAT mode for every generator (boarded windows, forced doors, the services cut off), a DAY
+CENTRE for the homeless (the shelter closes at 9:00: showers, lockers, a laundry, a postal address). After
+those: a drug house (a mode for a flat), lock-up garages and a chop shop, a nightclub with a door policy,
+a gambling hall, window brothels (as a regulated workplace whose norms can be broken), a bank branch, a
+petrol station with a night window, a courthouse (defendants, public, witnesses and judges on routes that
+never meet), a women's shelter (a secret address, controlled entry, a way out the back), a locked
+psychiatric ward, an underpass and a multi-storey car park.
+
 ## Variation (the seed decides the building, not just the furniture)
 
 Until the castle, the seed mostly moved doors and furniture; the shelter, the prison and the station

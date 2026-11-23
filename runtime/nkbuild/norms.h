@@ -646,7 +646,7 @@ static NbStationScore nb_station(const Prefab *p) {
 // ---------- MALL norms: the landlord's half of a shopping mall (each tenant is judged by access.h) ----------
 //   PUBLIC    at noon the public walks only into public rooms (never the service corridor, a stair, the staff room)
 //   HOURS     at noon every tenant's till and goods are in reach; at 19:00 the arcade is open but the
-//             shops are shut; at 22:00 the public gets in nowhere
+//             non-food shops are shut (food stalls and a supermarket may trade on); at 22:00 nowhere
 //   STAIRS    every upstairs shop floor reached on foot by the mall's own stairs and escalators (lifts out of
 //             order; a department store's inside stair doesn't count)
 //   STEPFREE  every upstairs shop floor reached without a step (a lift)
@@ -726,7 +726,7 @@ static NbMallScore nb_mall(const Prefab *p) {
     for (int r = 1; r < p->nroom; r++) if (ml_reached[r]) {
         if (p->room[r].kind == RK_ARCADE) arcadeOpen = 1;
         int u = p->room[r].unit;
-        if (p->room[r].kind == RK_SHOP && u > 0 && p->unitShop[u] != SHOP_SNACKBAR + 1) shopOpen = 1; }
+        if (p->room[r].kind == RK_SHOP && u > 0 && p->unitShop[u] != SHOP_SNACKBAR + 1 && p->unitShop[u] != SHOP_SUPERMARKET + 1) shopOpen = 1; }   // food may trade late
     if (!arcadeOpen) { hoursOk = 0; nb_note(NF_NORM, "the arcade shut at 19:00 (the food stalls are still open)"); }
     if (shopOpen) { hoursOk = 0; nb_note(NF_NORM, "a shop still open to the public at 19:00"); }
     ml_walk(p, 22, 0, 0);

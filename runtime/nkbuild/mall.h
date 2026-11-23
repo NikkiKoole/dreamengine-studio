@@ -32,7 +32,7 @@ static void mall_fill(Prefab *p, int r, int z, int a, int y0, int b, int y1) { f
 static void mall_shop(Prefab *p, NbRng *rg, int u, int z, int a, int b, int open, int close) {
     (void)rg;
     const int mBrick = NK_MAT_BRICK;
-    int kind = p->unitShop[u] - 1, dept = kind == SHOP_DEPT, food = kind == SHOP_SNACKBAR;
+    int kind = p->unitShop[u] - 1, dept = kind == SHOP_DEPT || kind == SHOP_SUPERMARKET, food = kind == SHOP_SNACKBAR, stair = kind == SHOP_DEPT;
     int stock = mall_room(p, RK_STOCK, u, z, 0, 0), shop = mall_room(p, RK_SHOP, u, z, 1, 0);
     mall_fill(p, stock, z, a, MALL_ST0, b, MALL_ST1); mall_fill(p, shop, z, a, MALL_SH0, b, MALL_SH1);
     gal_hwall(p, a, b, MALL_YS, z, mBrick);
@@ -56,7 +56,8 @@ static void mall_shop(Prefab *p, NbRng *rg, int u, int z, int a, int b, int open
     for (int y = MALL_SH0 + 1; y <= MALL_SH0 + 4; y++) { pf_thing(p, NB_FURN, NKP_FURN_SHELF, a, y, z); pf_thing(p, NB_FURN, NKP_FURN_SHELF, b, y, z); }
     if (dept) {
         // a stair inside: up from the ground floor's sales floor (ramp N at a+2, row 14; arrive row 13 above)
-        if (z == 0) { pf_set(p, a + 2, MALL_SH0 + 4, 0, NK_CELL_RAMP_N, NKP_MAT_CONCRETE); pf_at(p, a + 2, MALL_SH0 + 4, 0)->room = shop; }
+        if (!stair) ;   // a supermarket: one storey
+        else if (z == 0) { pf_set(p, a + 2, MALL_SH0 + 4, 0, NK_CELL_RAMP_N, NKP_MAT_CONCRETE); pf_at(p, a + 2, MALL_SH0 + 4, 0)->room = shop; }
         else { NbCell *c = pf_at(p, a + 2, MALL_SH0 + 4, z); c->flags &= ~NB_FLOOR; c->room = 0; }
         for (int x = a + 5; x + 1 <= b - 3; x += 4)            // gondolas, 2 m aisles
             for (int y = MALL_SH0 + 1; y <= MALL_SH0 + 3; y++) { pf_thing(p, NB_FURN, NKP_FURN_SHELF, x, y, z); pf_thing(p, NB_FURN, NKP_FURN_SHELF, x + 1, y, z); }
@@ -134,7 +135,10 @@ static void mall_build(Prefab *p, const MallLot *L) {
     NB_GEN("anchor %s %d m, escalators %s, %d entrances, shops about %d m", mirror ? "left" : "right", AW,
            shift < -W / 30 ? (mirror ? "right of centre" : "left of centre") : shift > W / 30 ? (mirror ? "left of centre" : "right of centre") : "central", nent, mall_tw);
     int r0 = ax0 - 4;                                                  // the second fire stair r0..r0+2
-    int bx0 = xa + 4, bx1 = bx0 + 7, c0 = bx1 + 2, d0 = c0 + 7, t0 = d0 + 7;   // staff/wc/toilets, two stalls, tenants from t0
+    // a second anchor (a big mall): a supermarket on the ground floor at the far end, tenants above it
+    int two = W >= 104 && nb_pick(rg, 2), A2 = two ? 14 + nb_pick(rg, 3) : 0;
+    if (two) NB_GEN(", a supermarket at the far end (%d m)", A2);
+    int bx0 = xa + 4 + (two ? A2 + 1 : 0), bx1 = bx0 + 7, c0 = bx1 + 2, d0 = c0 + 7, t0 = d0 + 7;   // staff/wc/toilets, two stalls, tenants from t0
     for (int z = 0; z < 2; z++) {
         mall_stair(p, xa, z, G, 1); mall_stair(p, r0, z, G, 0);
         gal_vwall(p, xa + 3, MALL_ST0, MALL_SH1, z, mBrick); gal_vwall(p, r0 - 1, MALL_ST0, MALL_SH1, z, mBrick); gal_vwall(p, r0 + 3, MALL_ST0, MALL_SH1, z, mBrick);
@@ -163,9 +167,14 @@ static void mall_build(Prefab *p, const MallLot *L) {
         mall_shop(p, rg, u, 0, a, b, 11, 20); gal_vwall(p, b + 1, MALL_ST0, MALL_SH1, 0, mBrick);
         mall_tenants++;
     }
-    // tenants: ground floor from t0, upstairs from bx0, both up to the second fire stair
+    if (two) {   // the supermarket: shelves, gondolas, two tills, open 08-20
+        int u = ++p->nunit; p->unitPeople[u] = 0; p->unitShop[u] = SHOP_SUPERMARKET + 1; p->unitGroup[u] = 1;
+        mall_shop(p, rg, u, 0, xa + 4, xa + 3 + A2, 8, 20); gal_vwall(p, xa + 4 + A2, MALL_ST0, MALL_SH1, 0, mBrick);
+        mall_tenants++;
+    }
+    // tenants: ground floor from t0, upstairs from the first fire stair, both up to the second one
     for (int z = 0; z < 2; z++) {
-        int s0[16], s1[16], n = mall_split(z ? bx0 : t0, r0 - 2, s0, s1);
+        int s0[16], s1[16], n = mall_split(z ? xa + 4 : t0, r0 - 2, s0, s1);
         for (int i = 0; i < n; i++) {
             int u = ++p->nunit; p->unitPeople[u] = 0; p->unitGroup[u] = 1;
             p->unitShop[u] = MALL_KINDS[nb_rnd(rg, (int)(sizeof MALL_KINDS / sizeof MALL_KINDS[0]))] + 1;
@@ -175,7 +184,7 @@ static void mall_build(Prefab *p, const MallLot *L) {
         }
     }
     // ---- the arcade's furniture: the food court at the left, benches and bins further on ----
-    for (int x = xa + 6; x + 2 < e0 - 3 && x <= xa + 26; x += 5) {
+    for (int x = bx0 + 2; x + 2 < e0 - 3 && x <= bx0 + 22; x += 5) {
         int ty = MALL_AR0 + 4;
         pf_thing(p, NB_FURN, NK_FURN_TABLE, x, ty, 0);
         pf_thing(p, NB_FURN, NK_FURN_CHAIR, x - 1, ty, 0); pf_thing(p, NB_FURN, NK_FURN_CHAIR, x + 1, ty, 0);

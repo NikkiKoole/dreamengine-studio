@@ -23,7 +23,7 @@
 static uint8_t nb_walked[NB_Z][NB_H][NB_W];
 static uint8_t nb_avoid[NB_Z][NB_H][NB_W];   // WALK_NO_PAY / WALK_SEEDED: cells this walker can't use
 static uint8_t nb_seed[NB_Z][NB_H][NB_W];    // WALK_SEEDED: where the walk starts
-enum { WALK_ALL_EDGES, WALK_FROM_BACK,       // FROM_BACK also keeps out of public rooms (no stock through the customers)
+enum { WALK_ALL_EDGES, WALK_FROM_BACK,       // FROM_BACK: a delivery: only outdoors and goods rooms (rk_goods), never public
        WALK_NO_PAY,                          // a stranger who never passes a till or goes the wrong way through a turnstile
        WALK_SEEDED };                        // from the nb_seed cells, avoiding nb_avoid (food from the kitchen)
 
@@ -39,7 +39,7 @@ static void nb_walk(const Prefab *p, int key, int from) {
     memset(nb_walked, 0, sizeof nb_walked);
     int head = 0, tail = 0;
 #define NW_OK(X, Y, Z) (pf_in(p, X, Y, Z) && !nb_walked[Z][Y][X] && pf_walkable(p, X, Y, Z) && nb_door_open_for(p, &p->c[Z][Y][X], key) && \
-        !(from == WALK_FROM_BACK && p->c[Z][Y][X].room && p->room[p->c[Z][Y][X].room].pub) && !((from == WALK_NO_PAY || from == WALK_SEEDED) && nb_avoid[Z][Y][X]))
+        !(from == WALK_FROM_BACK && p->c[Z][Y][X].room && (p->room[p->c[Z][Y][X].room].pub || !rk_goods(p->room[p->c[Z][Y][X].room].kind))) && !((from == WALK_NO_PAY || from == WALK_SEEDED) && nb_avoid[Z][Y][X]))
 #define NW_PUSH(X, Y, Z) do { if (NW_OK(X, Y, Z)) { nb_walked[Z][Y][X] = 1; qx[tail] = X; qy[tail] = Y; qz[tail++] = Z; } } while (0)
     if (from == WALK_FROM_BACK) for (int x = 0; x < p->w; x++) NW_PUSH(x, 0, 0);   // the alley / service yard
     else if (from == WALK_SEEDED) { for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) if (nb_seed[z][y][x]) NW_PUSH(x, y, z); }
@@ -199,9 +199,9 @@ static NbAccessScore nb_access(const Prefab *p) {
             for (int d = 0; d < 4; d++) if (nb_cart_cell(p, t->x + dx[d], t->y + dy[d], t->z)) okc = 1;
             if (!okc) cartBad++;
         )
-        int horeca = shop_horeca(p->unitShop[u] - 1);
-        nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DELIVER] = 1;
-        nb_shop_need[u][SC_DISPLAY] = !horeca;   // a cafe serves; it doesn't show goods to take away
+        int horeca = shop_horeca(p->unitShop[u] - 1), factory = p->unitShop[u] - 1 == SHOP_FACTORY;
+        nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DELIVER] = !factory;   // a factory: flow.h judges goods in/out
+        nb_shop_need[u][SC_DISPLAY] = !horeca && !factory;   // a cafe serves; it doesn't show goods to take away
         nb_shop_can[u][SC_SELL] = sell;
         nb_shop_need[u][SC_SEATS] = seats > 0; nb_shop_can[u][SC_SEATS] = seats > 0 && !seatsBad;
         if (seatsBad) for (int k = 0; k < seatsBad; k++) nb_note(NF_BUG, "a guest seat no one can use");

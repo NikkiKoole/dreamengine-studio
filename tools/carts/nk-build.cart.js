@@ -1,7 +1,7 @@
 // config for nk-build.c — the building-kind toolbar icons, drawn with sprite-draw.js.
 // The world itself is drawn procedurally (cells, glyphs); these sprites are CHROME: one 16x16
 // pixel icon per building kind in the top bar, slot == the cart's bkind:
-//   0 galerijflat · 1 street row · 2 supermarket · 3 portiekflat · 4 cafe (bar order: 0 3 1 4 2)
+//   0 galerijflat · 1 street row · 2 supermarket · 3 portiekflat · 4 cafe · 5 factory (bar order: 0 3 1 4 2 5)
 // Transparent bg = index 0 (the colorkey); outlines use 16.
 // pico32 indices used: 4 brown · 5 dk-grey · 6 lt-grey · 7 white · 8 red · 9 orange · 10 yellow
 // · 11 green · 12 blue · 13 indigo · 20 dk-brown · 22 med-grey · 23 lt-yellow · 24 dk-red · 28 true blue.
@@ -88,8 +88,22 @@ function icon_cafe() {
   return flat(outlined(g))
 }
 
+// 5: a factory — a sawtooth roof of north lights, a tall chimney with a puff of smoke, a loading door
+function icon_factory() {
+  const g = blank()
+  rectfill(g, 1, 8, 14, 14, 22)                // the hall
+  for (let i = 0; i < 4; i++) trifill(g, 1 + i * 3, 8, 4 + i * 3, 8, 4 + i * 3, 5, 6)   // sawtooth roof
+  for (let i = 0; i < 4; i++) line(g, 4 + i * 3, 5, 4 + i * 3, 8, 12)                  // the north lights
+  rectfill(g, 12, 1, 13, 8, 24)                // the chimney
+  pixel(g, 13, 0, 6); pixel(g, 14, 0, 7); pixel(g, 15, 1, 6)                        // smoke
+  rectfill(g, 3, 10, 7, 14, 5); line(g, 3, 11, 7, 11, 22); line(g, 3, 13, 7, 13, 22)  // roller door
+  rectfill(g, 10, 10, 12, 11, 10)              // a lit window
+  line(g, 0, 15, 15, 15, 5)
+  return flat(outlined(g))
+}
+
 module.exports = {
   screenW: 480, screenH: 300, scale: 3,
   cellW: 16, cellH: 16,
-  sprites: { 0: icon_galerij(), 1: icon_row(), 2: icon_market(), 3: icon_portiek(), 4: icon_cafe() },
+  sprites: { 0: icon_galerij(), 1: icon_row(), 2: icon_market(), 3: icon_portiek(), 4: icon_cafe(), 5: icon_factory() },
 }

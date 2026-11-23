@@ -48,6 +48,74 @@ enum {
     NK_WS_TYPE_COUNT
 };
 
+// ---------- mirror: navkit src/entities/items.h ItemType (NONE = -1) ----------
+enum {
+    NK_ITEM_NONE = -1, NK_ITEM_RED, NK_ITEM_GREEN, NK_ITEM_BLUE, NK_ITEM_ROCK, NK_ITEM_BLOCKS, NK_ITEM_LOG,
+    NK_ITEM_SAPLING, NK_ITEM_LEAVES, NK_ITEM_DIRT, NK_ITEM_CLAY, NK_ITEM_GRAVEL, NK_ITEM_SAND, NK_ITEM_PEAT,
+    NK_ITEM_PLANKS, NK_ITEM_STICKS, NK_ITEM_POLES, NK_ITEM_GRASS, NK_ITEM_DRIED_GRASS, NK_ITEM_BRICKS,
+    NK_ITEM_CHARCOAL, NK_ITEM_ASH, NK_ITEM_BARK, NK_ITEM_STRIPPED_LOG, NK_ITEM_SHORT_STRING, NK_ITEM_CORDAGE,
+    NK_ITEM_BERRIES, NK_ITEM_DRIED_BERRIES, NK_ITEM_BASKET, NK_ITEM_CLAY_POT, NK_ITEM_CHEST, NK_ITEM_PLANK_BED,
+    NK_ITEM_CHAIR, NK_ITEM_SHARP_STONE, NK_ITEM_DIGGING_STICK, NK_ITEM_STONE_AXE, NK_ITEM_STONE_PICK,
+    NK_ITEM_STONE_HAMMER, NK_ITEM_CARCASS, NK_ITEM_RAW_MEAT, NK_ITEM_COOKED_MEAT, NK_ITEM_HIDE, NK_ITEM_ROOT,
+    NK_ITEM_ROASTED_ROOT, NK_ITEM_DRIED_ROOT, NK_ITEM_COMPOST, NK_ITEM_WHEAT_SEEDS, NK_ITEM_LENTIL_SEEDS,
+    NK_ITEM_FLAX_SEEDS, NK_ITEM_WHEAT, NK_ITEM_LENTILS, NK_ITEM_FLAX_FIBER, NK_ITEM_FLOUR, NK_ITEM_BREAD,
+    NK_ITEM_COOKED_LENTILS, NK_ITEM_CLOTH, NK_ITEM_LINEN, NK_ITEM_LEATHER, NK_ITEM_GRASS_TUNIC, NK_ITEM_FLAX_TUNIC,
+    NK_ITEM_LEATHER_VEST, NK_ITEM_LEATHER_COAT, NK_ITEM_WATER, NK_ITEM_HERBAL_TEA, NK_ITEM_BERRY_JUICE, NK_ITEM_MUD,
+    NK_ITEM_COB, NK_ITEM_REEDS, NK_ITEM_REED_MAT, NK_ITEM_GLASS, NK_ITEM_LYE, NK_ITEM_MORTAR, NK_ITEM_BOILED_WATER,
+    NK_ITEM_SANDWICH,
+    NK_ITEM_TYPE_COUNT
+};
+static const char *nk_item_name(int i) {
+    switch (i) {
+    case NK_ITEM_LOG: return "logs"; case NK_ITEM_PLANKS: return "planks"; case NK_ITEM_CHAIR: return "chairs";
+    case NK_ITEM_PLANK_BED: return "beds"; case NK_ITEM_CLAY: return "clay"; case NK_ITEM_BRICKS: return "bricks";
+    case NK_ITEM_CHARCOAL: return "charcoal"; case NK_ITEM_DRIED_GRASS: return "dried grass";
+    case NK_ITEM_SHORT_STRING: return "string"; case NK_ITEM_CORDAGE: return "cordage"; case NK_ITEM_CLOTH: return "cloth";
+    case NK_ITEM_GRASS_TUNIC: return "tunics"; case NK_ITEM_NONE: return "-";
+    }
+    return "item";
+}
+
+// ---------- mirror: navkit workshops.c workshopDefs[].width/height/template ----------
+// '#' machinery (blocks), 'X' work tile, 'O' output tile, 'F' fuel tile, '.' floor (all but '#' walkable)
+typedef struct { int w, h; const char *t; } NkWsTemplate;
+static const NkWsTemplate NK_WS_TEMPLATE[] = {
+    [NK_WS_STONECUTTER] = { 3, 3, "###" "#XO" "..#" }, [NK_WS_SAWMILL] = { 3, 3, "#O#" ".X." "#.." },
+    [NK_WS_KILN] = { 3, 3, "#F#" "#XO" "###" },        [NK_WS_CHARCOAL_PIT] = { 2, 2, "FX" "O." },
+    [NK_WS_HEARTH] = { 2, 2, "FX" "O." },              [NK_WS_DRYING_RACK] = { 2, 2, "#X" "O." },
+    [NK_WS_ROPE_MAKER] = { 2, 2, "#X" "O." },          [NK_WS_CARPENTER] = { 3, 3, ".O." "#X#" "..." },
+    [NK_WS_CAMPFIRE] = { 2, 1, "FX" },                 [NK_WS_GROUND_FIRE] = { 1, 1, "F" },
+    [NK_WS_BUTCHER] = { 1, 1, "X" },                   [NK_WS_COMPOST_PILE] = { 2, 1, "XO" },
+    [NK_WS_QUERN] = { 1, 1, "X" },                     [NK_WS_LOOM] = { 2, 1, "XO" },
+    [NK_WS_TANNING_RACK] = { 2, 1, "XO" },             [NK_WS_TAILOR] = { 2, 1, "XO" },
+    [NK_WS_MUD_MIXER] = { 2, 1, "XO" },                [NK_WS_STOVE] = { 1, 1, "X" },
+    [NK_WS_COUNTER] = { 1, 1, "X" },
+};
+static char nk_ws_tile(int type, int tx, int ty) { const NkWsTemplate *T = &NK_WS_TEMPLATE[type]; return T->t[ty * T->w + tx]; }
+
+// ---------- mirror: the navkit recipes the factory chains use (workshops.c <ws>Recipes[idx]) ----------
+// A bill on a workshop = a recipe index into that workshop's list. fuel = the recipe burns fuel (F tile).
+typedef struct { int ws, idx; const char *arr, *name; int in, inN, out, outN, fuel; } NkRecipe;
+static const NkRecipe NK_RECIPES[] = {
+    { NK_WS_SAWMILL,    0, "sawmillRecipes",   "Saw Planks",      NK_ITEM_LOG,          1, NK_ITEM_PLANKS,       4, 0 },
+    { NK_WS_CARPENTER,  0, "carpenterRecipes", "Craft Plank Bed", NK_ITEM_PLANKS,       4, NK_ITEM_PLANK_BED,    1, 0 },
+    { NK_WS_CARPENTER,  1, "carpenterRecipes", "Craft Chair",     NK_ITEM_PLANKS,       2, NK_ITEM_CHAIR,        1, 0 },
+    { NK_WS_KILN,       0, "kilnRecipes",      "Fire Bricks",     NK_ITEM_CLAY,         1, NK_ITEM_BRICKS,       2, 1 },
+    { NK_WS_ROPE_MAKER, 1, "ropeMakerRecipes", "Twist Grass",     NK_ITEM_DRIED_GRASS,  4, NK_ITEM_SHORT_STRING, 2, 0 },
+    { NK_WS_ROPE_MAKER, 2, "ropeMakerRecipes", "Braid Cordage",   NK_ITEM_SHORT_STRING, 3, NK_ITEM_CORDAGE,      1, 0 },
+    { NK_WS_LOOM,       1, "loomRecipes",      "Weave from Cordage", NK_ITEM_CORDAGE,   2, NK_ITEM_CLOTH,        1, 0 },
+    { NK_WS_TAILOR,     0, "tailorRecipes",    "Sew Grass Tunic", NK_ITEM_CLOTH,        3, NK_ITEM_GRASS_TUNIC,  1, 0 },
+};
+#define NK_NRECIPES ((int)(sizeof NK_RECIPES / sizeof NK_RECIPES[0]))
+static const NkRecipe *nk_recipe(int ws, int idx) {
+    for (int i = 0; i < NK_NRECIPES; i++) if (NK_RECIPES[i].ws == ws && NK_RECIPES[i].idx == idx) return &NK_RECIPES[i];
+    return 0;
+}
+static int nk_is_fuel(int item) { return item == NK_ITEM_CHARCOAL || item == NK_ITEM_LOG || item == NK_ITEM_PEAT || item == NK_ITEM_STICKS; }
+
+// ---------- mirror: navkit src/entities/belts.h BeltDir ----------
+enum { NK_BELT_N, NK_BELT_E, NK_BELT_S, NK_BELT_W, NK_BELT_UP, NK_BELT_DOWN };
+
 // ---------- mirror: navkit src/entities/furniture.h CapabilityFlag (BUILT: a bitmask per cell) ----------
 enum { NK_CAPF_NONE = 0, NK_CAPF_PREP_SURFACE = 1 << 0, NK_CAPF_WATER_SOURCE = 1 << 1 };
 // ---------- mirror: navkit docs/todo/architecture/capability-based-tasks.md CapabilityType ----------
@@ -77,7 +145,7 @@ enum {
     NKP_FURN_BATH, NKP_FURN_SINK, NKP_FURN_FRIDGE, NKP_FURN_BIKE_RACK, NKP_FURN_MAILBOX,
     NKP_FURN_TILL, NKP_FURN_SHELF, NKP_FURN_CRATE, NKP_FURN_OVEN, NKP_FURN_FRYER,
     NKP_FURN_CHECKOUT, NKP_FURN_BELT, NKP_FURN_CHILLER, NKP_FURN_CART_BAY, NKP_FURN_BOTTLE_MACHINE,
-    NKP_FURN_BEER_TAP,
+    NKP_FURN_BEER_TAP, NKP_FURN_LOCKER,
     NKP_FURN_END
 };
 #define NK_IS_PROPOSED(id) ((id) >= NK_PROPOSED)
@@ -100,7 +168,7 @@ static const char *nk_furn_name(int f) {
     static const char *n[] = { "-","leaf pile","grass pile","plank bed","chair","toilet","table","tap" };
     static const char *p[] = { "DOUBLE_BED","WARDROBE","DESK","SOFA","TV","BATH","SINK","FRIDGE",
         "BIKE_RACK","MAILBOX","TILL","SHELF","CRATE","OVEN","FRYER","CHECKOUT","BELT","CHILLER","CART_BAY",
-        "BOTTLE_MACHINE","BEER_TAP" };
+        "BOTTLE_MACHINE","BEER_TAP","LOCKER" };
     if (f >= NK_PROPOSED && f < NKP_FURN_END) return p[f - NK_PROPOSED];
     return (f >= 0 && f < NK_FURN_TYPE_COUNT) ? n[f] : "?";
 }
@@ -146,28 +214,36 @@ typedef struct {
 
 enum { NB_FURN, NB_WS };
 typedef struct { uint8_t kind, type; int8_t x, y, z; } NbThing;     // furniture or 1x1 workshop
-typedef struct { int8_t x, y, z, w, h; } NbPile;                    // stockpile zone (navkit Stockpile)
+typedef struct { int8_t x, y, z, w, h; int8_t nitem; int8_t item[4]; } NbPile;   // stockpile zone (navkit Stockpile);
+                                                    // nitem 0 = takes anything, else SetStockpileFilter allows only item[]
+// a multi-cell workshop (navkit CreateWorkshop at its template's top-left), with one bill and the
+// hopper stockpile its crafter takes from (LinkStockpileToWorkshop); recipe = the bill's index
+typedef struct { uint8_t type; int8_t x, y, z; int8_t recipe; int16_t hopper; } NbWorks;
+typedef struct { int8_t x, y, z; uint8_t dir; } NbBelt;              // navkit PlaceBelt
 
 enum {  // intended room kinds: the generator's words, NOT navkit's (navkit has 6 room types)
     RK_NONE, RK_LIVING, RK_KITCHEN, RK_BEDROOM, RK_BATH, RK_WC, RK_HALL, RK_STORAGE, RK_BIKES,
     RK_LOBBY, RK_STAIR, RK_GALLERY, RK_BALCONY, RK_ROOF, RK_SHOP, RK_STOCK, RK_BAKEHOUSE, RK_GARDEN,
-    RK_STAFF, RK_OFFICE, RK_CAFE, RK_PROKITCHEN, RK_TOILETS, RK_TERRACE, RK_COUNT
+    RK_STAFF, RK_OFFICE, RK_CAFE, RK_PROKITCHEN, RK_TOILETS, RK_TERRACE, RK_WORKHALL, RK_CHANGING, RK_YARD, RK_COUNT
 };
 static const char *rk_name(int k) {
     static const char *n[] = { "-","living","kitchen","bedroom","bathroom","wc","hall","storage",
-        "bike shed","lobby","stairs","gallery","balcony","roof","shop","stockroom","bakehouse","garden","staff room","office","cafe","cafe kitchen","toilet lobby","terrace" };
+        "bike shed","lobby","stairs","gallery","balcony","roof","shop","stockroom","bakehouse","garden","staff room","office","cafe","cafe kitchen","toilet lobby","terrace","work hall","changing room","yard" };
     return (k >= 0 && k < RK_COUNT) ? n[k] : "?";
 }
-static int rk_outdoor(int k) { return k == RK_GALLERY || k == RK_BALCONY || k == RK_ROOF || k == RK_GARDEN || k == RK_TERRACE; }
+static int rk_outdoor(int k) { return k == RK_GALLERY || k == RK_BALCONY || k == RK_ROOF || k == RK_GARDEN || k == RK_TERRACE || k == RK_YARD; }
+// rooms goods may be carried through on a delivery (never an office, a corridor or a shop floor)
+static int rk_goods(int k)   { return k == RK_STOCK || k == RK_BAKEHOUSE || k == RK_WORKHALL || k == RK_GARDEN || k == RK_YARD || k == RK_PROKITCHEN; }
 static int rk_work(int k)    { return k == RK_SHOP || k == RK_STOCK || k == RK_BAKEHOUSE || k == RK_STAFF || k == RK_OFFICE ||
-                                     k == RK_CAFE || k == RK_PROKITCHEN || k == RK_TOILETS || k == RK_TERRACE; }   // not part of a home
+                                     k == RK_CAFE || k == RK_PROKITCHEN || k == RK_TOILETS || k == RK_TERRACE ||
+                                     k == RK_WORKHALL || k == RK_CHANGING || k == RK_YARD; }   // not part of a home
 
 // unit = the household it belongs to (0 = the building's common parts); pub = open to the public
 typedef struct { uint8_t kind, pub, grp; int16_t unit; int8_t z; int16_t cells; } NbRoom;   // grp: whose group a shared room serves
 
-enum { SHOP_GROCER, SHOP_BAKER, SHOP_GREENGROCER, SHOP_SNACKBAR, SHOP_SUPERMARKET, SHOP_CAFE, SHOP_COUNT };
+enum { SHOP_GROCER, SHOP_BAKER, SHOP_GREENGROCER, SHOP_SNACKBAR, SHOP_SUPERMARKET, SHOP_CAFE, SHOP_FACTORY, SHOP_COUNT };
 static int shop_horeca(int k) { return k == SHOP_SNACKBAR || k == SHOP_CAFE; }   // serve to eat/drink there, not goods to take
-static const char *shop_name(int k) { static const char *n[] = { "grocer", "bakery", "greengrocer", "snack bar", "supermarket", "cafe" }; return (k >= 0 && k < SHOP_COUNT) ? n[k] : "?"; }
+static const char *shop_name(int k) { static const char *n[] = { "grocer", "bakery", "greengrocer", "snack bar", "supermarket", "cafe", "factory" }; return (k >= 0 && k < SHOP_COUNT) ? n[k] : "?"; }
 
 // navkit's FurnitureDef has a `blocking` field (furniture.c: "a blocking cell would drop out of its
 // room"); none of its own furniture uses it yet. A shelf, a checkout, a belt DO block: you walk round
@@ -183,6 +259,8 @@ typedef struct {
     NbCell c[NB_Z][NB_H][NB_W];
     NbThing thing[NB_MAXTHING]; int nthing;
     NbPile pile[NB_MAXPILE];    int npile;
+    NbWorks works[64];          int nworks;
+    NbBelt belt[1024];          int nbelt;
     NbRoom room[NB_MAXROOM];    int nroom;   // room[0] unused
     int nunit, ndwell;                // units (dwellings) and how many are on dwelling floors
     uint8_t unitPeople[512];          // residents per unit (1-based), so navkit can spawn the household
@@ -253,6 +331,36 @@ static void pf_finish(Prefab *p) {
         const NbThing *t = &p->thing[i];
         if (nb_blocking(t->kind, t->type) && pf_in(p, t->x, t->y, t->z)) p->c[t->z][t->y][t->x].flags |= NB_BLOCKED;
     }
+    for (int i = 0; i < p->nworks; i++) {   // a workshop's '#' machinery tiles (navkit CELL_FLAG_WORKSHOP_BLOCK)
+        const NbWorks *w = &p->works[i]; const NkWsTemplate *T = &NK_WS_TEMPLATE[w->type];
+        for (int ty = 0; ty < T->h; ty++) for (int tx = 0; tx < T->w; tx++)
+            if (nk_ws_tile(w->type, tx, ty) == '#' && pf_in(p, w->x + tx, w->y + ty, w->z)) p->c[w->z][w->y + ty][w->x + tx].flags |= NB_BLOCKED;
+    }
+}
+// which workshop (index) has a tile on this cell, or -1; *tile gets its template char
+static int pf_works_at(const Prefab *p, int x, int y, int z, char *tile) {
+    for (int i = 0; i < p->nworks; i++) {
+        const NbWorks *w = &p->works[i]; const NkWsTemplate *T = &NK_WS_TEMPLATE[w->type];
+        if (w->z == z && x >= w->x && y >= w->y && x < w->x + T->w && y < w->y + T->h) {
+            if (tile) *tile = nk_ws_tile(w->type, x - w->x, y - w->y);
+            return i;
+        }
+    }
+    return -1;
+}
+static int pf_belt_at(const Prefab *p, int x, int y, int z) {
+    for (int i = 0; i < p->nbelt; i++) if (p->belt[i].x == x && p->belt[i].y == y && p->belt[i].z == z) return i;
+    return -1;
+}
+static int pf_pile_at(const Prefab *p, int x, int y, int z) {
+    for (int i = 0; i < p->npile; i++) { const NbPile *s = &p->pile[i];
+        if (s->z == z && x >= s->x && y >= s->y && x < s->x + s->w && y < s->y + s->h) return i; }
+    return -1;
+}
+static int pf_pile_takes(const NbPile *s, int item) {
+    if (!s->nitem) return 1;
+    for (int k = 0; k < s->nitem; k++) if (s->item[k] == item) return 1;
+    return 0;
 }
 
 // tiny deterministic RNG (splitmix64), so a seed is a building forever

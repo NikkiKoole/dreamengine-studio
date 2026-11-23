@@ -80,6 +80,15 @@ static void nb_detect(const Prefab *p) {
             }
         }
     }
+    // multi-cell workshops: navkit counts one in a room if any of its tiles lies in the room (rooms.c)
+    for (int i = 0; i < p->nworks; i++) {
+        const NbWorks *w = &p->works[i]; const NkWsTemplate *T = &NK_WS_TEMPLATE[w->type];
+        int id = 0;
+        for (int ty = 0; ty < T->h && !id; ty++) for (int tx = 0; tx < T->w && !id; tx++)
+            if (pf_in(p, w->x + tx, w->y + ty, w->z)) id = nb_det[w->z][w->y + ty][w->x + tx];
+        if (!id) continue;
+        if (nb_is_cook(w->type)) nb_dets[id].cook++; else if (nb_is_craft(w->type)) nb_dets[id].craft++;
+    }
     for (int i = 0; i < p->npile; i++) {
         const NbPile *s = &p->pile[i];
         for (int y = s->y; y < s->y + s->h; y++) for (int x = s->x; x < s->x + s->w; x++)
@@ -155,7 +164,8 @@ typedef struct { int rooms, ok, gap, bug, unitsReach, unitsStairs, units; } NbSc
 // What navkit SHOULD call each of our room kinds, if its vocabulary could say it.
 static int rk_expect(int k) {
     switch (k) { case RK_BEDROOM: return NT_BEDROOM; case RK_KITCHEN: return NT_KITCHEN;
-                 case RK_LIVING: return NT_DINING; case RK_STORAGE: return NT_STORAGE; default: return NT_GENERIC; }
+                 case RK_LIVING: return NT_DINING; case RK_STORAGE: return NT_STORAGE; case RK_WORKHALL: return NT_WORKSHOP;
+                 default: return NT_GENERIC; }
 }
 
 static NbScore nb_judge(Prefab *p) {

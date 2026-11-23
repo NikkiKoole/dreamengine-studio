@@ -9,7 +9,9 @@ above; B in the cart), with **access** (locks, public rooms) and **shop** checks
 pay / aisle / queue / staff / bottle checks; 0 failures over 200 mixed buildings (40 markets, 120
 rows, 20 flats). Fourth type works: the **portiekflat** (walk-up, a key per stairwell); 0 failures
 over 190 mixed buildings. Fifth: the **cafe** (public toilets, guest seats, serving from the kitchen);
-0 failures over 220 mixed buildings. Next: the small factory (see "Build order").
+0 failures over 220 mixed buildings. Sixth: the **factory** (navkit's own workshops joined by
+conveyor belts, a production check that simulates the goods); 0 failures over 230 mixed buildings.
+Next: the office block (see "Build order").
 
 ## What this is
 
@@ -223,11 +225,50 @@ supermarket joined it; it now picks from an explicit `ROW_SHOPS` list.
 New proposed vocabulary: BEER_TAP (a new capability, DRINKS); room kinds cafe, cafe kitchen, toilet
 lobby, terrace. navkit reads the cafe room as DINING (its tables and chairs), close to right.
 
+## Factory (`runtime/nkbuild/factory.h`, check `flow.h`)
+
+A one-storey 1999 works on a yard: the office annex on the street (entrance, office, canteen, wc,
+changing room with lockers), the work hall behind it, the yard at the back with a goods-in and a
+goods-out loading door. The production line is navkit's own, 1:1:
+- **multi-cell workshops** (`NbWorks`: type, top-left, one bill = a recipe index, the linked hopper),
+  with navkit's real templates (`#` machinery blocks, `X` work, `O` output, `F` fuel);
+- **belts** (`NbBelt`, navkit `BeltDir`); **stockpile filters** (`NbPile.item[]`, SetStockpileFilter);
+- three products, chains of navkit recipes: furniture (sawmill, carpenter), bricks (kiln, burns
+  charcoal), clothing (rope maker twice, loom, tailor).
+The mirror grew: navkit's `ItemType`, `BeltDir`, every workshop template, and the recipe rows used
+(`NK_RECIPES`), all checked by `tools/nkbuild-sync.js` (a planted template or recipe change is caught).
+
+Belts are routed by BFS through the hall with navkit's line rules built in: a line from a store
+starts straight out of it, a line from a workshop starts ON its output tile with no stockpile behind
+(it would pull that pile empty), every line ends facing into its pile; work and fuel approaches kept
+clear.
+
+**The production check** reads only the prefab and simulates the goods with navkit's belt rules
+(a line takes from the pile behind its start and what lies on its first cell; the pile at its end
+must accept the load or the line jams; a workshop runs when its linked hopper holds its recipe's
+input, plus fuel at its F tile). From the supply stores (filled by deliveries) to a fixed point:
+- **fed** every workshop gets its input; **carried** something takes each output away; **finished**
+  goods reach a store;
+- **workers** reach every work tile, fuel tile and hopper; **fuel** a fuel pile they can reach;
+- **goods in / out**: the raw and finished stores reachable from the yard by a delivery.
+Proven able to fail: a hopper filtered to the wrong item (jam, and everything downstream starves),
+one belt cell turned the wrong way (dumps on the floor), a workshop unlinked from its hopper, a wrong
+bill, the charcoal pile refiltered to clay, a hopper moved behind an output belt (the belt pulls it
+empty), all loading doors walled up.
+
+That last test found a hole in the DELIVERY walk, for every building: with the loading doors gone the
+"lorry" walked round to the office's front door and down the corridor. Deliveries now cross only
+outdoor ground and goods rooms (`rk_goods`: stockroom, bakehouse, work hall, garden, yard, cafe
+kitchen), never an office, corridor or shop floor.
+
+navkit names the work hall right (WORKSHOP: its rooms.c counts a crafting workshop with a tile in the
+room). New proposed vocabulary: LOCKER; room kinds work hall, changing room, yard.
+
 ## Build order (each one adds what later ones need)
 
 1. ~~Portiekflat~~: a key per entrance, ground-floor flats.
 2. ~~Cafe / eetcafe~~: public toilets, seats counted against guests, kitchen behind the bar serving out.
-3. **Small factory**: production chains (goods in, stations in order, goods out; navkit's workshops and
+3. ~~Small factory~~: production chains (goods in, stations in order, goods out; navkit's workshops and
    belts), loading docks, dirty zones.
 4. **Office block**: a reception desk that gates who goes further, desk workplaces, a second escape
    route for every room.

@@ -165,7 +165,7 @@ typedef struct { int rooms, ok, gap, bug, unitsReach, unitsStairs, units; } NbSc
 static int rk_expect(int k) {
     switch (k) { case RK_BEDROOM: return NT_BEDROOM; case RK_KITCHEN: return NT_KITCHEN;
                  case RK_LIVING: return NT_DINING; case RK_STORAGE: return NT_STORAGE; case RK_WORKHALL: return NT_WORKSHOP;
-                 case RK_DORM: return NT_BARRACKS; case RK_DINING: return NT_DINING;
+                 case RK_DORM: return NT_BARRACKS; case RK_DINING: return NT_DINING; case RK_CELL: return NT_BEDROOM;
                  default: return NT_GENERIC; }
 }
 

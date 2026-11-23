@@ -15,7 +15,8 @@ Seventh: the **garment atelier**, legal or a sweatshop, with workplace **norms**
 to BUG and GAP); legal ones break no norm, sweatshops exactly their six, over 80 ateliers. Next: the
 office block (see "Build order"). Eighth: the **camping** (an outdoor site; camping norms), 0 bugs and
 0 broken norms over 40 campings and 60 other buildings. Ninth: the **night shelter** (opening hours
-with a clock, an intake desk, two wings), 0 bugs and 0 broken norms over 40 shelters + 70 others.
+with a clock, an intake desk, two wings), 0 bugs and 0 broken norms over 40 shelters + 70 others. Tenth:
+the **prison** (the shelter inside out), 0 bugs and 0 broken norms over 30 prisons + 80 others.
 
 ## What this is
 
@@ -369,6 +370,36 @@ dining chairs gone. The checks found four generator bugs on the way: the intake 
 and the dining hall into one navkit room (now a door); the stair landings were separate rooms open to
 the corridor; a back dormitory's door sat on the wing's own door (one blocked door cut it off); and
 wide shelters out-grew their washrooms (hence the wing of 40).
+
+## Prison (`runtime/nkbuild/prison.h`, norms `nb_prison` in `norms.h`)
+
+A 1999 Dutch remand prison (huis van bewaring), one storey: the night shelter turned inside out (the
+walls keep people IN). A perimeter wall round the site; a sports field at the back; two CELL WINGS
+(men, women) either side of a secure central corridor, each with its own enclosed YARD, a day room, a
+shower room and single cells (9 m2: bed, toilet, sink, desk, a window onto the field or a light
+strip); the kitchen and staff room off the corridor; a GATEHOUSE on the perimeter with the staff
+SALLY PORT (two staff doors in series), the CONTROL ROOM, and the visitors' side: hall (street door
+open 13-17), VISITOR AIRLOCK, VISITING ROOM (an inmates' door from the secure side).
+
+Two new door kinds (proposed): `NB_ASSOC` (inmates pass it in association hours: cell, day-room and
+yard doors) and `NB_STAFFREL` (a secure door the staff release centrally in a fire). New walkers: an
+inmate (key -2: association doors only) and the fire walk now also opens staff-release doors; the
+airlocks never open in a fire (you evacuate to the yards and the field, inside the wall).
+
+**Prison norms**: CONTAIN (in association an inmate from any cell never reaches the street), APART
+(the wings never meet), SALLY PORT (with every airlock closed off, not even the staff get from the
+cells to the street: the visitors' side needs its own airlock or it is a way out), VISITS (visitors at
+15:00 reach the visiting tables and nothing secure; staff can escort an inmate there without crossing
+a public room), ESCAPE (two ways from every cell to an outdoor place inside the wall, a cell sharing
+only its own door), CELLS, SHOWERS (one per 10 inmates per wing), YARDS. navkit names every cell a
+BEDROOM: OK verdicts.
+
+All proven able to fail (both wing doors open in association, the sally port unlocked, a hole in the
+perimeter by a yard, a staff passage past the visitor airlock, the visiting door shut, a wing door
+not released in a fire, a sink, a shower, a yard door). One test passed honestly: the field door not
+released still leaves each cell two ways out, through the other wing's yard. Found on the way: the
+staff block's wall cut the central corridor (the whole secure side unreachable), and the shelter
+checks ran on the prison (both sleep on purpose; the shelter check now keys on the shelter itself).
 
 ## Build order (each one adds what later ones need)
 

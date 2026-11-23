@@ -291,7 +291,7 @@ static NbShelterScore nb_shelter(const Prefab *p) {
     NbShelterScore s = { 0 };
     char m[96];
     int nu = p->nunit < 511 ? p->nunit : 511, any = 0;
-    for (int u = 1; u <= nu; u++) if (shop_sleeps(p->unitShop[u] - 1)) any = 1;
+    for (int u = 1; u <= nu; u++) if (p->unitShop[u] == SHOP_SHELTER + 1) any = 1;
     if (!any) return s;
     s.shelters = 1;
     for (int w = WHO_MEN; w <= WHO_WOMEN; w++) s.beds[w] = nb_count_in(p, NK_FURN_PLANK_BED, w, RK_DORM);
@@ -397,6 +397,123 @@ static NbShelterScore nb_shelter(const Prefab *p) {
         if (t->type == NK_FURN_CHAIR && r && p->room[r].kind == RK_DINING) seats++; }
     s.can[SH_MEALS] = seats * 2 >= beds;
     if (!s.can[SH_MEALS]) { snprintf(m, sizeof m, "%d dining seats for %d beds (half needed)", seats, beds); nb_note(NF_NORM, m); }
+    return s;
+}
+// ---------- PRISON norms (unitShop SHOP_PRISON) ----------
+//   CONTAIN  in association hours an inmate (no keys; association doors open) from any cell never
+//            reaches the street, nor anywhere outside the perimeter
+//   APART    the men's and the women's inmates never reach each other's rooms
+//   SLUIS    with every airlock (sally port, visitor airlock) closed off, not even the staff get from
+//            the cells to the street: every way out runs through an airlock
+//   VISIT    visitors (at 15:00) reach the visiting room's tables and no inmate or staff room; the
+//            staff can bring an inmate there without crossing a public room
+//   ESCAPE   in a fire (staff release the secure doors; the airlocks stay shut) every cell reaches two
+//            outdoor places inside the wall (yards, the field), and no door but its own on both ways
+//   CELL     a cell: at least 9 m2, a bed, a toilet, a sink, a glass window
+//   WASH     a shower per 10 inmates, per wing;   YARD  each wing's inmates reach their own yard
+enum { PR_CONTAIN, PR_APART, PR_SLUIS, PR_VISIT, PR_ESCAPE, PR_CELL, PR_WASH, PR_YARD, PR_COUNT };
+static const char *pr_name(int c) { static const char *n[] = { "contain", "apart", "sally port", "visits", "escape", "cells", "showers", "yards" }; return n[c]; }
+typedef struct { int prisons, inmates[3], can[PR_COUNT], need[PR_COUNT]; } NbPrisonScore;
+
+static int nb_outside_perimeter(const Prefab *p, int x, int y) {   // the street side of the front wall, or off the site
+    const NbCell *c = &p->c[0][y][x];
+    return !c->room && (y >= p->h - 4 || x <= 0 || x >= p->w - 1 || y <= 0);
+}
+static NbPrisonScore nb_prison(const Prefab *p) {
+    NbPrisonScore s = { 0 };
+    char m[96];
+    int nu = p->nunit < 511 ? p->nunit : 511, u = 0;
+    for (int k = 1; k <= nu; k++) if (p->unitShop[k] == SHOP_PRISON + 1) u = k;
+    if (!u) return s;
+    s.prisons = 1;
+    for (int c = 0; c < PR_COUNT; c++) s.need[c] = 1;
+    for (int r = 1; r < p->nroom; r++) if (p->room[r].kind == RK_CELL && p->room[r].cells) s.inmates[p->room[r].who]++;
+    // ---- inmates in association, per wing: contain, apart, yard ----
+    int contain = 1, apart = 1, yards = 1;
+    for (int w = WHO_MEN; w <= WHO_WOMEN; w++) {
+        if (!s.inmates[w]) continue;
+        memset(nb_seed, 0, sizeof nb_seed); memset(nb_avoid, 0, sizeof nb_avoid);
+        for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int r = p->c[0][y][x].room;
+            if (r && p->room[r].kind == RK_CELL && p->room[r].who == w && pf_walkable(p, x, y, 0)) nb_seed[0][y][x] = 1; }
+        nb_walk(p, -2, WALK_SEEDED);
+        int out = 0, other = 0, yard = 0;
+        for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
+            if (!nb_walked[0][y][x]) continue;
+            int r = p->c[0][y][x].room;
+            if (nb_outside_perimeter(p, x, y)) out = 1;
+            if (r && p->room[r].who && p->room[r].who != w) other = 1;
+            if (r && p->room[r].kind == RK_YARD && p->room[r].who == w) yard = 1;
+        }
+        if (out) { contain = 0; snprintf(m, sizeof m, "the %s's inmates can walk out to the street", w == WHO_MEN ? "men's wing" : "women's wing"); nb_note(NF_NORM, m); }
+        if (other) { apart = 0; nb_note(NF_NORM, "the men's and women's inmates can reach each other"); }
+        if (!yard) { yards = 0; snprintf(m, sizeof m, "the %s's inmates can't reach their yard", w == WHO_MEN ? "men's wing" : "women's wing"); nb_note(NF_NORM, m); }
+    }
+    s.can[PR_CONTAIN] = contain; s.can[PR_APART] = apart; s.can[PR_YARD] = yards;
+    // ---- SLUIS: the staff from the cells, every airlock closed off ----
+    memset(nb_seed, 0, sizeof nb_seed); memset(nb_avoid, 0, sizeof nb_avoid);
+    for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int r = p->c[0][y][x].room; if (!r) continue;
+        if (p->room[r].kind == RK_CELL && pf_walkable(p, x, y, 0)) nb_seed[0][y][x] = 1;
+        if (p->room[r].kind == RK_SLUIS) nb_avoid[0][y][x] = 1; }
+    nb_walk(p, u, WALK_SEEDED);
+    int bypass = 0;
+    for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) if (nb_walked[0][y][x] && nb_outside_perimeter(p, x, y)) bypass = 1;
+    s.can[PR_SLUIS] = !bypass; if (bypass) nb_note(NF_NORM, "a way from the cells to the street that skips every airlock");
+    // ---- VISIT ----
+    nb_hour = 15; nb_walk(p, 0, WALK_ALL_EDGES);
+    int tables = 0, reachT = 0, wrong = 0;
+    for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; int r = p->c[0][t->y][t->x].room;
+        if (r && p->room[r].kind == RK_VISIT && t->type == NK_FURN_TABLE) { tables++; reachT += nb_walk_reaches_thing(t); } }
+    for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int r = p->c[0][y][x].room;
+        if (nb_walked[0][y][x] && r && !p->room[r].pub) wrong = 1; }
+    nb_hour = -1;
+    // the escort: staff from the wing corridors, not through any public room but the visiting room itself
+    memset(nb_seed, 0, sizeof nb_seed); memset(nb_avoid, 0, sizeof nb_avoid);
+    for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int r = p->c[0][y][x].room; if (!r) continue;
+        if (p->room[r].kind == RK_CELL && pf_walkable(p, x, y, 0)) nb_seed[0][y][x] = 1;
+        if (p->room[r].pub && p->room[r].kind != RK_VISIT) nb_avoid[0][y][x] = 1; }
+    nb_walk(p, u, WALK_SEEDED);
+    int escort = 0;
+    for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; int r = p->c[0][t->y][t->x].room;
+        if (r && p->room[r].kind == RK_VISIT && t->type == NK_FURN_TABLE && nb_walk_reaches_thing(t)) escort = 1; }
+    s.can[PR_VISIT] = tables && reachT == tables && !wrong && escort;
+    if (!tables || reachT < tables) nb_note(NF_NORM, "visitors can't reach the visiting room's tables");
+    if (wrong) nb_note(NF_NORM, "visitors can walk into the secure part");
+    if (!escort) nb_note(NF_NORM, "the staff can't bring an inmate to the visiting room");
+    // ---- ESCAPE: every cell ----
+    int esc = 1;
+    for (int r = 1; r < p->nroom && esc; r++) {
+        if (p->room[r].kind != RK_CELL || !p->room[r].cells) continue;
+        int exits = nb_escape_exits(p, r, -1, 0, 0);
+        if (exits < 2) { esc = 0; snprintf(m, sizeof m, "a cell: %d way%s out in a fire (2 needed)", exits, exits == 1 ? "" : "s"); nb_note(NF_NORM, m); break; }
+        static uint8_t onWay[NB_Z][NB_H][NB_W]; memcpy(onWay, nb_walked, sizeof onWay);
+        for (int y = 0; y < p->h && esc; y++) for (int x = 0; x < p->w && esc; x++) {
+            if (!onWay[0][y][x] || p->c[0][y][x].cell != NK_CELL_DOOR || nb_is_exit(p, x, y, 0) || nb_door_of(p, r, x, y, 0)) continue;
+            if (!nb_escape_exits(p, r, x, y, 0)) { esc = 0; nb_note(NF_NORM, "a cell: both ways out pass the same door"); }
+        }
+    }
+    s.can[PR_ESCAPE] = esc;
+    // ---- CELL ----
+    int cellsOk = 1;
+    for (int r = 1; r < p->nroom; r++) {
+        if (p->room[r].kind != RK_CELL || !p->room[r].cells) continue;
+        int bed = 0, wc = 0, sink = 0, win = 0;
+        for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; if (p->c[0][t->y][t->x].room != r) continue;
+            bed |= t->type == NK_FURN_PLANK_BED; wc |= t->type == NK_FURN_TOILET; sink |= t->type == NKP_FURN_SINK; }
+        for (int y = 1; y < p->h - 1 && !win; y++) for (int x = 1; x < p->w - 1 && !win; x++) {
+            if (p->c[0][y][x].cell != NK_CELL_WINDOW || p->c[0][y][x].wallMat != NK_MAT_GLASS) continue;
+            static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
+            for (int d = 0; d < 4; d++) if (p->c[0][y + dy[d]][x + dx[d]].room == r) win = 1; }
+        if (p->room[r].cells < 9 || !bed || !wc || !sink || !win) { cellsOk = 0;
+            snprintf(m, sizeof m, "a cell short of %s", p->room[r].cells < 9 ? "space" : !bed ? "a bed" : !wc ? "a toilet" : !sink ? "a sink" : "a window"); nb_note(NF_NORM, m); }
+    }
+    s.can[PR_CELL] = cellsOk;
+    // ---- WASH ----
+    int wash = 1;
+    for (int w = WHO_MEN; w <= WHO_WOMEN; w++) {
+        int sh = nb_count_in(p, NKP_FURN_SHOWER, w, 0), need = (s.inmates[w] + 9) / 10;
+        if (sh < need) { wash = 0; snprintf(m, sizeof m, "%s: %d showers for %d inmates (%d needed)", w == WHO_MEN ? "men" : "women", sh, s.inmates[w], need); nb_note(NF_NORM, m); }
+    }
+    s.can[PR_WASH] = wash;
     return s;
 }
 #endif

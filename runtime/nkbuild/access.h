@@ -30,7 +30,8 @@ enum { WALK_ALL_EDGES, WALK_FROM_BACK,       // FROM_BACK: a delivery: only outd
 static int nb_door_open_for(const Prefab *p, int x, int y, int z, int key) {
     const NbCell *c = &p->c[z][y][x];
     if (c->cell != NK_CELL_DOOR) return 1;
-    if (key == -1) return c->lock == 0 || (c->flags & NB_ESCAPE);   // fleeing a fire: no time for keys
+    if (key == -1) return c->lock == 0 || (c->flags & (NB_ESCAPE | NB_STAFFREL));   // fleeing a fire: no keys; staff release the secure doors
+    if (key == -2) return c->lock == 0 || (c->flags & NB_ASSOC);    // an inmate in association hours: no keys at all
     if (c->lock == 0) return 1;
     if ((c->flags & NB_PUBLIC_HOURS) && pf_public_open(p, x, y, z)) return 1;   // open to all, if it's open now
     if (key <= 0) return 0;
@@ -202,7 +203,7 @@ static NbAccessScore nb_access(const Prefab *p) {
             for (int d = 0; d < 4; d++) if (nb_cart_cell(p, t->x + dx[d], t->y + dy[d], t->z)) okc = 1;
             if (!okc) cartBad++;
         )
-        int horeca = shop_horeca(p->unitShop[u] - 1), factory = p->unitShop[u] - 1 == SHOP_FACTORY || p->unitShop[u] - 1 == SHOP_ATELIER;
+        int horeca = shop_horeca(p->unitShop[u] - 1), factory = p->unitShop[u] - 1 == SHOP_FACTORY || p->unitShop[u] - 1 == SHOP_ATELIER || p->unitShop[u] - 1 == SHOP_PRISON;
         nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DELIVER] = !factory;   // a factory: flow.h judges goods in/out
         if (shop_sleeps(p->unitShop[u] - 1)) nb_shop_need[u][SC_SELL] = 0;    // a shelter gives, it doesn't sell
         nb_shop_need[u][SC_DISPLAY] = !horeca && !factory;   // a cafe serves; it doesn't show goods to take away

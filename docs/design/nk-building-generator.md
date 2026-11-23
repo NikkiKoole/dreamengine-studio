@@ -1131,6 +1131,38 @@ shade a corner), the tunnel's lamps out (tunnel, light), the night grilles taken
 recesses (recesses), a shrub planted beside the path (planting), the pavement's lamps out (light), a hedge
 inside the parking fence (parking), a kiosk beside the path with the path's lamps out (hiding, and light).
 
+## Casino: the eye in the sky (`runtime/nkbuild/casino.h`, norms `nb_casino`)
+
+A 1990s Holland Casino, and with it a new rule for the second reading: ONE-WAY GLASS (`ONE_WAY_GLASS`, a
+proposed material). Back to front: the back of house (the security control room, the staff stair up to the
+catwalk, the staff room and wc, the COUNT ROOM, the CAGE with its hatch onto the floor, the bar's stock, a
+staff corridor with the back door where the cash van stops), the GAMING FLOOR (`RK_GAMING`: gaming tables in
+rows, banks of slot machines along the wall and sometimes an island, the bar along one side, a fire exit in
+the side wall; no window anywhere, nothing that tells the time), and the FOYER with the reception (ID: in the
+Netherlands everyone registers, no one under 18), the cloakroom, the guest toilets off the floor. Above the
+floor a false ceiling (solid), and through it the CATWALK: a spine along the back and strips out over the
+floor every 9 m, floored with one-way glass, with an `OBSERVER_POST` on the spine. Guests never reach it.
+
+**One-way glass** (`dark.h`): a window or a floor panel of one-way glass watches from its dark side, when the
+room behind it has an observer's post (or a staffed desk), and blocks every view from the bright side: there
+it is a mirror. A floor panel sees the storey below, 4 m round. What it sees is WATCHED, and EYE too: seen,
+without seeing who sees you. Nothing built before uses it, so their night readings are unchanged.
+
+**Casino norms** (`nb_casino`): EYE (every gaming table and slot machine watched through one-way glass; the
+generator spaces the catwalk strips so a panel's 4 m reaches every one), UNSEEN (no guest reaches the
+catwalk, the control room or the count room, and no ordinary window joins a guest room to them), ID (every
+way onto the floor passes the reception), CAGE (guests reach its hatch, never the cage or the count room),
+MONEY (from the count room the cash reaches the back door without crossing a guest room), NO DAYLIGHT (no
+window from the floor to the open air: the casino's own rule, the workplace norms' turned round), ESCAPE
+(two ways out of the floor). 200 casinos clean.
+
+Proven able to fail (`neg34`), each alone: nobody on the catwalk (eye: 0 m2 seen), one strip floored with
+plain glass instead of one-way (eye: the 3 tables and machines under it drop out: only one-way glass is the
+eye), the dealers' door and the control room's left unlocked (unseen), the fire exit unlocked as a side
+entrance (ID), a door in the cage's hatch left open (cage), the back door bricked up (money: the cash could
+only go across the floor), a window in the floor's side wall (no daylight), the fire exit bricked up
+(escape). At night the floor is open and watched end to end, two thirds of it by the eye.
+
 ## Vacancy: any building, aged (`runtime/nkbuild/squat.h`, `nb_vacate`, norms `nb_squat`)
 
 Not a generator but a transform: V in the cart ages whatever is on show, in five stages.
@@ -1189,6 +1221,8 @@ watched way home. It describes; it never fails a build (the sweeps don't count i
   the glass, runs outward up to 15 m, and stops at walls, hedges and trunks (glass and railings let it
   through); a window upstairs sees the ground below but never under a roof (a gallery, a porch, an
   underpass, the pilotis).
+- **EYE**: watched through one-way glass, a window or a floor panel with an observer behind it (the casino):
+  seen, without seeing who sees you; one-way glass blocks every view from its bright side.
 - **LIT**: a cell a street lamp lights (5 m round it; walls, hedges and trunks cast shadow).
 - **HIDE**: a night cell nobody watches and no lamp lights, boxed in on two sides or more (a corner, a niche, an alley).
 - **SLEEP**: a night cell under a roof, out of the wind on two sides, dry, not a stair: a rough sleeper's
@@ -1254,6 +1288,7 @@ What the seed decides, per building:
 | villa | 1930s or modern, mirrored (the garage on either side), the house's place on the lot, where the trees stand |
 | bar, club | mirrored (the counter on either side), the street door's place, the club's DJ at the front or on the side wall; the width sizes the toilet block |
 | coffeeshop | mirrored, the street door's place, 300-500 g in the safe, open 10-23 or 12-01 |
+| casino | mirrored (the cage and the bar on either side), the table rows 5 or 6 m apart, an island of slot machines or not, the width (so the number of catwalk strips) |
 | public space | the design (as built, safe, hostile: M), where the tunnel goes through the dike (so the path), how full the parking is, where the bus stops, 2 or 3 shops in the parade |
 | koepel prison | three or four storeys, the dome 40-48 m across (the lot), so the cells a ring; mirrored (the visitors' side) |
 | police station | mirrored (the garage on either side), 6 or 7 cells (so the interview rooms and the doctor change), the desk open 8-22 or day and night, the front door's place along the hall |

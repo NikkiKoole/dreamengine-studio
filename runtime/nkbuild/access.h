@@ -189,7 +189,7 @@ static NbAccessScore nb_access(const Prefab *p) {
                 int at = 0, staffSeat = 0; static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
                 for (int d = 0; d < 4; d++) { int j = pf_thing_at(p, t->x + dx[d], t->y + dy[d], t->z);
                     if (j < 0) continue;
-                    if ((p->thing[j].kind == NB_FURN && (p->thing[j].type == NK_FURN_TABLE || p->thing[j].type == NKP_FURN_DESK || p->thing[j].type == NKP_FURN_BAR_COUNTER)) || (p->thing[j].kind == NB_WS && p->thing[j].type == NK_WS_COUNTER)) at = 1;   // (a desk: across from the doctor)
+                    if ((p->thing[j].kind == NB_FURN && (p->thing[j].type == NK_FURN_TABLE || p->thing[j].type == NKP_FURN_DESK || p->thing[j].type == NKP_FURN_BAR_COUNTER || p->thing[j].type == NKP_FURN_GAMING_TABLE || p->thing[j].type == NKP_FURN_SLOT_MACHINE)) || (p->thing[j].kind == NB_WS && p->thing[j].type == NK_WS_COUNTER)) at = 1;   // (a desk: across from the doctor)
                     if (nb_has_cap(&p->thing[j], NKP_CAP_SELLING)) staffSeat = 1; }   // the cashier's chair, not a guest's
                 if (!staffSeat) { seats++; if (!at || !nb_walk_reaches_thing(t)) seatsBad++; }
             }
@@ -215,6 +215,7 @@ static NbAccessScore nb_access(const Prefab *p) {
         if (p->unitShop[u] - 1 == SHOP_KINDERGARTEN) nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DISPLAY] = nb_shop_need[u][SC_DELIVER] = 0;   // it minds children
         if (p->unitShop[u] - 1 == SHOP_PARK) nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DISPLAY] = nb_shop_need[u][SC_DELIVER] = 0;   // the city's park (norms.h nb_park)
         if (p->unitShop[u] - 1 == SHOP_HOSPITAL) nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DISPLAY] = nb_shop_need[u][SC_DELIVER] = 0;   // it heals (norms.h nb_hospital)
+        if (p->unitShop[u] - 1 == SHOP_CASINO) nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DISPLAY] = nb_shop_need[u][SC_DELIVER] = 0;   // it takes bets (norms in casino.h)
         if (p->unitShop[u] - 1 == SHOP_COFFEESHOP) nb_shop_need[u][SC_DISPLAY] = 0;   // nothing on show: no advertising (norms.h nb_coffeeshop)
         if (p->unitShop[u] - 1 == SHOP_POLICE) nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DISPLAY] = nb_shop_need[u][SC_DELIVER] = 0;   // it keeps the peace (norms.h nb_police)
         if (p->unitShop[u] - 1 == SHOP_GP) nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DISPLAY] = nb_shop_need[u][SC_DELIVER] = 0;   // it cures (norms.h nb_gp)

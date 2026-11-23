@@ -10,6 +10,9 @@
 //             still open to the public, a staffed desk's room. The view leaves a window outward, 15 m at
 //             most, stopped by walls, hedges and trunks; a window upstairs looks down on the ground, but
 //             not under a roof (a gallery, a porch, an underpass)
+//   EYE       a cell watched from behind one-way glass (a window, or a panel in the floor above, with an
+//             observer's post in the room behind it): seen, without seeing who sees you. It counts as WATCHED.
+//             One-way glass blocks every other view: from the bright side it is a mirror
 //   LIT       a cell a street lamp lights (5 m round it, stopped by walls, hedges and trunks)
 //   HIDE      a night cell nobody watches and no lamp lights, boxed in on 2 sides or more (a corner, a niche,
 //             a narrow passage)
@@ -25,10 +28,10 @@
 #define NKBUILD_DARK_H
 #include "access.h"
 
-enum { DK_NIGHT = 1, DK_WATCHED = 2, DK_HIDE = 4, DK_SLEEP = 8, DK_ROUTE = 16, DK_COVER = 32, DK_LIT = 64 };
+enum { DK_NIGHT = 1, DK_WATCHED = 2, DK_HIDE = 4, DK_SLEEP = 8, DK_ROUTE = 16, DK_COVER = 32, DK_LIT = 64, DK_EYE = 128 };
 enum { DS_ENTRANCE, DS_DOORS, DS_ROUTE, DS_HIDING, DS_COUNT };
 static const char *ds_name(int c) { static const char *n[] = { "entrance", "front doors", "way home", "hiding" }; return n[c]; }
-typedef struct { int night, watched, lit, hides, sleeps, sleepsHidden, openCommon, homes, homesSeen, worstRoute, routeHides, can[DS_COUNT], need[DS_COUNT]; } NbDarkScore;
+typedef struct { int night, watched, eye, lit, hides, sleeps, sleepsHidden, openCommon, homes, homesSeen, worstRoute, routeHides, can[DS_COUNT], need[DS_COUNT]; } NbDarkScore;
 static uint8_t nb_darkmap[NB_Z][NB_H][NB_W];
 static int nb_nobody;   // squat.h: the building stands empty (its desks unstaffed)
 #define DK_R 15
@@ -40,6 +43,7 @@ static int dk_solid(const Prefab *p, int x, int y, int z) {   // blocks a body (
 }
 static int dk_blinds(const Prefab *p, int x, int y, int z) {   // blocks a view (glass and railings don't)
     int c = p->c[z][y][x].cell;
+    if (c == NK_CELL_WINDOW && p->c[z][y][x].wallMat == NKP_MAT_ONEWAY) return 1;   // (only the window's own watcher sees through)
     return c == NK_CELL_WALL || c == NK_CELL_DOOR || c == NK_CELL_BUSH || c == NK_CELL_TREE_TRUNK || c == NK_CELL_TREE_LEAVES || c == NK_CELL_TREE_BRANCH;
 }
 static int dk_covered(const Prefab *p, int x, int y, int z) {
@@ -75,11 +79,12 @@ static NbDarkScore nb_dark(const Prefab *p) {
     for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {   // an open, staffed room watches its own floor
         int r = p->c[z][y][x].room; if (r && p->room[r].pub && !rk_outdoor(p->room[r].kind) && (nb_darkmap[z][y][x] & DK_NIGHT)) nb_darkmap[z][y][x] |= DK_WATCHED; }
     for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i];   // a staffed desk watches its room all night
-        if (!nb_nobody && t->kind == NB_FURN && (t->type == NKP_FURN_PORTER_DESK || t->type == NKP_FURN_INTAKE_DESK)) { int r = p->c[t->z][t->y][t->x].room; if (r) litRoom[r] = 1; } }
+        if (!nb_nobody && t->kind == NB_FURN && (t->type == NKP_FURN_PORTER_DESK || t->type == NKP_FURN_INTAKE_DESK || t->type == NKP_FURN_OBSERVER)) { int r = p->c[t->z][t->y][t->x].room; if (r) litRoom[r] = 1; } }
     // ---- WATCHED: from every glass window of a lit room, outward ----
     for (int z = 0; z < p->d; z++) for (int wy = 0; wy < p->h; wy++) for (int wx = 0; wx < p->w; wx++) {
         const NbCell *w = &p->c[z][wy][wx];
-        if (w->cell != NK_CELL_WINDOW || w->wallMat != NK_MAT_GLASS) continue;
+        if (w->cell != NK_CELL_WINDOW || (w->wallMat != NK_MAT_GLASS && w->wallMat != NKP_MAT_ONEWAY)) continue;
+        uint8_t mark = DK_WATCHED | (w->wallMat == NKP_MAT_ONEWAY ? DK_EYE : 0);
         int lit = 0, nx = 0, ny = 0;   // the room behind it and the outward direction
         for (int d = 0; d < 4; d++) { int ax = wx + dx[d], ay = wy + dy[d]; if (!pf_in(p, ax, ay, z)) continue; int r = p->c[z][ay][ax].room;
             if (r && litRoom[r] && !rk_outdoor(p->room[r].kind)) { lit = 1; nx = -dx[d]; ny = -dy[d]; } }
@@ -95,11 +100,20 @@ static NbDarkScore nb_dark(const Prefab *p) {
                 if (!pf_in(p, ox, oy, z) || dk_blinds(p, ox, oy, z)) break;
                 int n = abs(tx - ox) > abs(ty - oy) ? abs(tx - ox) : abs(ty - oy), clear = 1;
                 for (int i = 1; i < n && clear; i++) { int x = ox + ((tx - ox) * i * 2 + (tx >= ox ? n : -n)) / (2 * n), y = oy + ((ty - oy) * i * 2 + (ty >= oy ? n : -n)) / (2 * n); if (dk_blinds(p, x, y, z)) clear = 0; }
-                if (clear && (tz == z || !dk_blinds(p, tx, ty, tz))) nb_darkmap[tz][ty][tx] |= DK_WATCHED;
+                if (clear && (tz == z || !dk_blinds(p, tx, ty, tz))) nb_darkmap[tz][ty][tx] |= mark;
                 if (tz == 0) break;
             }
         }
     }
+    // ---- EYE from above: one-way glass in a watched room's floor sees the storey below, 4 m round ----
+    for (int z = 1; z < p->d; z++) for (int py = 0; py < p->h; py++) for (int px = 0; px < p->w; px++) {
+        const NbCell *c = &p->c[z][py][px]; int r = c->room;
+        if (!(c->flags & NB_FLOOR) || c->floorMat != NKP_MAT_ONEWAY || !r || !litRoom[r]) continue;
+        for (int ty = py - 4; ty <= py + 4; ty++) for (int tx = px - 4; tx <= px + 4; tx++) {
+            if (!pf_in(p, tx, ty, z - 1) || (tx - px) * (tx - px) + (ty - py) * (ty - py) > 16 || !pf_walkable(p, tx, ty, z - 1)) continue;
+            int n = abs(tx - px) > abs(ty - py) ? abs(tx - px) : abs(ty - py), clear = 1;
+            for (int k = 1; k < n && clear; k++) { int x = px + (tx - px) * k / n, y = py + (ty - py) * k / n; if (dk_blinds(p, x, y, z - 1)) clear = 0; }
+            if (clear) nb_darkmap[z - 1][ty][tx] |= DK_WATCHED | DK_EYE; } }
     // ---- LIT: the street lamps ----
     for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; if (t->kind != NB_FURN || t->type != NKP_FURN_LAMP) continue;
         for (int ty = t->y - 5; ty <= t->y + 5; ty++) for (int tx = t->x - 5; tx <= t->x + 5; tx++) {
@@ -111,7 +125,7 @@ static NbDarkScore nb_dark(const Prefab *p) {
     for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
         uint8_t *f = &nb_darkmap[z][y][x]; const NbCell *c = &p->c[z][y][x];
         if (!(*f & DK_NIGHT) || c->cell == NK_CELL_DOOR) continue;
-        s.night++; if (*f & DK_WATCHED) s.watched++; if (*f & DK_LIT) s.lit++;
+        s.night++; if (*f & DK_WATCHED) s.watched++; if (*f & DK_EYE) s.eye++; if (*f & DK_LIT) s.lit++;
         int walls = 0; for (int d = 0; d < 4; d++) walls += dk_solid(p, x + dx[d], y + dy[d], z);
         if (!(*f & (DK_WATCHED | DK_LIT)) && walls >= 2) { *f |= DK_HIDE; s.hides++; }
         int th = pf_thing_at(p, x, y, z), r0 = c->room;

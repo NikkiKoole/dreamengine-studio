@@ -64,6 +64,7 @@ const BUILDINGS = [
   ['club', 'nightlife.h', 'BarLot L = { 22 + S % 7, 1, S }; bar_build(&p, &L);'],
   ['coffeeshop', 'nightlife.h', 'CoffeeLot L = { 14 + S % 3, S }; coffee_build(&p, &L);'],
   ['public space', 'public.h', 'PubLot L = { S % 3, S }; public_build(&p, &L);'],
+  ['casino', 'casino.h', 'CasinoLot L = { 50 + S % 15, S }; casino_build(&p, &L);'],
   // squat.h ages any building (V in the cart): two of them stand for the transform's vocabulary
   ['squatted portiekflat', 'squat.h', 'PortLot L = { 3, 4, S % 3, S }; port_build(&p, &L); nb_vacate(&p, VC_SQUAT);'],
   ['anti-kraak office block', 'squat.h', 'OfficeLot L = { 96, 4, S }; office_build(&p, &L); nb_vacate(&p, VC_ANTIKRAAK);'],
@@ -101,6 +102,7 @@ function driver() {
   c += '    printf("V\\tcell\\t%s\\nV\\tcell\\t%s\\n", nk_cell_name(NKP_CELL_RAILING), nk_cell_name(NKP_CELL_TURNSTILE));\n'
   c += '    printf("V\\tmaterial\\t%s\\n", nk_mat_name(NKP_MAT_CONCRETE));\n'
   c += '    printf("V\\tmaterial\\t%s\\n", nk_mat_name(NKP_MAT_BOARDS));\n'
+  c += '    printf("V\\tmaterial\\t%s\\n", nk_mat_name(NKP_MAT_ONEWAY));\n'
   c += '    for (int k = NK_PROPOSED; k < NKP_CAP_END; k++) printf("V\\tcap\\t%s\\n", nb_cap_name(k));\n'
   for (const [label, , stmt] of BUILDINGS)
     c += `    for (int S = 1; S <= ${SEEDS}; S++) { printf("K\\t${label}\\n"); ${stmt} dump(); }\n`

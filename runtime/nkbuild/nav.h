@@ -200,7 +200,7 @@ static int nk_is_ladder(int c){ return c >= NK_CELL_LADDER_UP && c <= NK_CELL_LA
 #define NB_H 96          // y, away from the street (street side = high y); int8 y: < 128. (96: room for an L-shaped mall)
 #define NB_Z 16          // navkit MAX_GRID_DEPTH
 #define NB_MAXTHING 4096
-#define NB_MAXROOM  1024
+#define NB_MAXROOM  4096
 #define NB_MAXPILE  512
 #define NB_FLOOR 1       // == navkit CELL_FLAG_HAS_FLOOR meaning (constructed floor)
 #define NB_PUBLIC_HOURS 2  // a door the public may use in opening hours (a shop door). PROPOSED (city-1999)

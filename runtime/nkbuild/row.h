@@ -56,6 +56,15 @@ static void row_table(Prefab *p, NbRng *rng, int r, int z, int a, int y0, int b,
         for (int c = 0; c < seats; c++)
             seated += gal_place(p, rng, r, z, a, y0, b, y1, NB_FURN, NK_FURN_CHAIR, PL_NEXT, p->thing[t].x, p->thing[t].y) >= 0;
     }
+    // the random tries can miss in a tight room: then every spot in turn (a table where all fit, if one exists)
+    for (int ty = y0; ty <= y1 && seated < seats; ty++) for (int tx = a; tx <= b && seated < seats; tx++) {
+        p->nthing = mark; seated = 0;
+        if (!gal_free(p, tx, ty, z, r) || pf_thing(p, NB_FURN, NK_FURN_TABLE, tx, ty, z) < 0) continue;
+        if (!gal_room_ok(p, r, z, a, y0, b, y1)) continue;
+        int t = p->nthing - 1;
+        for (int c = 0; c < seats; c++)
+            seated += gal_place(p, rng, r, z, a, y0, b, y1, NB_FURN, NK_FURN_CHAIR, PL_NEXT, p->thing[t].x, p->thing[t].y) >= 0;
+    }
     if (seated == seats) gal_misfit = miss;
 }
 static void row_kitchen(Prefab *p, NbRng *rng, int r, int z, int a, int y0, int b, int y1) {

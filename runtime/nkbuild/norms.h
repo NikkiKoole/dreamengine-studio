@@ -907,12 +907,12 @@ static NbCastleScore nb_castle(const Prefab *p) {
 //   PRIVATE   at noon the public reaches no residents' corridor, roof, nursery or escape stair
 //   DELIVER   at 07:00 (the street still shut) every shopkeeper gets from the ground to the stockroom with
 //             their own keys, up the core, never through the residents' corridors or the roof
-//   ROOF      the residents reach the terrace; nowhere they can walk borders a drop (a railing or a wall
-//             at every edge, a stair's own opening aside); the pool shallow
+//   RAILINGS  the residents reach the roof terrace; nowhere anyone can walk borders a drop (a parapet or a
+//             wall at every loggia and roof edge, a stair's own opening aside); the roof pool shallow
 //   NURSERY   a toilet and a sink in the nursery
 //   ESCAPE    every residents' corridor and the street: two independent ways out in a fire
 enum { UN_STEPFREE, UN_STREET, UN_PRIVATE, UN_DELIVER, UN_ROOF, UN_NURSERY, UN_ESCAPE, UN_COUNT };
-static const char *un_name(int c) { static const char *n[] = { "step-free", "street", "private", "deliveries", "roof", "nursery", "escape" }; return n[c]; }
+static const char *un_name(int c) { static const char *n[] = { "step-free", "street", "private", "deliveries", "railings", "nursery", "escape" }; return n[c]; }
 typedef struct { int unites, flats, shops, can[UN_COUNT], need[UN_COUNT]; } NbUniteScore;
 static int un_resident_corridor(const Prefab *p, int r) { return r && p->room[r].kind == RK_HALL && p->room[r].unit == 0 && !p->room[r].pub; }
 static NbUniteScore nb_unite(const Prefab *p) {
@@ -979,17 +979,18 @@ static NbUniteScore nb_unite(const Prefab *p) {
         if (nb_walked[z][y][x]) seen[r] = 1;
         if (c->water > 2) deep = 1;
     }
-    // no edge to fall off: any cell a resident reaches above the ground, next to open air (a stair's
-    // opening over its own ramp aside), is a missing railing
+    // no edge to fall off: any cell anyone can reach (locks aside: every flat's loggias too) above the
+    // ground, next to open air (a stair's opening over its own ramp aside), is a missing railing
+    nb_reach(p, 1);
     for (int z = 1; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
-        if (!nb_walked[z][y][x] || !pf_walkable(p, x, y, z)) continue;
+        if (!nb_reachable[z][y][x] || !pf_walkable(p, x, y, z)) continue;
         for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d];
             if (!pf_in(p, nx, ny, z)) { open++; continue; }
             const NbCell *n = &p->c[z][ny][nx];
             if (n->cell == NK_CELL_AIR && !(n->flags & NB_FLOOR) && !pf_walkable(p, nx, ny, z) && !nk_is_ramp(p->c[z - 1][ny][nx].cell)) open++; }   // (furniture blocks a floor; a drop has none)
     }
     for (int r = 1; r < p->nroom; r++) if (p->room[r].kind == RK_TERRACE && p->room[r].cells && !seen[r]) { roofOk = 0; nb_note(NF_NORM, "a roof terrace the residents can't reach"); }
-    if (open) { roofOk = 0; snprintf(m, sizeof m, "%d m of roof edge with no railing", open); nb_note(NF_NORM, m); }
+    if (open) { roofOk = 0; snprintf(m, sizeof m, "%d m of edge (a loggia, the roof) with no railing", open); nb_note(NF_NORM, m); }
     if (deep) { roofOk = 0; nb_note(NF_NORM, "the roof pool is too deep for a paddling pool"); }
     s.can[UN_ROOF] = roofOk;
     // NURSERY

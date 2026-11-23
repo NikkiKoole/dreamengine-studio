@@ -23,7 +23,8 @@ static const char *nt_name(int t) {
 typedef struct { int z, cells, type, beds, cook, craft, dining, pile, windows; } NbDet;
 
 static uint16_t nb_det[NB_Z][NB_H][NB_W];
-static NbDet    nb_dets[2048]; static int nb_ndet;
+#define NB_MAXDET 4096
+static NbDet    nb_dets[NB_MAXDET]; static int nb_ndet;
 static uint8_t  nb_reachable[NB_Z][NB_H][NB_W];
 
 static int nb_is_bed(int f)   { return f == NK_FURN_PLANK_BED || f == NK_FURN_LEAF_PILE || f == NK_FURN_GRASS_PILE; }
@@ -57,7 +58,7 @@ static void nb_detect(const Prefab *p) {
                     vis[ny][nx] = 1; qx[tail] = nx; qy[tail++] = ny;
                 }
             }
-            if (edge || nb_ndet >= 2048) continue;
+            if (edge || nb_ndet >= NB_MAXDET) continue;
             int id = nb_ndet++;
             NbDet *r = &nb_dets[id]; memset(r, 0, sizeof *r); r->z = z; r->cells = tail;
             for (int i = 0; i < tail; i++) nb_det[z][qy[i]][qx[i]] = id;
@@ -182,8 +183,8 @@ static NbScore nb_judge(Prefab *p) {
         if (r && nb_reachable[z][y][x]) stairRoom[r] = 1;
     }
     nb_reach(p, 1); nb_untyped[0] = 0; nb_nuntyped = 0;
-    static int owner[2048];   // detected id -> first intended room seen in it (merge detection)
-    for (int i = 0; i < 2048; i++) owner[i] = 0;
+    static int owner[NB_MAXDET];   // detected id -> first intended room seen in it (merge detection)
+    for (int i = 0; i < NB_MAXDET; i++) owner[i] = 0;
     for (int r = 1; r < p->nroom; r++) { nb_judged[r] = (NbJudge){ 0 }; p->room[r].cells = 0; }
     for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
         int r = p->c[z][y][x].room; if (!r) continue;

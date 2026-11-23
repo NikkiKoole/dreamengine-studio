@@ -565,8 +565,20 @@ flats unreachable); and the first railing check only looked at terrace cells, so
 cell has floor but no room) went unseen. It now judges every cell a resident can reach on any floor, and
 learnt that furniture blocking a floor is not a drop.
 
-The seed varies the flats' width (5-6 m), which band the street sits over, the central core's place, a
-pool or not; the lot gives the length and the number of duplex bands (1-4; 4 bands is 15 storeys).
+**Loggias**: every flat has a loggia (an outdoor room recessed into the facade, the Unité's deep concrete
+grid and its brise-soleil) in front of each outer room: its living room on the corridor floor and both
+bedrooms on its own other floor. Side walls shared with the neighbours, a parapet (railing) at the outer
+edge, a door from the room behind (RK_BALCONY: open air, a navkit GAP when detected as a room). The
+RAILINGS norm now uses the lock-free reach map, so every flat's parapets are judged, not one resident's;
+one metre of a loggia's parapet missing is caught. The slab grew 2 m each side; with three loggias a
+flat the biggest slab passed 1,024 rooms, so NB_MAXROOM is now 4,096 (and the room detector's cap
+4,096). A family's table could miss in the now tighter living room: `row_table` got the same exhaustive
+fallback as the galerijflat's (every spot in turn after the random tries). Not done: the double-height
+living room of the Marseille original.
+
+The seed varies the flats' width (5-6 m), the loggias' depth (1-2 m), which band the street sits over,
+the central core's place, a pool or not; the lot gives the length and the number of duplex bands (1-4;
+4 bands is 15 storeys).
 
 ## Variation (the seed decides the building, not just the furniture)
 

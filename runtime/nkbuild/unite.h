@@ -45,6 +45,20 @@ static void uni_core(Prefab *p, int xa, int xb, int yB, int top, int lift) {
         if (lift) pf_set(p, xb, yB + 6, z, NK_CELL_ELEVATOR, NK_MAT_IRON), pf_at(p, xb, yB + 6, z)->room = r;
     }
 }
+// a LOGGIA: an outdoor room recessed into the facade in front of room-row `y` (the facade row), depth
+// `ld`, side walls shared with the neighbours, a parapet (railing) at the outer edge, a door from inside
+static void uni_loggia(Prefab *p, int a, int bb, int z, int facadeY, int dir, int ld, int unit) {
+    int r = pf_room(p, RK_BALCONY, unit, z);
+    for (int k = 1; k <= ld; k++) {
+        int y = facadeY + dir * k;
+        for (int x = a; x <= bb; x++) pf_floor(p, x, y, z, NKP_MAT_CONCRETE, r);
+        pf_wall(p, a - 1, y, z, NKP_MAT_CONCRETE); pf_wall(p, bb + 1, y, z, NKP_MAT_CONCRETE);
+    }
+    int py = facadeY + dir * (ld + 1);
+    for (int x = a; x <= bb; x++) pf_set(p, x, py, z, NKP_CELL_RAILING, NK_MAT_IRON);
+    pf_set(p, a - 1, py, z, NKP_CELL_RAILING, NK_MAT_IRON); pf_set(p, bb + 1, py, z, NKP_CELL_RAILING, NK_MAT_IRON);
+    pf_door(p, a + 1, facadeY, z, 0, 0);   // from the room behind (the flat's own: no lock)
+}
 static void uni_household(NbRng *rg, int *people, int *dbl, int *kids) {
     int r = nb_rnd(rg, 10);
     *kids = r >= 7 ? 1 + nb_rnd(rg, 2) : 0; *dbl = r >= 2; *people = r < 2 ? 1 : 2 + *kids;
@@ -54,10 +68,10 @@ static void unite_build(Prefab *p, const UniteLot *L) {
     NbRng rng = { L->seed * 2654435761u + 41 }; NbRng *rg = &rng;
     int nb = L->bands < 1 ? 1 : L->bands > 4 ? 4 : L->bands;
     int W = L->length < 50 ? 50 : L->length > 124 ? 124 : L->length;
-    const int yB = 4, yF = yB + 19, H = yF + 5, mC = NKP_MAT_CONCRETE;
+    const int yB = 6, yF = yB + 19, H = yF + 7, mC = NKP_MAT_CONCRETE;   // 2 m each side for the loggias
     // VARIATION: the slots' width, which band the street sits over, the central core's place, a pool or not
     nb_gen_reset();
-    int w = 5 + nb_pick(rg, 2), sb = nb >= 2 ? 1 + nb_pick(rg, nb - 1) : 1, coff = nb_vary ? nb_rnd(rg, 7) - 3 : 0, pool = !nb_pick(rg, 3);
+    int ld = 2 - nb_pick(rg, 2), w = 5 + nb_pick(rg, 2), sb = nb >= 2 ? 1 + nb_pick(rg, nb - 1) : 1, coff = nb_vary ? nb_rnd(rg, 7) - 3 : 0, pool = !nb_pick(rg, 3);
     // the floors: z0 pilotis, bands of 3 with the street after band sb, the roof
     int zc[4], z = 1, zs = -1;
     for (int b = 0; b < nb; b++) { if (b == sb) zs = z++; zc[b] = z + 1; z += 3; }
@@ -68,7 +82,7 @@ static void unite_build(Prefab *p, const UniteLot *L) {
     gal_nunits = 0; gal_misfit = 0; memset(gal_misfit_by, 0, sizeof gal_misfit_by);
     p->upDeliver = 1;
     int xL = 2, xR = W - 3, cc = W / 2 - 2 + coff;   // the slab's end walls; the central core cc..cc+3
-    NB_GEN("%d duplex bands, the street on floor %d, flats %d m wide, central core %s, %s", nb, zs, w, coff < -1 ? "left of centre" : coff > 1 ? "right of centre" : "central", pool ? "a paddling pool" : "no pool");
+    NB_GEN("%d duplex bands, the street on floor %d, flats %d m wide, loggias %d m deep, central core %s, %s", nb, zs, w, ld, coff < -1 ? "left of centre" : coff > 1 ? "right of centre" : "central", pool ? "a paddling pool" : "no pool");
     // ---- the shell: facades + end walls on every floor above the pilotis; floors everywhere ----
     for (int k = 1; k < top; k++) {
         gal_hwall(p, xL, xR, yB, k, mC); gal_hwall(p, xL, xR, yF, k, mC);
@@ -119,6 +133,7 @@ static void unite_build(Prefab *p, const UniteLot *L) {
                 uni_hole(p, a, R(6), zu);
                 gal_door(p, a + 1, R(4), zu); gal_door(p, a + 1, R(12), zu); gal_door(p, a + 2, R(7), zu);
                 gal_windows(p, a, bb, yB, zm, 2); gal_windows(p, a, bb, yB, zu, 2); gal_windows(p, a, bb, yF, zu, 2);
+                uni_loggia(p, a, bb, zm, yB, -1, ld, u); uni_loggia(p, a, bb, zu, yB, -1, ld, u); uni_loggia(p, a, bb, zu, yF, 1, ld, u);
                 row_kitchen(p, rg, kit, zm, a + 1, R(5), bb, R(7)); row_living(p, rg, liv, zm, a, R(1), bb, R(3), people);
                 row_bedroom(p, rg, bn, zu, a, R(1), bb, R(3), dbl, !dbl, 0); row_bath(p, rg, bath, zu, a + 3, R(5), bb, R(11));
                 row_bedroom(p, rg, bs, zu, a, R(13), bb, R(18), 0, kids ? kids : 1, 1);
@@ -138,6 +153,7 @@ static void unite_build(Prefab *p, const UniteLot *L) {
                 pf_set(p, a, R(13), zl, NK_CELL_RAMP_N, mC); pf_at(p, a, R(13), zl)->room = hall;  // the stair down (up from here)
                 gal_door(p, a + 1, R(7), zl); gal_door(p, a + 1, R(15), zl); gal_door(p, a + 2, R(10), zl);
                 gal_windows(p, a, bb, yF, zm, 2); gal_windows(p, a, bb, yB, zl, 2); gal_windows(p, a, bb, yF, zl, 2);
+                uni_loggia(p, a, bb, zm, yF, 1, ld, u); uni_loggia(p, a, bb, zl, yB, -1, ld, u); uni_loggia(p, a, bb, zl, yF, 1, ld, u);
                 row_kitchen(p, rg, kit, zm, a + 1, R(12), bb, R(14)); row_living(p, rg, liv, zm, a, R(16), bb, R(18), people);
                 row_bedroom(p, rg, bn, zl, a, R(1), bb, R(6), dbl, !dbl, 0); row_bath(p, rg, bath, zl, a + 3, R(8), bb, R(14));
                 row_bedroom(p, rg, bs, zl, a, R(16), bb, R(18), 0, kids ? kids : 1, 1);

@@ -1,7 +1,7 @@
 /* de:meta
 {
   "slug": "nk-build",
-  "title": "NavKit building generator: flats, street row, supermarket",
+  "title": "NavKit building generator: flats, portiekflat, street row, supermarket",
   "status": "active",
   "created": "2026-11-23",
   "kind": ["probe"],
@@ -10,8 +10,8 @@
   "lineage": "The stamping step navkit's island.md says is missing: lot in, building out, in navkit's own cell vocabulary (runtime/nkbuild/). First of a 1999 city catalogue; design in docs/design/nk-building-generator.md. The galerijflat archetype comes from docs/design/galerijflat.md.",
   "description": {
     "summary": "Rules grow 1999 Dutch buildings (a gallery-access flat, a street row of houses and shops) cell for cell in navkit's world format, and checks judge them as navkit would.",
-    "detail": "Lot in, building out: a plinth of storage boxes and a bike shed, a stair and lift core (stairs are navkit ramps, the roof hatch a ladder), an open gallery on every floor, and flats whose size picks a household that picks the furniture. Everything is navkit's CellType / MaterialType / FurnitureType / WorkshopType with the same numbers. What 1999 needs and navkit lacks (concrete, railings, sofas, double beds) is written as PROPOSED vocabulary and counted into the 'navkit would need' list. The checks re-run a faithful port of navkit's room detector: OK = navkit names the room right, GAP = navkit's vocabulary can't say it yet, BUG = the generator's fault (a leak, a merge, something unreachable). A STREET ROW (B) adds row houses and shops with a flat above (grocer, bakery, greengrocer, snack bar): doors carry locks, rooms are public or private, and the checks walk the street as a stranger (must never reach a private room), as each household (must reach every room it owns) and as a delivery from the back alley (must reach the stockroom without crossing the shop); each shop must be able to sell, show its goods and make them. A SUPERMARKET (B again) is self-service: in through a one-way turnstile, out only past a checkout; the checks prove goods can't leave without passing a till, every product is reachable, two carts can pass at every shelf, every till has room for a queue, the bottle machine is reachable and the staff have a wc, water and a seat at a table.",
-    "controls": "click a building icon in the top bar (or B) ·  Q / E level down / up · SPACE new seed · [ ] floors (row: lots, market: depth) · - = lot width · M mix · R core / entrance side · TAB overlay (plan / navkit verdict / navkit rooms / reach / access) · L legend on/off · wheel or Z / X zoom · right-drag pan · hover a cell for details"
+    "detail": "Lot in, building out: a plinth of storage boxes and a bike shed, a stair and lift core (stairs are navkit ramps, the roof hatch a ladder), an open gallery on every floor, and flats whose size picks a household that picks the furniture. Everything is navkit's CellType / MaterialType / FurnitureType / WorkshopType with the same numbers. What 1999 needs and navkit lacks (concrete, railings, sofas, double beds) is written as PROPOSED vocabulary and counted into the 'navkit would need' list. The checks re-run a faithful port of navkit's room detector: OK = navkit names the room right, GAP = navkit's vocabulary can't say it yet, BUG = the generator's fault (a leak, a merge, something unreachable). A STREET ROW (B) adds row houses and shops with a flat above (grocer, bakery, greengrocer, snack bar): doors carry locks, rooms are public or private, and the checks walk the street as a stranger (must never reach a private room), as each household (must reach every room it owns) and as a delivery from the back alley (must reach the stockroom without crossing the shop); each shop must be able to sell, show its goods and make them. A SUPERMARKET (B again) is self-service: in through a one-way turnstile, out only past a checkout; the checks prove goods can't leave without passing a till, every product is reachable, two carts can pass at every shelf, every till has room for a queue, the bottle machine is reachable and the staff have a wc, water and a seat at a table. A PORTIEKFLAT is the 1950s walk-up: stairwells side by side, two flats per landing, each stairwell with its own street door whose key only its own households hold; the checks prove a neighbour from the next stairwell can't get in and no household can walk into another's flat.",
+    "controls": "click a building icon in the top bar (or B) ·  Q / E level down / up · SPACE new seed · [ ] floors (row: lots, market: depth) · - = lot width (portiek: stairwells) · M mix · R core / entrance side · TAB overlay (plan / navkit verdict / navkit rooms / reach / access) · L legend on/off · wheel or Z / X zoom · right-drag pan · hover a cell for details"
   }
 }
 de:meta */
@@ -25,6 +25,7 @@ de:meta */
 #include "nkbuild/row.h"
 #include "nkbuild/access.h"
 #include "nkbuild/market.h"
+#include "nkbuild/portiek.h"
 
 // nk-build — the building generator bench. See runtime/nkbuild/*.h for the contract.
 //
@@ -37,7 +38,8 @@ static Prefab pf;
 static GalLot lot = { 70, 22, 4, 1, 0, 1 };
 static RowLot rlot = { 6, 1, 1 };
 static MarketLot mlot = { 46, 34, 1, 1 };
-static int bkind = 0;   // 0 = galerijflat, 1 = street row, 2 = supermarket
+static PortLot plot = { 3, 4, 1, 1 };
+static int bkind = 0;   // 0 = galerijflat, 1 = street row, 2 = supermarket, 3 = portiekflat
 static NbScore score;
 static NbHomeScore homes;
 static NbAccessScore access;
@@ -48,7 +50,7 @@ static const char *OVL[] = { "plan", "navkit verdict", "navkit rooms", "reach", 
 #define NOVL 5
 
 static void rebuild(void) {
-    if (bkind == 0) gal_build(&pf, &lot); else if (bkind == 1) row_build(&pf, &rlot); else market_build(&pf, &mlot);
+    if (bkind == 0) gal_build(&pf, &lot); else if (bkind == 1) row_build(&pf, &rlot); else if (bkind == 2) market_build(&pf, &mlot); else port_build(&pf, &plot);
     score = nb_judge(&pf);
     homes = nb_homes(&pf);
     access = nb_access(&pf);
@@ -59,15 +61,16 @@ static void rebuild(void) {
 
 // many seeds at the current lot: how often does the generator make a BUG?
 static void sweep(void) {
-    static Prefab tmp; GalLot l = lot; RowLot r = rlot; MarketLot mk = mlot; seedsTried = 40; seedsBuggy = 0; seedsWorst = 0;
+    static Prefab tmp; GalLot l = lot; RowLot r = rlot; MarketLot mk = mlot; PortLot pt = plot; seedsTried = 40; seedsBuggy = 0; seedsWorst = 0;
     for (int s = 1; s <= seedsTried; s++) {
         if (bkind == 0) { l.seed = 1000 + s; gal_build(&tmp, &l); }
         else if (bkind == 1) { r.seed = 1000 + s; row_build(&tmp, &r); }
-        else { mk.seed = 1000 + s; market_build(&tmp, &mk); }
+        else if (bkind == 2) { mk.seed = 1000 + s; market_build(&tmp, &mk); }
+        else { pt.seed = 1000 + s; port_build(&tmp, &pt); }
         NbScore sc = nb_judge(&tmp);
         NbHomeScore hs = nb_homes(&tmp);
         NbAccessScore as = nb_access(&tmp);
-        int fail = sc.bug || sc.unitsReach < sc.units || as.strangerRooms || as.unitsHome < as.units;
+        int fail = sc.bug || sc.unitsReach < sc.units || sc.unitsStairs < sc.units || as.strangerRooms || as.groupLeaks || as.neighbourRooms || as.unitsHome < as.units;
         for (int c = 0; c < HC_COUNT; c++) fail |= hs.can[c] < hs.flats;
         for (int c = 0; c < SC_COUNT; c++) fail |= as.can[c] < as.need[c];
         if (fail) { seedsBuggy++; if (!seedsWorst) seedsWorst = 1000 + s; }
@@ -76,13 +79,14 @@ static void sweep(void) {
 
 void init(void) { colorkey(0); rebuild(); sweep(); rebuild(); }   // index 0 = transparent for the icons
 static int wantKind = -1;   // set by a top-bar click in draw(), applied in update()
-static void set_kind(int k) { bkind = k; level = bkind ? 0 : 1; panX = panY = 0; }
+static void set_kind(int k) { bkind = k; level = (bkind == 0 || bkind == 3) ? 1 : 0; panX = panY = 0; }
 
 void update(void) {
     int changed = 0, lotChanged = 0;
     if (keyp('Q') && level > 0) level--;
     if (keyp('E') && level < pf.d - 1) level++;
-    if (keyp('B')) { set_kind((bkind + 1) % 3); lotChanged = 1; }
+    static const int NEXT[] = { 3, 2, 0, 1 };   // the top bar's order: galerij, portiek, row, market
+    if (keyp('B')) { set_kind(NEXT[bkind]); lotChanged = 1; }
     if (wantKind >= 0) { if (wantKind != bkind) { set_kind(wantKind); lotChanged = 1; } wantKind = -1; }
     if (bkind == 0) {
         if (keyp(KEY_SPACE)) { lot.seed++; changed = 1; }
@@ -92,6 +96,13 @@ void update(void) {
         if (keyp('=') && lot.lotW < NB_W) { lot.lotW += 2; lotChanged = 1; }
         if (keyp('M')) { lot.mix = (lot.mix + 1) % 3; lotChanged = 1; }
         if (keyp('R')) { lot.towerRight ^= 1; lotChanged = 1; }
+    } else if (bkind == 3) {
+        if (keyp(KEY_SPACE)) { plot.seed++; changed = 1; }
+        if (keyp('[') && plot.floors > 2) { plot.floors--; lotChanged = 1; }
+        if (keyp(']') && plot.floors < 5) { plot.floors++; lotChanged = 1; }
+        if (keyp('-') && plot.portieken > 1) { plot.portieken--; lotChanged = 1; }
+        if (keyp('=') && plot.portieken < 4) { plot.portieken++; lotChanged = 1; }
+        if (keyp('M')) { plot.mix = (plot.mix + 1) % 3; lotChanged = 1; }
     } else if (bkind == 2) {
         if (keyp(KEY_SPACE)) { mlot.seed++; changed = 1; }
         if (keyp('-') && mlot.lotW > 34) { mlot.lotW -= 2; lotChanged = 1; }
@@ -120,7 +131,7 @@ void update(void) {
     watch("bug", "%d", score.bug); watch("stairs", "%d", score.unitsStairs); watch("units", "%d/%d", score.unitsReach, score.units);
     watch("buggySeeds", "%d/%d", seedsBuggy, seedsTried); watch("misfit", "%d", gal_misfit);
     for (int c = 0; c < HC_COUNT; c++) watch(hc_name(c), "%d/%d", homes.can[c], homes.flats);
-    watch("stranger", "%d", access.strangerRooms); watch("home", "%d/%d", access.unitsHome, access.units);
+    watch("stranger", "%d", access.strangerRooms); watch("group", "%d", access.groupLeaks); watch("neighbour", "%d", access.neighbourRooms); watch("home", "%d/%d", access.unitsHome, access.units);
     for (int c = 0; c < SC_COUNT; c++) if (access.need[c]) watch(sc_name(c), "%d/%d", access.can[c], access.need[c]);
 #endif
 }
@@ -246,24 +257,25 @@ static void draw_map(void) {
 }
 
 // ---------- the top bar: one cute pixel icon per building kind, then what you're looking at ----------
-static const char *KIND_NAME[] = { "GALERIJFLAT", "STREET ROW", "SUPERMARKET" };
+static const char *KIND_NAME[] = { "GALERIJFLAT", "STREET ROW", "SUPERMARKET", "PORTIEKFLAT" };
+static const int BAR_ORDER[] = { 0, 3, 1, 2 };   // flats together, then the street, then the shop
 static void draw_topbar(void) {
     rectfill(0, 0, SCREEN_W, TB, CLR_BROWNISH_BLACK);
     line(0, TB - 1, SCREEN_W, TB - 1, CLR_DARKER_GREY);
     static const UiSprStyle st = { CLR_DARKER_GREY, CLR_DARK_BLUE, CLR_DARK_GREY, CLR_LIGHT_GREY, CLR_YELLOW, CLR_ORANGE };
     int hover = -1;
-    for (int k = 0; k < 3; k++) {
-        int bx = 3 + k * 24, by = 1;
+    for (int i = 0; i < 4; i++) {
+        int k = BAR_ORDER[i], bx = 3 + i * 24, by = 1;
         if (ui_spr_button_styled(k, bx, by, 20, 20, bkind == k, st)) wantKind = k;
         if (mouse_x() >= bx && mouse_x() < bx + 20 && mouse_y() >= by && mouse_y() < by + 20) hover = k;
     }
     font(FONT_SMALL);
-    int x = 3 + 3 * 24 + 6;
+    int x = 3 + 4 * 24 + 6;
     if (hover >= 0 && hover != bkind) print(str("show the %s", KIND_NAME[hover]), x, 4, CLR_LIGHT_YELLOW);
     else print(KIND_NAME[bkind], x, 4, CLR_ORANGE);
     int z = level;
     print(str("level %d of %d: %s", z, pf.d - 1, z == 0 ? (bkind == 0 ? "ground, the plinth" : "ground floor") : z == pf.d - 1 ? "roof" :
-              bkind == 0 ? "a dwelling floor" : "upstairs"), x, 12, CLR_LIGHT_GREY);
+              bkind == 0 || bkind == 3 ? "a dwelling floor" : "upstairs"), x, 12, CLR_LIGHT_GREY);
     const char *ov = str("view: %s (TAB)", OVL[overlay]);
     print(ov, SCREEN_W - 3 - text_width(ov), 4, CLR_WHITE);
     const char *lg = legend ? "L hides the legend  Q/E level" : "L shows the legend  Q/E level";
@@ -307,7 +319,7 @@ static void hover_line(int y) {
         int uid = pf.room[c->room].unit;
         if (uid > 0) {
             NbHome *hm = &nb_home[uid];
-            if (bkind == 0) { for (int i = 0; i < gal_nunits; i++) if (gal_units[i].id == uid)
+            if (bkind == 0 || bkind == 3) { for (int i = 0; i < gal_nunits; i++) if (gal_units[i].id == uid)
                 m += snprintf(b + m, sizeof b - m, "flat %d: %d-bed, %s (%d)  can:", uid, gal_units[i].beds, hh_name(gal_units[i].household), hm->people); }
             else if (bkind == 2) {
                 m += snprintf(b + m, sizeof b - m, "supermarket (a business, staff only behind):");
@@ -338,7 +350,22 @@ static void draw_panel(void) {
     int x = 4, y = y0 + 11;
     static const char *MIX[] = { "small flats", "mixed", "family flats" };
     static const char *RMIX[] = { "all houses", "corner shops", "shopping street" };
-    if (bkind == 2) {
+    if (bkind == 3) {
+        print("PORTIEKFLAT", x, y, CLR_ORANGE); y += 9;
+        print(str("%d stairwells, %dx%d m", port_n, pf.w, pf.h), x, y, CLR_WHITE); y += 7;
+        print(str("seed %u", plot.seed), x, y, CLR_WHITE); y += 7;
+        print(str("%d storeys, no lift", plot.floors), x, y, CLR_WHITE); y += 7;
+        print(str("mix: %s", MIX[plot.mix]), x, y, CLR_WHITE); y += 9;
+        int hh[HH_COUNT] = { 0 };
+        for (int i = 0; i < gal_nunits; i++) hh[gal_units[i].household]++;
+        print(str("%d flats", gal_nunits), x, y, CLR_LIGHT_GREY); y += 7;
+        print(str("%d single %d couple", hh[HH_SINGLE], hh[HH_COUPLE]), x, y, CLR_LIGHT_GREY); y += 7;
+        print(str("%d elderly %d family", hh[HH_ELDERLY], hh[HH_FAMILY]), x, y, CLR_LIGHT_GREY); y += 7;
+        y = SCREEN_H - 23;
+        print("B kind  SPC seed", x, y, CLR_DARK_GREY); y += 7;
+        print("[] storeys -= stairs", x, y, CLR_DARK_GREY); y += 7;
+        print("M mix  TAB view", x, y, CLR_DARK_GREY);
+    } else if (bkind == 2) {
         print("SUPERMARKET", x, y, CLR_ORANGE); y += 9;
         print(str("lot %dx%d m", pf.w, pf.h), x, y, CLR_WHITE); y += 7;
         print(str("seed %u", mlot.seed), x, y, CLR_WHITE); y += 7;
@@ -400,8 +427,10 @@ static void draw_panel(void) {
         }
         y += 7;
     }
-    print(str("strangers in private rooms %d, homes %d/%d", access.strangerRooms, access.unitsHome, access.units), x, y,
-          access.strangerRooms || access.unitsHome < access.units ? CLR_RED : CLR_MEDIUM_GREEN); y += 7;
+    {   int bad = access.strangerRooms + access.groupLeaks + access.neighbourRooms;
+        print(bad ? str("trespass: stranger %d, other entrance %d, neighbour %d", access.strangerRooms, access.groupLeaks, access.neighbourRooms)
+                  : str("nobody gets in where they shouldn't, homes %d/%d", access.unitsHome, access.units), x, y,
+              bad || access.unitsHome < access.units ? CLR_RED : CLR_MEDIUM_GREEN); y += 7; }
     if (access.shops) {
         int hx = x; hx = print(str("%d shops can:", access.shops), hx, y, CLR_WHITE) + 4;
         for (int c = 0; c < SC_COUNT; c++) {

@@ -29,7 +29,7 @@ typedef struct {
 enum { HH_SINGLE, HH_COUPLE, HH_ELDERLY, HH_FAMILY, HH_COUNT };
 static const char *hh_name(int h) { static const char *n[] = { "single", "couple", "elderly couple", "family" }; return n[h]; }
 
-typedef struct { int z, x0, x1, beds, household, kids, mirrored; int id; } GalUnit;
+typedef struct { int z, x0, x1, beds, household, kids, mirrored, entryFirst; int id; } GalUnit;   // entryFirst: front door at the flat's edge (portiek)
 static GalUnit gal_units[512]; static int gal_nunits;
 static int gal_misfit;   // furniture items that found no place (a NOTE, not a failure)
 static int gal_misfit_by[2][256];   // [kind][type] -> count, to say WHAT didn't fit
@@ -154,8 +154,9 @@ static void gal_unit(Prefab *p, NbRng *rng, GalUnit *u, int yB, int yF) {
     if (u->beds >= 2) back[nb++] = (GalSlot){ RK_BEDROOM, 0, 3, 4, 0, 0, 0, 1 };
     back[nb++] = (GalSlot){ RK_LIVING, 0, 5, 8, 0, 0, 0, 0 };
     GalSlot front[6]; int nf = 0;
+    if (u->entryFirst) front[nf++] = (GalSlot){ RK_HALL, 0, 1, 1, 0, 0, 0, 0 };   // door at the edge, by the stair
     front[nf++] = (GalSlot){ RK_KITCHEN, 0, 3, 4, 0, 0, 0, 0 };
-    front[nf++] = (GalSlot){ RK_HALL, 0, 1, 1, 0, 0, 0, 0 };          // the entry strip
+    if (!u->entryFirst) front[nf++] = (GalSlot){ RK_HALL, 0, 1, 1, 0, 0, 0, 0 };  // the entry strip
     front[nf++] = (GalSlot){ RK_BATH, 0, 2, 3, 0, 0, 0, 0 };
     front[nf++] = (GalSlot){ RK_WC, 0, 1, 1, 0, 0, 0, 0 };
     if (u->beds >= 3) front[nf++] = (GalSlot){ RK_BEDROOM, 0, 3, 4, 0, 0, 0, 2 };
@@ -370,7 +371,7 @@ static void gal_build(Prefab *p, const GalLot *L) {
         int x = ux;
         for (int i = 0; i < n; i++) {
             GalUnit *u = &gal_units[gal_nunits++];
-            u->z = z; u->x0 = x; u->x1 = x + widths[i] - 1; u->beds = bedsOf[i]; u->mirrored = i & 1;
+            u->z = z; u->x0 = x; u->x1 = x + widths[i] - 1; u->beds = bedsOf[i]; u->mirrored = i & 1; u->entryFirst = 0;
             int r = nb_rnd(&rng, 10);
             u->household = u->beds == 1 ? (r < 5 ? HH_SINGLE : r < 8 ? HH_ELDERLY : HH_COUPLE)
                          : u->beds == 2 ? (r < 5 ? HH_COUPLE : r < 7 ? HH_ELDERLY : HH_FAMILY) : HH_FAMILY;

@@ -25,18 +25,18 @@ static uint8_t nb_avoid[NB_Z][NB_H][NB_W];   // WALK_NO_PAY: cells a non-paying 
 enum { WALK_ALL_EDGES, WALK_FROM_BACK,       // FROM_BACK also keeps out of public rooms (no stock through the customers)
        WALK_NO_PAY };                        // a stranger who never passes a till or goes the wrong way through a turnstile
 
-static int nb_door_open_for(const NbCell *c, int key) {
+static int nb_door_open_for(const Prefab *p, const NbCell *c, int key) {
     if (c->cell != NK_CELL_DOOR) return 1;
     if (c->lock == 0 || (c->flags & NB_PUBLIC_HOURS)) return 1;
     if (key <= 0) return 0;
-    return c->lock == key || c->lock == NB_BLDKEY;
+    return c->lock == key || c->lock == NB_BLDKEY + p->unitGroup[key < 512 ? key : 0];
 }
 // key: 0 = stranger, else a unit id (holds its own key + the building key)
 static void nb_walk(const Prefab *p, int key, int from) {
     static int16_t qx[NB_W * NB_H * NB_Z], qy[NB_W * NB_H * NB_Z]; static int8_t qz[NB_W * NB_H * NB_Z];
     memset(nb_walked, 0, sizeof nb_walked);
     int head = 0, tail = 0;
-#define NW_OK(X, Y, Z) (pf_in(p, X, Y, Z) && !nb_walked[Z][Y][X] && pf_walkable(p, X, Y, Z) && nb_door_open_for(&p->c[Z][Y][X], key) && \
+#define NW_OK(X, Y, Z) (pf_in(p, X, Y, Z) && !nb_walked[Z][Y][X] && pf_walkable(p, X, Y, Z) && nb_door_open_for(p, &p->c[Z][Y][X], key) && \
         !(from == WALK_FROM_BACK && p->c[Z][Y][X].room && p->room[p->c[Z][Y][X].room].pub) && !(from == WALK_NO_PAY && nb_avoid[Z][Y][X]))
 #define NW_PUSH(X, Y, Z) do { if (NW_OK(X, Y, Z)) { nb_walked[Z][Y][X] = 1; qx[tail] = X; qy[tail] = Y; qz[tail++] = Z; } } while (0)
     if (from == WALK_FROM_BACK) for (int x = 0; x < p->w; x++) NW_PUSH(x, 0, 0);   // the alley / service yard
@@ -133,6 +133,8 @@ static const char *sc_fail(int c) {
 typedef struct {
     int strangerRooms;            // private rooms a stranger can walk into (should be 0)
     int units, unitsHome;         // households/businesses that reach every room they own
+    int groupLeaks;               // shared rooms of another entrance a household can walk into (should be 0)
+    int neighbourRooms;           // another household's private rooms a household can walk into (should be 0)
     int shops, can[SC_COUNT], need[SC_COUNT];
 } NbAccessScore;
 static uint8_t nb_shop_can[512][SC_COUNT], nb_shop_need[512][SC_COUNT];
@@ -201,6 +203,21 @@ static NbAccessScore nb_access(const Prefab *p) {
             if (!reached) { all = 0; snprintf(m, sizeof m, "%s can't get into its own %s", p->unitPeople[u] ? "a household" : "the staff", rk_name(p->room[r].kind)); nb_note(NF_BUG, m); }
         }
         s.unitsHome += all;
+        // a neighbour from another stairwell / group must not get into this group's shared parts
+        memset(seen, 0, sizeof seen);
+        for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
+            int r = p->c[z][y][x].room;
+            if (!r || seen[r] || !nb_walked[z][y][x]) continue;
+            const NbRoom *R = &p->room[r];
+            if (R->unit == 0 && !R->pub && R->grp != p->unitGroup[u]) {
+                seen[r] = 1; s.groupLeaks++;
+                snprintf(m, sizeof m, "a neighbour from another entrance can get into a %s", rk_name(R->kind)); nb_note(NF_BUG, m);
+            }
+            if (R->unit > 0 && R->unit != u && !R->pub) {   // the neighbours' own rooms: their key, not ours
+                seen[r] = 1; s.neighbourRooms++;
+                snprintf(m, sizeof m, "a household can walk into the neighbours' %s", rk_name(R->kind)); nb_note(NF_BUG, m);
+            }
+        }
         if (!p->unitShop[u]) continue;
         int tillOk = 0;
         SHOP_THINGS(u, if (nb_has_cap(t, NKP_CAP_SELLING) && nb_walk_reaches_thing(t)) tillOk = 1; )

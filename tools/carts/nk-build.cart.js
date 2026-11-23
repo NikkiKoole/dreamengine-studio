@@ -1,7 +1,7 @@
 // config for nk-build.c — the building-kind toolbar icons, drawn with sprite-draw.js.
 // The world itself is drawn procedurally (cells, glyphs); these sprites are CHROME: one 16x16
 // pixel icon per building kind in the top bar, slot == the cart's bkind:
-//   0 galerijflat · 1 street row · 2 supermarket
+//   0 galerijflat · 1 street row · 2 supermarket · 3 portiekflat (shown next to the galerijflat)
 // Transparent bg = index 0 (the colorkey); outlines use 16.
 // pico32 indices used: 4 brown · 5 dk-grey · 6 lt-grey · 7 white · 8 red · 9 orange · 10 yellow
 // · 11 green · 12 blue · 13 indigo · 20 dk-brown · 22 med-grey · 23 lt-yellow · 24 dk-red · 28 true blue.
@@ -57,8 +57,24 @@ function icon_market() {
   return flat(outlined(g))
 }
 
+// 3: a portiekflat — a 4-storey brick block, the stair bay down the middle with its tall stair
+//    windows lit, flats either side, the shared street door at the bottom of the bay
+function icon_portiek() {
+  const g = blank()
+  rectfill(g, 1, 3, 14, 14, 4)                 // brick
+  rectfill(g, 6, 2, 9, 14, 20)                 // the stair bay, a little proud of the facade
+  for (const y of [4, 7, 10]) {
+    rectfill(g, 2, y, 4, y + 1, 12); rectfill(g, 11, y, 13, y + 1, 12)   // flat windows
+    pixel(g, 3, y, (y % 2) ? 23 : 12); pixel(g, 12, y + 1, (y % 2) ? 12 : 23)
+  }
+  for (const y of [3, 6, 9]) rectfill(g, 7, y, 8, y + 1, 10)            // stair windows, lit
+  rectfill(g, 7, 12, 8, 14, 13)                // the street door
+  line(g, 1, 13, 5, 13, 22); line(g, 10, 13, 14, 13, 22)               // ground-floor sills
+  return flat(outlined(g))
+}
+
 module.exports = {
   screenW: 480, screenH: 300, scale: 3,
   cellW: 16, cellH: 16,
-  sprites: { 0: icon_galerij(), 1: icon_row(), 2: icon_market() },
+  sprites: { 0: icon_galerij(), 1: icon_row(), 2: icon_market(), 3: icon_portiek() },
 }

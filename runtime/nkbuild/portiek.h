@@ -1,0 +1,121 @@
+// nkbuild/portiek.h — a PORTIEKFLAT: the Dutch walk-up of 1920-1965, 3 to 5 storeys, no lift.
+// NOT shelf (nk-build bench only). Reuses galerij.h's flat planner (gal_unit) and placement.
+//
+// A row of PORTIEKEN (stairwells) side by side. Each portiek has its own street door in a stair bay
+// that sticks out of the facade; on every landing one flat to the left and one to the right, their
+// front doors facing the stair; each flat's storage box sits at the back of the stairwell on its own
+// landing. Flats on the ground floor too (with a terrace at the back instead of a balcony).
+//
+//   [ flat A | party wall | CORE (5 wide) | party wall | flat B ] [ flat A | ... ] ...
+//
+// Core section, back to front (low y to high y), per level:
+//   back wall | box A | wall | box B  (4 deep, rows yB+1..yB+4) | wall with the box doors (yB+5) |
+//   stair: switchback ramps in a 2x3 well (cols c0,c0+1, rows yB+6..yB+8) + the stair hall |
+//   (no front wall: the hall opens into the bay) | the landing row in the bay, the flats' doors |
+//   bay front wall (the street door on the ground floor, windows above)
+//
+// ACCESS: the street door of portiek g takes group key NB_BLDKEY+g, held only by its own households
+// (unitGroup = g). A neighbour from the next portiek can't get in: access.h checks it.
+#ifndef NKBUILD_PORTIEK_H
+#define NKBUILD_PORTIEK_H
+#include "galerij.h"
+
+typedef struct {
+    int portieken;       // stairwells side by side (1..4; fewer if they don't fit the 128 m prefab)
+    int floors;          // storeys incl. the ground floor (2..5)
+    int mix;             // 0 = small flats, 1 = mixed, 2 = family flats
+    uint32_t seed;
+} PortLot;
+static int port_n;       // portieken actually built
+
+static void port_household(GalUnit *u, NbRng *rng) {   // the galerijflat's rule: flat size picks the household
+    int r = nb_rnd(rng, 10);
+    u->household = u->beds == 1 ? (r < 5 ? HH_SINGLE : r < 8 ? HH_ELDERLY : HH_COUPLE)
+                 : u->beds == 2 ? (r < 5 ? HH_COUPLE : r < 7 ? HH_ELDERLY : HH_FAMILY) : HH_FAMILY;
+    u->kids = u->household == HH_FAMILY ? (u->beds == 3 ? 2 : 1) : 0;
+}
+
+static void port_build(Prefab *p, const PortLot *L) {
+    NbRng rng = { L->seed * 2654435761u + 977 };
+    int F = L->floors < 2 ? 2 : L->floors > 5 ? 5 : L->floors;
+    int n = L->portieken < 1 ? 1 : L->portieken > 4 ? 4 : L->portieken;
+    const int m = 1, mBrick = NK_MAT_BRICK, mCon = NKP_MAT_CONCRETE;
+    // flat widths per portiek (both flats of a stairwell the same, mirrored), shrunk until the row fits
+    int beds[4], width[4], W;
+    for (;;) {
+        W = m + 1;
+        for (int i = 0; i < n; i++) {
+            int r = nb_rnd(&rng, 10);
+            beds[i] = L->mix == 0 ? (r < 7 ? 1 : 2) : L->mix == 2 ? (r < 5 ? 3 : 2) : (r < 3 ? 1 : r < 7 ? 2 : 3);
+            width[i] = gal_unit_width(beds[i]) + nb_rnd(&rng, 2);
+            W += width[i] + 1 + 5 + 1 + width[i] + 1;
+        }
+        W += m;
+        if (W <= NB_W || n == 1) break;
+        n--;
+    }
+    port_n = n;
+    int H = 22, yB = m + 3, yF = yB + 11;
+    pf_clear(p, W, H, F + 1);
+    gal_nunits = 0; gal_misfit = 0; memset(gal_misfit_by, 0, sizeof gal_misfit_by);
+    int x = m + 1;
+    for (int g = 0; g < n; g++) {
+        int a0 = x, a1 = a0 + width[g] - 1;        // flat A interior
+        int c0 = a1 + 2;                           // core interior c0..c0+4
+        int b0 = c0 + 6, b1 = b0 + width[g] - 1;   // flat B interior
+        x = b1 + 2;
+        int s0 = yB + 6, s1 = yB + 7;              // the stair well: rows s0..s0+2, cols c0 (a), c0+1 (b)
+        for (int z = 0; z < F; z++) {
+            // shell: end/party walls, back + front walls across the whole portiek
+            gal_vwall(p, a0 - 1, yB, yF, z, mBrick); gal_vwall(p, b1 + 1, yB, yF, z, mBrick);
+            gal_vwall(p, a1 + 1, yB, yF, z, mCon); gal_vwall(p, b0 - 1, yB, yF, z, mCon);
+            gal_hwall(p, a0 - 1, b1 + 1, yB, z, mBrick); gal_hwall(p, a0 - 1, b1 + 1, yF, z, mBrick);
+            // the two flats of this landing
+            for (int side = 0; side < 2; side++) {
+                GalUnit *u = &gal_units[gal_nunits++];
+                u->z = z; u->beds = beds[g]; u->entryFirst = 1;
+                u->x0 = side ? b0 : a0; u->x1 = side ? b1 : a1;
+                u->mirrored = side == 0;           // A: its local x 0 (the entry) is at its right edge, by the core
+                port_household(u, &rng);
+                gal_unit(p, &rng, u, yB, yF);
+                p->unitGroup[u->id] = g;
+            }
+            int uA = gal_units[gal_nunits - 2].id, uB = gal_units[gal_nunits - 1].id;
+            // the core: stair hall (shared by this portiek: unit 0, group g)
+            int hall = pf_room(p, RK_LOBBY, 0, z); p->room[hall].grp = g;
+            for (int y = s0; y < yF; y++) for (int cx = c0; cx <= c0 + 4; cx++) pf_floor(p, cx, y, z, mCon, hall);
+            for (int cx = c0; cx <= c0 + 4; cx++) pf_floor(p, cx, yF, z, mCon, hall);          // open to the bay
+            // storage boxes at the back, one per flat on this landing, locked with its key
+            int boxA = pf_room(p, RK_STORAGE, uA, z), boxB = pf_room(p, RK_STORAGE, uB, z);
+            for (int y = yB + 1; y <= yB + 4; y++) {
+                pf_floor(p, c0, y, z, mCon, boxA); pf_floor(p, c0 + 1, y, z, mCon, boxA);
+                pf_wall(p, c0 + 2, y, z, mBrick);
+                pf_floor(p, c0 + 3, y, z, mCon, boxB); pf_floor(p, c0 + 4, y, z, mCon, boxB);
+            }
+            gal_hwall(p, c0, c0 + 4, yB + 5, z, mBrick);
+            pf_door(p, c0 + 1, yB + 5, z, uA, 0);
+            pf_door(p, c0 + 3, yB + 5, z, uB, 0);
+            if (p->npile + 2 < NB_MAXPILE) { p->pile[p->npile++] = (NbPile){ c0, yB + 1, z, 2, 2 };
+                                              p->pile[p->npile++] = (NbPile){ c0 + 3, yB + 1, z, 2, 2 }; }
+            // the switchback stair (the galerijflat's: ramp N on even storeys, ramp S on odd ones)
+            if (z >= 1) { NbCell *c = pf_at(p, (z - 1) % 2 == 0 ? c0 : c0 + 1, s1, z); c->flags &= ~NB_FLOOR; c->room = 0; }
+            if (z < F - 1) pf_set(p, z % 2 == 0 ? c0 : c0 + 1, s1, z, z % 2 == 0 ? NK_CELL_RAMP_N : NK_CELL_RAMP_S, mCon);
+            // the bay: a landing row in front of both flats' doors, walled in, street door below
+            for (int bx = a1; bx <= b0; bx++) pf_floor(p, bx, yF + 1, z, mCon, hall);
+            gal_hwall(p, a1 - 1, b0 + 1, yF + 2, z, mBrick);
+            pf_wall(p, a1 - 1, yF + 1, z, mBrick); pf_wall(p, b0 + 1, yF + 1, z, mBrick);
+            if (z == 0) {
+                pf_door(p, c0 + 2, yF + 2, z, NB_BLDKEY + g, 0);                               // the portiek's street door
+                pf_thing(p, NB_FURN, NKP_FURN_MAILBOX, c0 + 4, yF + 1, z);
+            } else gal_windows(p, c0, c0 + 4, yF + 2, z, 3);                                 // the stair window
+        }
+        p->entX = c0 + 2; p->entY = yF + 3;
+        // roof over the whole portiek
+        for (int y = yB; y <= yF + 2; y++) for (int rx = a0 - 1; rx <= b1 + 1; rx++) {
+            NbCell *c = pf_at(p, rx, y, F); c->flags |= NB_FLOOR; c->floorMat = mCon;
+        }
+    }
+    p->ndwell = p->nunit;
+    pf_finish(p);
+}
+#endif

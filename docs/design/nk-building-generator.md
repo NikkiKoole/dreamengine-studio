@@ -7,7 +7,8 @@ table (the station check). Second type works: the **street row** (row houses and
 above; B in the cart), with **access** (locks, public rooms) and **shop** checks: 0 failures over
 120 rows. Third type works: the **supermarket** (self-service: turnstile in, checkouts out), with
 pay / aisle / queue / staff / bottle checks; 0 failures over 200 mixed buildings (40 markets, 120
-rows, 20 flats). Next: see Open.
+rows, 20 flats). Fourth type works: the **portiekflat** (walk-up, a key per stairwell); 0 failures
+over 190 mixed buildings. Next: the cafe (see "Build order").
 
 ## What this is
 
@@ -175,6 +176,46 @@ squeezed to 1 m, the staff toilet removed, a staff door unlocked, a checkout fen
 first sabotage tests were wrong, not the checker: a gap next to a checkout IS walking past the
 cashier, and squeezing a 3 m aisle leaves 2 m.
 
+## Portiekflat (`runtime/nkbuild/portiek.h`)
+
+The Dutch walk-up of 1920-1965: 2-5 storeys, no lift, a row of **portieken** (stairwells) side by
+side. Each stairwell has a stair bay sticking out of the facade with its own street door; on every
+landing one flat left and one right (the galerijflat's flat planner, with the front door moved to
+the flat's edge by the stair: `GalUnit.entryFirst`); each flat's storage box at the back of the
+stairwell on its own landing; flats on the ground floor too. Stairs: the galerijflat's switchback.
+
+**Group keys.** A lock of `NB_BLDKEY + g` is a group key, held by every household with
+`unitGroup == g`; shared rooms carry the group they serve (`NbRoom.grp`). The galerijflat is one
+group (0); a portiekflat has one per stairwell. Two new access checks, for every building:
+- a household must not get into **another entrance's** shared parts (the next stairwell);
+- a household must not walk into **another household's** private rooms (found missing when a hole
+  in a party wall only showed up as a room leak).
+Both proven able to fail (a street door given the next stairwell's lock; a hole in a party wall).
+
+The prefab is now 128 cells wide (x is stored as an int8: 127 is the last cell).
+
+## Build order (each one adds what later ones need)
+
+1. ~~Portiekflat~~: a key per entrance, ground-floor flats.
+2. **Cafe / eetcafe**: public toilets, seats counted against guests, kitchen behind the bar serving out.
+3. **Small factory**: production chains (goods in, stations in order, goods out; navkit's workshops and
+   belts), loading docks, dirty zones.
+4. **Office block**: a reception desk that gates who goes further, desk workplaces, a second escape
+   route for every room.
+5. **Night shelter** (city-1999's own): opening hours that matter, intake desk, dormitories, lockers,
+   soup kitchen.
+6. **Primary school**: two user groups (pupils, staff), ratios (a wc per 15 pupils, seats per class),
+   playground, gym hall.
+7. **GP practice / health centre**: waiting room as seated queuing, privacy (no walking through a
+   treatment room), patient and staff routes.
+8. **Railway / metro station**: big public hall, platforms (navkit trains), ticket barriers, shops, warm
+   all night.
+9. **Hospital**: all of the above plus bed-wide corridors and lifts, clean zones entered only through a
+   changing room, separate flows.
+10. **Power plant**: machine hall, trained-staff zones, fuel by rail or belt, a site-scale chain.
+
+For city-1999 first: pull the shelter and the station forward right after the cafe.
+
 ## The checks (`runtime/nkbuild/check.h`)
 
 1. A **faithful port of navkit's room detector** (`src/simulation/rooms.c`: per-z flood fill bounded
@@ -233,8 +274,6 @@ Also noticed: navkit furniture is 1 cell; a real bed is 1x2 m. Not a problem yet
 
 ## Open
 
-- Next building types: school, hospital, factory, power plant. The **portiekflat** (two flats per
-  stair landing) is cheap and can slot in anytime.
 - Supermarket: past 8 checkouts the rest of the band is railing; a **service desk** (cigarettes,
   lottery: a till + counter) belongs there. Real queues (people waiting, places 1) need the sim.
 - Opening hours are one flag; real hours (and a night view of the street) come with city-1999's

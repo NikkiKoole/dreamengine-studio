@@ -118,7 +118,7 @@ static int nk_is_ramp(int c)  { return c >= NK_CELL_RAMP_N && c <= NK_CELL_RAMP_
 static int nk_is_ladder(int c){ return c >= NK_CELL_LADDER_UP && c <= NK_CELL_LADDER_BOTH; }
 
 // ---------- the prefab ----------
-#define NB_W 96          // x, along the street
+#define NB_W 128         // x, along the street (NbThing/NbPile store x as int8: 127 is the last cell)
 #define NB_H 40          // y, away from the street (street side = high y)
 #define NB_Z 16          // navkit MAX_GRID_DEPTH
 #define NB_MAXTHING 4096
@@ -131,7 +131,9 @@ static int nk_is_ladder(int c){ return c >= NK_CELL_LADDER_UP && c <= NK_CELL_LA
 // ACCESS (proposed, city-1999 "ownership and access"): a door's LOCK says who holds the key.
 //   0            never locked (an inside door)
 //   1..NB_BLDKEY-1  that unit's household (its front door, its storage box)
-//   NB_BLDKEY    the building key: every household of the building has it (the slab's entrance)
+//   NB_BLDKEY+g  a GROUP key: every household whose unitGroup is g holds it. Group 0 = the whole
+//                building (the galerijflat's entrance); a portiekflat has one group per stairwell, so
+//                a neighbour from the next portiek can't get into this one.
 #define NB_BLDKEY 1000
 
 typedef struct {
@@ -158,7 +160,7 @@ static int rk_outdoor(int k) { return k == RK_GALLERY || k == RK_BALCONY || k ==
 static int rk_work(int k)    { return k == RK_SHOP || k == RK_STOCK || k == RK_BAKEHOUSE || k == RK_STAFF || k == RK_OFFICE; }   // not part of a home
 
 // unit = the household it belongs to (0 = the building's common parts); pub = open to the public
-typedef struct { uint8_t kind, pub; int16_t unit; int8_t z; int16_t cells; } NbRoom;
+typedef struct { uint8_t kind, pub, grp; int16_t unit; int8_t z; int16_t cells; } NbRoom;   // grp: whose group a shared room serves
 
 enum { SHOP_GROCER, SHOP_BAKER, SHOP_GREENGROCER, SHOP_SNACKBAR, SHOP_SUPERMARKET, SHOP_COUNT };
 static const char *shop_name(int k) { static const char *n[] = { "grocer", "bakery", "greengrocer", "snack bar", "supermarket" }; return (k >= 0 && k < SHOP_COUNT) ? n[k] : "?"; }
@@ -181,6 +183,7 @@ typedef struct {
     int nunit, ndwell;                // units (dwellings) and how many are on dwelling floors
     uint8_t unitPeople[512];          // residents per unit (1-based), so navkit can spawn the household
     uint8_t unitShop[512];            // 0 = a home; else SHOP_* + 1: this household runs a shop here
+    uint8_t unitGroup[512];           // which group key the household holds (NB_BLDKEY + group); 0 by default
     int entX, entY;                   // street entrance cell at z 0 (reachability seed)
 } Prefab;
 

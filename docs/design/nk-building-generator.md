@@ -1035,6 +1035,51 @@ street) and its hall is 13 dry sleeping spots, every one of them in view; that i
 is where people with nowhere to go end up. An 8-22 station drops to 25-29%: the custody desk is staffed
 all night but has no window, so the station watches nothing round the back.
 
+## Bar, club and coffeeshop: the city at night (`runtime/nkbuild/nightlife.h`, norms `nb_bar`, `nb_coffeeshop`)
+
+Three places that open when the shops shut, on one skeleton: a shop house on the street with the alley
+behind. The BACK BAND holds the stockroom (the back door, and the staff's corner: a wc, a tap, a table), the
+guest toilets and, at a bar, a fire-exit corridor and the SMOKING ROOM (`RK_SMOKING`). The main room comes
+next: the BAR ROOM (`RK_BAR`), a club's DANCE FLOOR (`RK_DANCE`) or the coffeeshop's LOUNGE (`RK_LOUNGE`).
+A counter runs along one wall: a new proposed `BAR_COUNTER` that blocks (navkit's counter is a walkable work
+tile, so guests could walk behind it), with a till at its end where you order, the taps behind it, and a
+flap the staff lift. At the front is the VESTIBULE: two doors in series and the doorman's desk. A bar and a
+coffeeshop have NEIGHBOURS: two flats above with their own street door and stair in the front corner, so
+the overlast has someone to land on. A CLUB (22-28 m) is a wide hall with no one above: a cloakroom off the
+vestibule (and a second way out through it), a `DJ_BOOTH`, more toilets.
+
+**Bar norms** (`nb_bar`): DOOR (at 23:00 the bar is open and every way in passes the doorman: a door
+policy), SOUND LOCK (two doors in series between the bar room and the street, so the music stays in when
+the door opens; Dutch nightlife licences ask it where people live), SMOKING (a smoking room that serves
+nothing and that nobody passes through), TOILETS (one per 100 guests, at least two; guests 1 a m2 of bar
+room, 1.5 a m2 of dance floor: our rule, and the generator sizes the toilet block from it), TAPS (the
+bartender reaches the taps from the stock without crossing a guest room, and no guest reaches them),
+ESCAPE (two ways out of the bar room), CLOAKROOM (a club's, off the vestibule).
+
+**Coffeeshop norms** (`nb_coffeeshop`): the AHOJ-G criteria a Dutch coffeeshop is tolerated under (1996:
+no Advertising, no Hard drugs, no Overlast, no Jeugd, no Grote hoeveelheden), as far as a plan shows them.
+ID AT THE DOOR (every way into the lounge passes the ID check: the J), 500 G (never more in the house, each
+`SAFE` holding 100 g, and no customer reaches a safe: the G), NO ALCOHOL, COUNTER (the counter reached, the
+stockroom not), INSIDE (8 seats at tables or more and no terrace: smoked inside, not in the street: the O),
+HOURS (open at 20:00, shut at 03:00 and 08:00). Nothing goes on show, so the shop checks ask no display (the
+A). The back door is where the policy contradicts itself: selling is tolerated, buying in is not, so the
+stock comes in at the back. The panel says whether a lit window sees that door at night. With neighbours
+above it always does, in all 20 seeds we tried: their kitchen and bedroom windows face the alley. A club's
+back door, with no one above, is never seen.
+
+Proven able to fail (`neg32`), each alone unless said: the fire exit propped open from the alley (door), the
+wall between the vestibule and the bar taken out (sound lock), a beer tap in the smoking room (smoking, and
+taps: a guest can reach it), a guest toilet out of order (toilets), the flap at the counter's end left
+unlocked (taps), the fire exit bricked up (escape), the club's cloakroom shut off (cloakroom); a door from
+the neighbours' stair into the lounge with their street door on the latch (ID, and hours: that door never
+shuts), three more safes (500 g: 600 g in the house), a beer tap behind the counter (no alcohol), the fire
+door into the stockroom left unlocked (counter, and 500 g: the safe in reach), six chairs taken out
+(inside), open till 04:00 (hours). 200 bars, 200 clubs and 200 coffeeshops clean.
+
+At night: a bar is 88% watched (its own lit room and its windows), a club 75%, a coffeeshop 81% (open till
+23:00 or 01:00). The open bar room counts as about 21 dry places to sleep, all in view, the way a 24-hour
+police desk does.
+
 ## The second reading: every building at night (`runtime/nkbuild/dark.h`, `nb_dark`)
 
 The first reading plans for the people a building is for. The second reads the same prefab at 23:00 for
@@ -1074,10 +1119,10 @@ front windows bricked up (front doors, hiding), hedges along a villa's front pat
 home), a villa without windows on the street side (front doors).
 
 **Next, the city's underside** (places the second reading wants to read; proposed, in this order): a
-~~POLICE STATION~~ (built, above), a COFFEESHOP (the tolerated front door, the illegal back door), a
+~~POLICE STATION~~ (built, above), a ~~COFFEESHOP~~ (built, above), a
 DERELICT / SQUAT mode for every generator (boarded windows, forced doors, the services cut off), a DAY
 CENTRE for the homeless (the shelter closes at 9:00: showers, lockers, a laundry, a postal address). After
-those: a drug house (a mode for a flat), lock-up garages and a chop shop, a nightclub with a door policy,
+those: a drug house (a mode for a flat), lock-up garages and a chop shop, ~~a nightclub with a door policy~~ (the club, above),
 a gambling hall, window brothels (as a regulated workplace whose norms can be broken), a bank branch, a
 petrol station with a night window, a courthouse (defendants, public, witnesses and judges on routes that
 never meet), a women's shelter (a secret address, controlled entry, a way out the back), a locked
@@ -1112,6 +1157,8 @@ What the seed decides, per building:
 | camping | pitches 8-10 m wide, the main road left / central / right, mirror (the reception on either side) |
 | factory-kitchen | the three lines' order north to south, how far into the hall the hearths stand (0, 2 or 4 m) |
 | villa | 1930s or modern, mirrored (the garage on either side), the house's place on the lot, where the trees stand |
+| bar, club | mirrored (the counter on either side), the street door's place, the club's DJ at the front or on the side wall; the width sizes the toilet block |
+| coffeeshop | mirrored, the street door's place, 300-500 g in the safe, open 10-23 or 12-01 |
 | koepel prison | three or four storeys, the dome 40-48 m across (the lot), so the cells a ring; mirrored (the visitors' side) |
 | police station | mirrored (the garage on either side), 6 or 7 cells (so the interview rooms and the doctor change), the desk open 8-22 or day and night, the front door's place along the hall |
 | brownstones | each house single, converted or flats; each house's hall (and stair) on the left or the right |

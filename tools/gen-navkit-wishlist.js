@@ -60,6 +60,9 @@ const BUILDINGS = [
   ['brownstones', 'brownstone.h', 'BrownLot L = { 4, S }; brown_build(&p, &L);'],
   ['villa', 'villa.h', 'VillaLot L = { 48, 56, S }; villa_build(&p, &L);'],
   ['police station', 'police.h', 'PoliceLot L = { 6 + S % 2, S }; police_build(&p, &L);'],
+  ['bar', 'nightlife.h', 'BarLot L = { 16 + S % 3, 0, S }; bar_build(&p, &L);'],
+  ['club', 'nightlife.h', 'BarLot L = { 22 + S % 7, 1, S }; bar_build(&p, &L);'],
+  ['coffeeshop', 'nightlife.h', 'CoffeeLot L = { 14 + S % 3, S }; coffee_build(&p, &L);'],
 ]
 const VIA = { koepel_build: 'prison_build (PrisonLot.koepel)' }   // builders reached through another
 

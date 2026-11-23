@@ -2558,4 +2558,158 @@ static NbPoliceScore nb_police(const Prefab *p) {
       s.can[PO_ARMS] = ok; if (!ok) nb_note(NF_NORM, arm ? "the weapons room opens somewhere other than the changing room, or has a window" : "no weapons room"); }
     return s;
 }
+// ---------- BAR norms (unitShop SHOP_BAR: a kroeg, or a club with a dance floor) ----------
+//   DOOR      at 23:00 the bar room (the dance floor) is open from the street, and every way in passes the
+//             doorman (the vestibule with his desk): a door policy
+//   SOUND     from the bar room to the street a guest passes two doors in series (a sound lock: the music
+//             stays in when the door opens; Dutch nightlife licences ask it where people live)
+//   SMOKING   a smoking room with no bar or tap in it, a dead end nobody passes through
+//   TOILETS   one toilet per 100 guests, at least two; guests: 1 a m2 of bar room, 1.5 a m2 of dance floor
+//             (our rule)
+//   TAPS      the bartender reaches the beer taps from the stock without crossing a guest room; no guest
+//             reaches a tap
+//   ESCAPE    two independent ways out of the bar room
+//   CLOAK     (a club) a cloakroom off the vestibule
+enum { BR_DOOR, BR_SOUND, BR_SMOKING, BR_TOILETS, BR_TAPS, BR_ESCAPE, BR_CLOAK, BR_COUNT };
+static const char *br_name(int c) { static const char *n[] = { "door", "sound lock", "smoking", "toilets", "taps", "escape", "cloakroom" }; return n[c]; }
+typedef struct { int bars, club, guests, toilets, can[BR_COUNT], need[BR_COUNT]; } NbBarScore;
+static int nb_unit_of_shop(const Prefab *p, int shop) { int nu = p->nunit < 511 ? p->nunit : 511; for (int k = 1; k <= nu; k++) if (p->unitShop[k] == shop + 1) return k; return 0; }
+static int nb_room_with(const Prefab *p, int u, int type) {   // the room of unit u holding a thing of this type
+    for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; int r = p->c[t->z][t->y][t->x].room; if (t->type == type && r && p->room[r].unit == u) return r; }
+    return 0;
+}
+// the fewest doors a stranger (key 0, at nb_hour) passes from the cells of room r to the open street
+static int nb_doors_out(const Prefab *p, int r) {
+    static int16_t dist[NB_H][NB_W]; static int16_t q[2 * NB_W * NB_H][2]; int h = NB_W * NB_H, t = NB_W * NB_H;
+    static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
+    for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { dist[y][x] = -1; if (p->c[0][y][x].room == r && pf_walkable(p, x, y, 0)) { dist[y][x] = 0; q[t][0] = x; q[t++][1] = y; } }
+    int best = 99;
+    while (h < t) { int x = q[h][0], y = q[h++][1], dd = dist[y][x];
+        if (!p->c[0][y][x].room && p->c[0][y][x].cell == NK_CELL_AIR && (y == p->h - 1 || y == 0 || x == 0 || x == p->w - 1)) { if (dd < best) best = dd; continue; }
+        for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d];
+            if (!pf_in(p, nx, ny, 0) || !pf_walkable(p, nx, ny, 0) || !pf_step_ok(p, x, y, 0, nx, ny) || !nb_door_open_for(p, nx, ny, 0, 0)) continue;
+            int door = p->c[0][ny][nx].cell == NK_CELL_DOOR, nd = dd + door;
+            if (dist[ny][nx] >= 0 && dist[ny][nx] <= nd) continue;
+            dist[ny][nx] = nd;
+            if (door) { q[t][0] = nx; q[t++][1] = ny; } else { q[--h][0] = nx; q[h][1] = ny; }   // 0-1 BFS: a step through a door costs one
+        } }
+    return best;
+}
+static NbBarScore nb_bar(const Prefab *p) {
+    NbBarScore s = { 0 };
+    char m[96];
+    int u = nb_unit_of_shop(p, SHOP_BAR); if (!u) return s;
+    s.bars = 1; for (int c = 0; c < BR_COUNT; c++) s.need[c] = 1;
+    int main = 0, smoke = 0, cloak = 0, area = 0;
+    for (int r = 1; r < p->nroom; r++) { if (p->room[r].unit != u || !p->room[r].cells) continue; int k = p->room[r].kind;
+        if (k == RK_BAR || k == RK_DANCE) { main = r; s.club = k == RK_DANCE; area += k == RK_DANCE ? p->room[r].cells * 3 / 2 : p->room[r].cells; }
+        if (k == RK_SMOKING) smoke = r; if (k == RK_CLOAK) cloak = r; }
+    s.need[BR_CLOAK] = s.club;
+    s.guests = area;
+    if (!main) { for (int c = 0; c < BR_COUNT; c++) s.can[c] = 0; nb_note(NF_NORM, "a bar without a bar room"); return s; }
+    int door = nb_room_with(p, u, NKP_FURN_INTAKE_DESK);
+    // DOOR (and CLOAK, and the guest rooms open at 23:00, for SMOKING)
+    memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d); nb_hour = 23; nb_walk(p, 0, WALK_NO_PAY);
+    int open = of_room_reached(p, main), cloakOk = cloak && of_room_reached(p, cloak);
+    static uint8_t pubSeen[NB_MAXROOM]; memset(pubSeen, 0, sizeof pubSeen);
+    for (int r = 1; r < p->nroom; r++) if (p->room[r].unit == u && p->room[r].pub && p->room[r].cells && r != smoke && of_room_reached(p, r)) pubSeen[r] = 1;
+    int past = 1;
+    if (door) { for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) if (p->c[0][y][x].room == door) nb_avoid[0][y][x] = 1;
+        nb_walk(p, 0, WALK_NO_PAY); past = of_room_reached(p, main); }
+    s.can[BR_DOOR] = open && door && !past;
+    if (!open) nb_note(NF_NORM, "the bar is shut at 23:00"); else if (!door) nb_note(NF_NORM, "no doorman at the door"); else if (past) nb_note(NF_NORM, "a way into the bar that doesn't pass the doorman");
+    s.can[BR_CLOAK] = !s.club || cloakOk; if (s.club && !cloakOk) nb_note(NF_NORM, "no cloakroom off the vestibule");
+    // SMOKING: there, no bar in it, nobody passes through it
+    { int ok = smoke != 0;
+      if (smoke) { for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; if (p->c[t->z][t->y][t->x].room != smoke) continue;
+              if (t->type == NKP_FURN_BEER_TAP || t->type == NKP_FURN_CHECKOUT || t->type == NKP_FURN_TILL) ok = 0; }
+          memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d);
+          for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) if (p->c[0][y][x].room == smoke) nb_avoid[0][y][x] = 1;
+          nb_walk(p, 0, WALK_NO_PAY);
+          for (int r = 1; r < p->nroom; r++) if (pubSeen[r] && !of_room_reached(p, r)) ok = 0; }
+      s.can[BR_SMOKING] = ok; if (!ok) nb_note(NF_NORM, smoke ? "the smoking room serves drinks, or is on the way somewhere" : "no smoking room"); }
+    // SOUND
+    { int n = nb_doors_out(p, main); s.can[BR_SOUND] = n >= 2 && n < 99;
+      if (!s.can[BR_SOUND]) { snprintf(m, sizeof m, "from the bar room to the street through %d door%s (a sound lock needs 2)", n, n == 1 ? "" : "s"); nb_note(NF_NORM, m); } }
+    nb_hour = -1;
+    // TOILETS
+    { int wcs = 0; for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; int r = p->c[t->z][t->y][t->x].room;
+          if (t->type == NK_FURN_TOILET && r && p->room[r].unit == u && p->room[r].pub) wcs++; }
+      int need = (area + 99) / 100 < 2 ? 2 : (area + 99) / 100; s.toilets = wcs;
+      s.can[BR_TOILETS] = wcs >= need; if (wcs < need) { snprintf(m, sizeof m, "%d guest toilets for %d guests (%d needed)", wcs, area, need); nb_note(NF_NORM, m); } }
+    // TAPS: the bartender from the stock, never through a guest room; the guests never at a tap
+    { memset(nb_seed, 0, sizeof nb_seed[0] * p->d); memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d);
+      for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { int r = p->c[0][y][x].room; if (!r) continue;
+          if (p->room[r].kind == RK_STOCK && p->room[r].unit == u && pf_walkable(p, x, y, 0)) nb_seed[0][y][x] = 1;
+          if (p->room[r].pub) nb_avoid[0][y][x] = 1; }
+      // (behind the bar is the bar room's own floor: the strip behind the counter is allowed)
+      for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) if (p->c[0][y][x].room == main) nb_avoid[0][y][x] = 0;
+      nb_walk(p, u, WALK_SEEDED);
+      int taps = 0, staff = 0; for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; if (t->type != NKP_FURN_BEER_TAP) continue; int r = p->c[t->z][t->y][t->x].room; if (!r || p->room[r].unit != u) continue; taps++; staff += nb_walk_reaches_thing(t); }
+      memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d); nb_hour = 23; nb_walk(p, 0, WALK_NO_PAY); nb_hour = -1;
+      int guest = 0; for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; if (t->type != NKP_FURN_BEER_TAP) continue; int r = p->c[t->z][t->y][t->x].room; if (r && p->room[r].unit == u && nb_walked[t->z][t->y][t->x]) guest = 1; }
+      s.can[BR_TAPS] = taps && staff == taps && !guest;
+      if (!s.can[BR_TAPS]) nb_note(NF_NORM, !taps ? "no beer tap" : guest ? "a guest can get behind the bar to the taps" : "the bartender can't get from the stock to the taps"); }
+    // ESCAPE
+    { static uint8_t want[NB_MAXROOM]; memset(want, 0, sizeof want); want[main] = 1;
+      int why, n, bad = nb_escape_rooms(p, want, 1, 0, &why, &n); s.can[BR_ESCAPE] = !bad;
+      if (why == 1) { snprintf(m, sizeof m, "the bar room: %d way%s out in a fire (2 needed)", n, n == 1 ? "" : "s"); nb_note(NF_NORM, m); }
+      if (why == 2) nb_note(NF_NORM, "the bar room: both ways out pass the same door"); }
+    return s;
+}
+// ---------- COFFEESHOP norms (unitShop SHOP_COFFEESHOP): the AHOJ-G criteria a Dutch coffeeshop is tolerated
+// under (1996: no Advertising, no Hard drugs, no Overlast, no Jeugd, no Grote hoeveelheden), as far as a
+// plan can show them ----------
+//   ID        no one under 18: at 20:00 the lounge is open, and every way in passes the ID check (the
+//             vestibule with the desk)                                                        (the J)
+//   GRAMS     never more than 500 g in the house (each safe holds 100 g), and no customer reaches a safe (G)
+//   NO ALCOHOL no beer tap, spirits or beer fridge
+//   COUNTER   customers reach the counter and never the stockroom
+//   INSIDE    smoked inside: 8 seats at tables in the lounge or more, no terrace (no queue or smoke in the
+//             street, the neighbours' overlast)                                                (the O)
+//   HOURS     open at 20:00, shut at 03:00 and at 08:00
+enum { CF_ID, CF_GRAMS, CF_NOALC, CF_COUNTER, CF_INSIDE, CF_HOURS, CF_COUNT };
+static const char *cf_name(int c) { static const char *n[] = { "ID at the door", "500 g", "no alcohol", "counter", "inside", "hours" }; return n[c]; }
+typedef struct { int shops, grams, seats, can[CF_COUNT], need[CF_COUNT]; } NbCoffeeScore;
+static NbCoffeeScore nb_coffeeshop(const Prefab *p) {
+    NbCoffeeScore s = { 0 };
+    char m[96];
+    int u = nb_unit_of_shop(p, SHOP_COFFEESHOP); if (!u) return s;
+    s.shops = 1; for (int c = 0; c < CF_COUNT; c++) s.need[c] = 1;
+    int lounge = 0, stock = 0, terrace = 0;
+    for (int r = 1; r < p->nroom; r++) { if (p->room[r].unit != u || !p->room[r].cells) continue; int k = p->room[r].kind;
+        if (k == RK_LOUNGE) lounge = r; if (k == RK_STOCK) stock = r; if (p->room[r].pub && rk_outdoor(k)) terrace = 1; }
+    int idr = nb_room_with(p, u, NKP_FURN_INTAKE_DESK);
+    // HOURS
+    { int at[3] = { 20, 3, 8 }, got[3];
+      for (int k = 0; k < 3; k++) { memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d); nb_hour = at[k]; nb_walk(p, 0, WALK_NO_PAY); got[k] = lounge && of_room_reached(p, lounge); }
+      s.can[CF_HOURS] = got[0] && !got[1] && !got[2];
+      if (!s.can[CF_HOURS]) { snprintf(m, sizeof m, "the coffeeshop %s at 20:00, %s at 03:00, %s at 08:00", got[0] ? "open" : "shut", got[1] ? "open" : "shut", got[2] ? "open" : "shut"); nb_note(NF_NORM, m); } }
+    // COUNTER + GRAMS (the 20:00 customer)
+    memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d); nb_hour = 20; nb_walk(p, 0, WALK_NO_PAY);
+    { int ctr = 0, safes = 0, reachSafe = 0;
+      for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; int r = p->c[t->z][t->y][t->x].room; if (!r || p->room[r].unit != u) continue;
+          if (nb_has_cap(t, NKP_CAP_SELLING) && p->room[r].pub && nb_walk_reaches_thing(t)) ctr = 1;
+          if (t->type == NKP_FURN_SAFE) { safes++; if (nb_walk_reaches_thing(t)) reachSafe = 1; } }
+      s.grams = 100 * safes;
+      int inStock = stock && of_room_reached(p, stock);
+      s.can[CF_COUNTER] = ctr && !inStock; if (!s.can[CF_COUNTER]) nb_note(NF_NORM, !ctr ? "customers can't reach the counter" : "a customer can walk into the stockroom");
+      s.can[CF_GRAMS] = s.grams <= 500 && !reachSafe;
+      if (!s.can[CF_GRAMS]) { snprintf(m, sizeof m, reachSafe ? "a customer can get at the safe" : "%d g in the house (500 g allowed)", s.grams); nb_note(NF_NORM, m); } }
+    // ID: with the ID check's room shut, the lounge out of reach
+    { int past = 1;
+      if (idr) { memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d); for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) if (p->c[0][y][x].room == idr) nb_avoid[0][y][x] = 1;
+          nb_walk(p, 0, WALK_NO_PAY); past = lounge && of_room_reached(p, lounge); }
+      s.can[CF_ID] = idr && !past; if (!s.can[CF_ID]) nb_note(NF_NORM, idr ? "a way into the lounge that skips the ID check" : "no ID check at the door"); }
+    nb_hour = -1;
+    // NO ALCOHOL
+    { int alc = 0; for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; int r = p->c[t->z][t->y][t->x].room; if (!r || p->room[r].unit != u) continue;
+          if (t->type == NKP_FURN_BEER_TAP || t->type == NKP_FURN_SPIRITS || t->type == NKP_FURN_CHILLER) alc = 1; }
+      s.can[CF_NOALC] = !alc; if (alc) nb_note(NF_NORM, "alcohol in a coffeeshop"); }
+    // INSIDE
+    { int seats = 0; for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; if (t->type != NK_FURN_CHAIR || p->c[t->z][t->y][t->x].room != lounge) continue; if (sn_at_table(p, t)) seats++; }
+      s.seats = seats; s.can[CF_INSIDE] = seats >= 8 && !terrace;
+      if (!s.can[CF_INSIDE]) { snprintf(m, sizeof m, terrace ? "a terrace: smoked in the street" : "%d seats at tables in the lounge (8 needed): smoked in the street", seats); nb_note(NF_NORM, m); } }
+    return s;
+}
 #endif

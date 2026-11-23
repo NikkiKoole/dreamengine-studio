@@ -550,10 +550,11 @@ What the seed decides, per building:
 | station | the hall's width (25-31 m) and where it stands along the line, how far the platforms run, the ticket office's side (mirror), 1-3 street doors, bench spacing |
 | night shelter | mirror (kitchen side, which wing is the men's), the intake desk's place on its line, the washrooms by the escape stairs or by the landing, 1-3 front dormitories a wing |
 | prison | mirror (the visitors' side, which wing is the men's), yard width (7-10 m), day-room width (5-8 m), cells 3 or 4 m wide (so the cell count changes) |
+| shopping mall | mirror (the anchor at either end), the anchor's width, where the escalators and the lift stand along the arcade, 2 or 3 entrances, the tenants' target width (7-11 m, so their number) |
+| supermarket | (the lot's mirror as before) up to 4-8 checkouts, aisles 2 or 3 m (so the gondola count), produce by the entrance or on the far wall, a bottle machine or not, the order of the small back rooms |
 
-Next: the others (galerij: tower position and gallery side; row: house widths, gables; mall: L-shape,
-two atria, anchors at both ends; supermarket, portiek, factory, atelier, camping), then irregular lots
-(corners, L-shapes).
+Next: the others (galerij: tower position and gallery side; row: house widths, gables; portiek,
+factory, atelier, camping; the mall's L-shape and second anchor), then irregular lots (corners, L-shapes).
 
 ## Build order (each one adds what later ones need)
 

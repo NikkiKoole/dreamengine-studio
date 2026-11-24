@@ -140,6 +140,9 @@ static int nk_is_fuel(int item) { return item == NK_ITEM_CHARCOAL || item == NK_
 
 // ---------- mirror: navkit src/entities/belts.h BeltDir ----------
 enum { NK_BELT_N, NK_BELT_E, NK_BELT_S, NK_BELT_W, NK_BELT_UP, NK_BELT_DOWN };
+// navkit grid.h OneWay (oneWayLayer, a sparse per-cell byte, save v110): a ladder piece marked UP is climbed up only,
+// DOWN down only. N/E/S/W are reserved in navkit for one-way doors (the way you may pass), i.e. our NKP_CELL_TURNSTILE
+enum { NK_ONEWAY_NONE, NK_ONEWAY_UP, NK_ONEWAY_DOWN, NK_ONEWAY_N, NK_ONEWAY_E, NK_ONEWAY_S, NK_ONEWAY_W };
 
 // ---------- mirror: navkit src/entities/furniture.h CapabilityFlag (BUILT: a bitmask per cell) ----------
 enum { NK_CAPF_NONE = 0, NK_CAPF_PREP_SURFACE = 1 << 0, NK_CAPF_WATER_SOURCE = 1 << 1, NK_CAPF_HEAT = 1 << 2,
@@ -165,7 +168,7 @@ enum {  // capabilities the spec's list doesn't have; a dwelling and a shop need
     NKP_CAP_POWER,         // an electricity hookup (a camping's power post)
     NKP_CAP_END
 };
-enum { NKP_CELL_TURNSTILE = NK_PROPOSED };               // a one-way gate (way in only). navkit has no one-way cell: walkable both ways
+enum { NKP_CELL_TURNSTILE = NK_PROPOSED };               // a one-way gate (way in only). navkit has no one-way door yet (its oneWayLayer reserves N/E/S/W for it): walkable both ways
                                            // for every check except 'can you walk out without paying'
 enum { NKP_MAT_BOARDS = NK_PROPOSED, NKP_MAT_ONEWAY, NKP_MAT_SLATS, NKP_MAT_SCREENED, NKP_MAT_PIPERAIL, NKP_MAT_END };   // screened: a lit glasshouse's glass with its blackout screen drawn   // pipe rail: the heating pipes a glasshouse's trolleys run on   // slats: a pen's slatted floor over the manure pit   // one-way glass: seen through from its dark side only (dark.h)   // boards: a vacant building's windows nailed shut (squat.h)
 enum {

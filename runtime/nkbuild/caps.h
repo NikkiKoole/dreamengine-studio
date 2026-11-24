@@ -45,6 +45,7 @@ static int nb_capflags(int kind, int type) {
         case NK_FURN_TAP: return NK_CAPF_WATER_SOURCE;
         case NK_FURN_HEAT_GRATE: case NK_FURN_FIRE_BARREL: return NK_CAPF_HEAT;
         case NK_FURN_SINK: return NK_CAPF_WASHING | NK_CAPF_WATER_SOURCE;
+        case NK_FURN_BATH: case NK_FURN_SHOWER: return NK_CAPF_WASHING;
         case NK_FURN_FRIDGE: return NK_CAPF_COLD_STORAGE;
         case NK_FURN_DESK: return NK_CAPF_FLAT_SURFACE;
         case NK_FURN_SHELF: return NK_CAPF_DISPLAY;
@@ -90,7 +91,7 @@ static int nb_caps(int kind, int type, NbCap *o) {
         case NK_FURN_DESK: C(NK_CAP_FLAT_SURFACE, 1, 1); break;
         case NK_FURN_TAP: C(NK_CAP_WATER_SOURCE, 2, 1); break;
         case NK_FURN_SINK: C(NK_CAP_WATER_SOURCE, 2, 1); C(NKP_CAP_WASHING, 1, 1); break;
-        case NKP_FURN_BATH: C(NKP_CAP_WASHING, 2, 1); break;
+        case NK_FURN_BATH: C(NKP_CAP_WASHING, 2, 1); break;
         case NK_FURN_TOILET: C(NKP_CAP_TOILET, 2, 1); break;
         case NK_FURN_FRIDGE: C(NKP_CAP_COLD_STORAGE, 2, 1); break;
         case NK_FURN_TILL: C(NKP_CAP_SELLING, 2, 1); break;          // one customer at a time: a queue
@@ -109,7 +110,7 @@ static int nb_caps(int kind, int type, NbCap *o) {
         case NKP_FURN_MATTRESS: C(NK_CAP_SLEEPING, 1, 1); break;
         case NKP_FURN_TENT: C(NK_CAP_SLEEPING, 1, 2); break;            // a family tent sleeps two
         case NKP_FURN_CAMP_STOVE: C(NK_CAP_HEAT_SOURCE, 1, 1); break;
-        case NKP_FURN_SHOWER: C(NKP_CAP_WASHING, 2, 1); break;
+        case NK_FURN_SHOWER: C(NKP_CAP_WASHING, 2, 1); break;
         case NKP_FURN_POWER_POST: C(NKP_CAP_POWER, 2, 4); break;        // four hookups
         case NKP_FURN_TEA_URN: C(NKP_CAP_DRINKS, 2, 1); break;          // tea and coffee, poured all evening
         case NKP_FURN_TICKET_MACHINE: C(NKP_CAP_SELLING, 2, 1); break;  // coins in, a ticket out: a till nobody staffs

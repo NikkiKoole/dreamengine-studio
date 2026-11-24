@@ -108,7 +108,7 @@ static void nark_build(Prefab *p, const NarkLot *L) {
                 row_table(p, rg, liv, 3, a + 1, R(7), b, R(12), people);
                 gal_place(p, rg, liv, 3, a, R(4), b, R(12), NB_FURN, NK_FURN_FRIDGE, PL_WALL, 0, 0);   // the "kitchen element": cold, no fire
                 row_bedroom(p, rg, sl, 4, a, R(1), b, R(8), people == 2, people == 1, 0);
-                gal_place(p, rg, sh, 4, a, R(10), b, R(12), NB_FURN, NKP_FURN_SHOWER, PL_WALL, 0, 0);
+                gal_place(p, rg, sh, 4, a, R(10), b, R(12), NB_FURN, NK_FURN_SHOWER, PL_WALL, 0, 0);
                 gal_place(p, rg, sh, 4, a, R(10), b, R(12), NB_FURN, NK_FURN_TOILET, PL_WALL, 0, 0);
                 gal_place(p, rg, sh, 4, a, R(10), b, R(12), NB_FURN, NK_FURN_SINK, PL_WALL, 0, 0);
             }

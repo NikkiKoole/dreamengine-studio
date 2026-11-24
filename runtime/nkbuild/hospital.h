@@ -81,7 +81,7 @@ static void hs_ward(Prefab *p, NbRng *rg, int u, int z, int side, int nlim, int 
         if (hs_take(p, side, &c, 3, slim, z, yw, dir, &a, &b)) { hs_slot(p, RK_SLUICE, u, z, yw, dir, a, b, 0, u, 0, 0);
             pf_thing(p, NB_FURN, NK_FURN_SINK, a, HS_R(1), z); pf_thing(p, NB_FURN, NK_FURN_SHELF, b, HS_R(1), z); }
         if (hs_take(p, side, &c, 4, slim, z, yw, dir, &a, &b)) { hs_slot(p, RK_BATH, u, z, yw, dir, a, b, 1, 0, 1, 0);
-            pf_thing(p, NB_FURN, NKP_FURN_BATH, a, HS_R(1), z); pf_thing(p, NB_FURN, NKP_FURN_SHOWER, b, HS_R(1), z); pf_thing(p, NB_FURN, NK_FURN_SINK, b, HS_R(4), z); }
+            pf_thing(p, NB_FURN, NK_FURN_BATH, a, HS_R(1), z); pf_thing(p, NB_FURN, NK_FURN_SHOWER, b, HS_R(1), z); pf_thing(p, NB_FURN, NK_FURN_SINK, b, HS_R(4), z); }
         if (hs_take(p, side, &c, 4, slim, z, yw, dir, &a, &b)) { hs_slot(p, RK_OFFICE, u, z, yw, dir, a, b, 0, u, 0, 1);
             pf_thing(p, NB_FURN, NK_FURN_DESK, a + 1, HS_R(5), z); pf_thing(p, NB_FURN, NK_FURN_CHAIR, a + 1, HS_R(4), z); pf_thing(p, NB_FURN, NK_FURN_SHELF, a, HS_R(1), z);
             gal_window(p, side ? b : a, HS_R(7), z); }                                         // the nurses look out on the corridor
@@ -195,7 +195,7 @@ static void hosp_build(Prefab *p, const HospLot *L) {
                     for (int d = 1; d <= 6; d++) { for (int x = tx - 3; x <= tx + 4; x++) pf_floor(p, x, HS_R(d), z, mC, r); pf_wall(p, tx - 4, HS_R(d), z, mB); pf_wall(p, tx + 5, HS_R(d), z, mB); }
                     pf_door(p, tx - 2, HS_R(7), z, u, 0); pf_door(p, tx + 4, HS_R(7), z, u, 0);
                     pf_at(p, tx - 2, HS_R(7), z)->flags |= NB_ESCAPE; pf_at(p, tx + 4, HS_R(7), z)->flags |= NB_ESCAPE;
-                    pf_thing(p, NB_FURN, NKP_FURN_SHOWER, tx - 3, HS_R(1), z); pf_thing(p, NB_FURN, NK_FURN_TOILET, tx + 4, HS_R(1), z); pf_thing(p, NB_FURN, NK_FURN_SINK, tx + 1, HS_R(1), z);
+                    pf_thing(p, NB_FURN, NK_FURN_SHOWER, tx - 3, HS_R(1), z); pf_thing(p, NB_FURN, NK_FURN_TOILET, tx + 4, HS_R(1), z); pf_thing(p, NB_FURN, NK_FURN_SINK, tx + 1, HS_R(1), z);
                     for (int x = tx - 1; x <= tx + 2; x++) pf_thing(p, NB_FURN, NKP_FURN_LOCKER, x, HS_R(1), z);
                     pf_thing(p, NB_FURN, NKP_FURN_BENCH, tx, HS_R(4), z);
                 }

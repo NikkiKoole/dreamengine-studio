@@ -97,7 +97,7 @@ static void pigfarm_build(Prefab *p, const PigLot *L) {
       row_table(p, rg, of, 0, 14, 64, 19, 67, 4);
       for (int y = 69; y <= CY + 2; y++) pf_thing(p, NB_FURN, NKP_FURN_LOCKER, 14, y, 0);
       pf_thing(p, NB_FURN, NK_FURN_TOILET, 19, 69, 0); pf_thing(p, NB_FURN, NK_FURN_SINK, 19, CY + 2, 0);
-      pf_thing(p, NB_FURN, NKP_FURN_SHOWER, 21, 69, 0); pf_thing(p, NB_FURN, NKP_FURN_SHOWER, 23, 69, 0);
+      pf_thing(p, NB_FURN, NK_FURN_SHOWER, 21, 69, 0); pf_thing(p, NB_FURN, NK_FURN_SHOWER, 23, 69, 0);
       for (int x = 25; x <= 27; x++) { pf_thing(p, NB_FURN, NKP_FURN_CLOTHES_RACK, x, 69, 0); pf_thing(p, NB_FURN, NKP_FURN_CLOTHES_RACK, x, CY + 2, 0); }   // the farm's own overalls and boots
       for (int y = 62; y <= CY + 3; y++) for (int x = 13; x <= 28; x++) { NbCell *c = pf_at(p, x, y, 1); c->flags |= NB_FLOOR; c->floorMat = mC; } }
     // the fence round the hygiene lock: the building is the fence there

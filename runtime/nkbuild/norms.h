@@ -255,7 +255,7 @@ static NbCampScore nb_camp(const Prefab *p) {
     // the site's facilities
     for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; int r = p->c[0][t->y][t->x].room;
         if (!r || p->room[r].kind != RK_SANITARY) continue;
-        if (t->type == NK_FURN_TOILET) s.toilets++; else if (t->type == NKP_FURN_SHOWER) s.showers++; else if (t->type == NK_FURN_SINK) s.sinks++; }
+        if (t->type == NK_FURN_TOILET) s.toilets++; else if (t->type == NK_FURN_SHOWER) s.showers++; else if (t->type == NK_FURN_SINK) s.sinks++; }
     // distances: water taps, power posts, the sanitary blocks
     static int16_t dWater[NB_H][NB_W], dPower[NB_H][NB_W], dSan[NB_H][NB_W];
     memset(seed, 0, sizeof seed);
@@ -380,7 +380,7 @@ static NbShelterScore nb_shelter(const Prefab *p) {
         int toilet = 0, shower = 0;
         for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; int r = p->c[t->z][t->y][t->x].room;
             if (!r || p->room[r].who != w || !nb_walk_reaches_thing(t)) continue;
-            if (t->type == NK_FURN_TOILET) toilet = 1; if (t->type == NKP_FURN_SHOWER) shower = 1; }
+            if (t->type == NK_FURN_TOILET) toilet = 1; if (t->type == NK_FURN_SHOWER) shower = 1; }
         if (s.beds[w] && (!toilet || !shower)) washOk = 0;
     }
     s.can[SH_NIGHT] = !bedsLost && washOk && seat;
@@ -429,7 +429,7 @@ static NbShelterScore nb_shelter(const Prefab *p) {
         int toilet = 0, shower = 0;
         for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; int r = p->c[t->z][t->y][t->x].room;
             if (!r || p->room[r].who != w || !nb_walk_reaches_thing(t)) continue;
-            if (t->type == NK_FURN_TOILET) toilet = 1; if (t->type == NKP_FURN_SHOWER) shower = 1; }
+            if (t->type == NK_FURN_TOILET) toilet = 1; if (t->type == NK_FURN_SHOWER) shower = 1; }
         if (!toilet || !shower) apart = 0;
     }
     s.can[SH_APART] = apart; if (!apart) nb_note(NF_NORM, "the men's and women's sides meet or share washrooms");
@@ -444,7 +444,7 @@ static NbShelterScore nb_shelter(const Prefab *p) {
     s.can[SH_SPACE] = spaceOk;
     int lockOk = 1, washN = 1;
     for (int w = WHO_MEN; w <= WHO_WOMEN; w++) {
-        int lockers = nb_count_in(p, NKP_FURN_LOCKER, w, 0), toilets = nb_count_in(p, NK_FURN_TOILET, w, 0), showers = nb_count_in(p, NKP_FURN_SHOWER, w, 0);
+        int lockers = nb_count_in(p, NKP_FURN_LOCKER, w, 0), toilets = nb_count_in(p, NK_FURN_TOILET, w, 0), showers = nb_count_in(p, NK_FURN_SHOWER, w, 0);
         int need = (s.beds[w] + 9) / 10;
         if (lockers < s.beds[w]) { lockOk = 0; snprintf(m, sizeof m, "%d lockers for %d beds (%s)", lockers, s.beds[w], w == WHO_MEN ? "men" : "women"); nb_note(NF_NORM, m); }
         if (toilets < need || showers < need) { washN = 0; snprintf(m, sizeof m, "%s: %d toilets, %d showers for %d beds (%d each)", w == WHO_MEN ? "men" : "women", toilets, showers, s.beds[w], need); nb_note(NF_NORM, m); }
@@ -575,7 +575,7 @@ static NbPrisonScore nb_prison(const Prefab *p) {
     // ---- WASH ----
     int wash = 1;
     for (int w = WHO_MEN; w <= WHO_WOMEN; w++) {
-        int sh = nb_count_in(p, NKP_FURN_SHOWER, w, 0), need = (s.inmates[w] + 9) / 10;
+        int sh = nb_count_in(p, NK_FURN_SHOWER, w, 0), need = (s.inmates[w] + 9) / 10;
         if (sh < need) { wash = 0; snprintf(m, sizeof m, "%s: %d showers for %d inmates (%d needed)", w == WHO_MEN ? "men" : "women", sh, s.inmates[w], need); nb_note(NF_NORM, m); }
     }
     s.can[PR_WASH] = wash;
@@ -1688,7 +1688,7 @@ static NbSchoolScore nb_school(const Prefab *p) {
     int gym = 0, changing = 0;
     for (int r = 1; r < p->nroom; r++) { if (!p->room[r].cells || !of_room_reached(p, r)) continue;
         if (p->room[r].kind == RK_GYM && area[r] >= 100) gym = 1;
-        if (p->room[r].kind == RK_CHANGING) { int sh = 0; for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; if (p->c[t->z][t->y][t->x].room == r && t->type == NKP_FURN_SHOWER && t->kind == NB_FURN) sh = 1; } changing += sh; } }
+        if (p->room[r].kind == RK_CHANGING) { int sh = 0; for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; if (p->c[t->z][t->y][t->x].room == r && t->type == NK_FURN_SHOWER && t->kind == NB_FURN) sh = 1; } changing += sh; } }
     s.can[SN_GYM] = gym && changing >= 2;
     if (!s.can[SN_GYM]) { snprintf(m, sizeof m, "%s, %d changing rooms with a shower (2)", gym ? "a gym" : "no gym of 100 m2 reached indoors", changing); nb_note(NF_NORM, m); }
     // ESCAPE
@@ -1944,7 +1944,7 @@ static NbHospScore nb_hospital(const Prefab *p) {
         s.wards++;
         for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; int r = p->c[t->z][t->y][t->x].room; if (!r || !on[r]) continue; int k = p->room[r].kind;
             if (k == RK_WC && nb_has_cap(t, NKP_CAP_TOILET)) wc++;
-            if (k == RK_BATH && t->kind == NB_FURN && (t->type == NKP_FURN_BATH || t->type == NKP_FURN_SHOWER)) bath = 1;
+            if (k == RK_BATH && t->kind == NB_FURN && (t->type == NK_FURN_BATH || t->type == NK_FURN_SHOWER)) bath = 1;
             if (k == RK_SLUICE && nb_has_cap(t, NKP_CAP_WASHING)) sluice = 1;
             if (k == RK_OFFICE && t->kind == NB_FURN && t->type == NK_FURN_DESK) station = r;
             if (k == RK_KITCHEN && nb_has_cap(t, NK_CAP_WATER_SOURCE)) pantry = 1; }

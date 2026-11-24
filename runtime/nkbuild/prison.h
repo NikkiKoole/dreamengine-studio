@@ -166,7 +166,7 @@ static void prison_build(Prefab *p, const PrisonLot *L) {
         // showers: one per 10 inmates (the room holds up to 6)
         if (showerRoom) { int need = (prs_cells[who] + 9) / 10; int x0r = 0, x1r = 0;
             for (int x = 2; x < W - 2; x++) if (pf_at(p, x, 12, 0)->room == showerRoom) { if (!x0r) x0r = x; x1r = x; }
-            for (int k = 0; k < need; k++) gal_place(p, rg, showerRoom, 0, x0r, 11, x1r, 13, NB_FURN, NKP_FURN_SHOWER, PL_ANY, 0, 0);
+            for (int k = 0; k < need; k++) gal_place(p, rg, showerRoom, 0, x0r, 11, x1r, 13, NB_FURN, NK_FURN_SHOWER, PL_ANY, 0, 0);
             showers = need; }
         (void)showers; (void)dir;
         // a sliver left over where the cells don't divide the wing evenly: brick it up
@@ -312,7 +312,7 @@ static void koepel_build(Prefab *p, const PrisonLot *L) {
         }
         if (showerR) { int x0 = W, y0 = H, x1 = 0, y1 = 0;
             for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) if (pf_at(p, x, y, z)->room == showerR) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-            for (int k = 0; k < (nCellsZ + 9) / 10; k++) gal_place(p, rg, showerR, z, x0, y0, x1, y1, NB_FURN, NKP_FURN_SHOWER, PL_ANY, 0, 0); }
+            for (int k = 0; k < (nCellsZ + 9) / 10; k++) gal_place(p, rg, showerR, z, x0, y0, x1, y1, NB_FURN, NK_FURN_SHOWER, PL_ANY, 0, 0); }
         kp_cells += nCellsZ;
     }
     // ---- the dome over it all ----

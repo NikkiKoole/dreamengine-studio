@@ -172,7 +172,7 @@ static void school_build(Prefab *p, const SchoolLot *L) {
           int a = k ? gx0 + 8 : gx0, b = k ? x1 - 1 : gx0 + 6, cr = sc_room(p, RK_CHANGING, u, 0, 1);
           sc_fill(p, cr, 0, a, yN + 14, b, yS - 1, NK_MAT_CONCRETE);
           pf_door(p, a + 3, yN + 13, 0, 0, 0);
-          pf_thing(p, NB_FURN, NKP_FURN_SHOWER, a, yS - 1, 0); pf_thing(p, NB_FURN, NKP_FURN_SHOWER, a + 1, yS - 1, 0);
+          pf_thing(p, NB_FURN, NK_FURN_SHOWER, a, yS - 1, 0); pf_thing(p, NB_FURN, NK_FURN_SHOWER, a + 1, yS - 1, 0);
           pf_thing(p, NB_FURN, NK_FURN_TOILET, b, yS - 1, 0); pf_thing(p, NB_FURN, NK_FURN_SINK, b, yS - 3, 0);
           pf_thing(p, NB_FURN, NKP_FURN_BENCH, a, yN + 15, 0); pf_thing(p, NB_FURN, NKP_FURN_BENCH, a + 1, yN + 15, 0);
       }

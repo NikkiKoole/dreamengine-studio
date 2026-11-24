@@ -130,7 +130,7 @@ static void camping_build(Prefab *p, const CampLot *L) {
                     pf_door(p, x0 + 3, y0, z, 0, 0); pf_door(p, x0 + 4, y0, z, 0, 0);   // open doors on the lane
                     gal_window(p, x1, y0 + 3, z); gal_window(p, x0, y0 + 5, z);
                     for (int k = 0; k < 4; k++) gal_place(p, rg, r, z, x0 + 1, y0 + 1, x1 - 1, y1 - 1, NB_FURN, NK_FURN_TOILET, PL_WALL, 0, 0);
-                    for (int k = 0; k < 3; k++) gal_place(p, rg, r, z, x0 + 1, y0 + 1, x1 - 1, y1 - 1, NB_FURN, NKP_FURN_SHOWER, PL_WALL, 0, 0);
+                    for (int k = 0; k < 3; k++) gal_place(p, rg, r, z, x0 + 1, y0 + 1, x1 - 1, y1 - 1, NB_FURN, NK_FURN_SHOWER, PL_WALL, 0, 0);
                     for (int k = 0; k < 2; k++) gal_place(p, rg, r, z, x0 + 1, y0 + 1, x1 - 1, y1 - 1, NB_FURN, NK_FURN_SINK, PL_WALL, 0, 0);
                     camp_nsan++;
                     continue;

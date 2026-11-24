@@ -17,7 +17,7 @@
 #include "nav.h"
 
 typedef struct { int z, cells, type, beds, cook, craft, dining, pile, windows,
-                 furn, seats, toilets, washing, cold, sofas, vertical, roofed, doors, extDoors, outdoors; } NbDet;
+                 furn, seats, toilets, washing, cold, sofas, bathing, doubles, desks, vertical, roofed, doors, extDoors, outdoors; } NbDet;
 
 static uint16_t nb_det[NB_Z][NB_H][NB_W];
 #define NB_MAXDET 4096
@@ -92,7 +92,10 @@ static void nb_detect(const Prefab *p) {
         if (nb_is_bed(t->type)) r->beds++;
         if (t->type == NK_FURN_CHAIR || t->type == NK_FURN_SOFA) r->seats++;
         if (t->type == NK_FURN_TOILET) r->toilets++;
-        if (t->type == NK_FURN_SINK) r->washing++;
+        if (t->type == NK_FURN_SINK || t->type == NK_FURN_BATH || t->type == NK_FURN_SHOWER) r->washing++;
+        if (t->type == NK_FURN_BATH || t->type == NK_FURN_SHOWER) r->bathing++;
+        if (t->type == NK_FURN_DOUBLE_BED) r->doubles++;
+        if (t->type == NK_FURN_DESK) r->desks++;
         if (t->type == NK_FURN_FRIDGE) r->cold++;
         if (t->type == NK_FURN_SOFA) r->sofas++;
         if (t->type == NK_FURN_TABLE) {
@@ -139,11 +142,12 @@ static void nb_detect(const Prefab *p) {
     for (int id = 1; id < nb_ndet; id++) {   // ClassifyRoom, first match wins
         NbDet *r = &nb_dets[id];
         int empty = !r->furn && !r->cook && !r->craft && !r->pile;
-        r->type = r->outdoors ? NT_OUTDOORS : (r->cook || r->cold) ? NT_KITCHEN : r->craft ? NT_WORKSHOP :
-                  r->beds >= 2 ? NT_BARRACKS : r->beds == 1 ? NT_BEDROOM :
-                  r->toilets && (!r->washing || r->cells <= 3) ? NT_WC : r->washing ? NT_BATHROOM :
-                  r->sofas ? NT_LIVING : r->dining ? NT_DINING : r->seats ? NT_LIVING : r->pile ? NT_STORAGE :
-                  empty && r->extDoors && r->cells >= 12 ? NT_LOBBY : empty && r->vertical ? NT_STAIRS :
+        r->type = r->outdoors ? NT_OUTDOORS : r->cook ? NT_KITCHEN : r->craft ? NT_WORKSHOP :   // a fridge doesn't make a kitchen (6861df82)
+                  (r->doubles || r->beds == 1) ? NT_BEDROOM : r->beds >= 2 ? NT_BARRACKS :
+                  r->bathing ? NT_BATHROOM : r->toilets ? NT_WC : r->washing ? NT_BATHROOM :
+                  r->sofas ? NT_LIVING : (r->desks && r->seats) ? NT_OFFICE : r->dining ? NT_DINING : r->seats ? NT_LIVING :
+                  r->pile ? NT_STORAGE :
+                  empty && r->extDoors && r->cells >= 24 ? NT_LOBBY : empty && r->vertical ? NT_STAIRS :   // LOBBY_MIN_CELLS
                   empty && r->doors >= 2 ? NT_HALL : NT_GENERIC;
     }
 }
@@ -215,7 +219,8 @@ static int rk_expect(int k) {
                  case RK_LIVING: case RK_LOUNGE: case RK_DAYROOM: return NT_LIVING;
                  case RK_BATH: case RK_SANITARY: return NT_BATHROOM; case RK_WC: return NT_WC;
                  case RK_HALL: case RK_TOILETS: case RK_SERVICE: case RK_CELLBLOCK: return NT_HALL;
-                 case RK_LOBBY: case RK_FOYER: return NT_LOBBY; case RK_STAIR: return NT_STAIRS; case RK_STORAGE: return NT_STORAGE; case RK_WORKHALL: return NT_WORKSHOP;
+                 case RK_LOBBY: case RK_FOYER: return NT_LOBBY; case RK_STAIR: return NT_STAIRS;
+                 case RK_OFFICE: case RK_BUREAU: case RK_STUDY: return NT_OFFICE; case RK_STORAGE: return NT_STORAGE; case RK_WORKHALL: return NT_WORKSHOP;
                  case RK_DORM: return NT_BARRACKS; case RK_DINING: return NT_DINING; case RK_GREATHALL: return NT_DINING; case RK_CELL: return NT_BEDROOM; case RK_TICKETS: return NT_GENERIC;
                  default: return NT_GENERIC; }
 }

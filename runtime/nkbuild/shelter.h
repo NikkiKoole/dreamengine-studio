@@ -174,7 +174,7 @@ static void shelter_build(Prefab *p, const ShelterLot *L) {
         for (int i = 0; i < nd; i++) shl_dorm(p, rg, fr[i], z, fa[i], Y(7), fb[i], Y(D - 1), who);
         int need = (shl_beds[who] + 9) / 10; if (need < 1) need = 1;
         for (int k = 0; k < need; k++) gal_place(p, rg, san, z, sa, Y(0), sb, Y(3), NB_FURN, NK_FURN_TOILET, PL_WALL, 0, 0);
-        for (int k = 0; k < need; k++) gal_place(p, rg, san, z, sa, Y(0), sb, Y(3), NB_FURN, NKP_FURN_SHOWER, PL_WALL, 0, 0);
+        for (int k = 0; k < need; k++) gal_place(p, rg, san, z, sa, Y(0), sb, Y(3), NB_FURN, NK_FURN_SHOWER, PL_WALL, 0, 0);
         gal_place(p, rg, san, z, sa, Y(0), sb, Y(3), NB_FURN, NK_FURN_SINK, PL_WALL, 0, 0);
     }
     // roof

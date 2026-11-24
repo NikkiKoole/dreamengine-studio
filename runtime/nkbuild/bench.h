@@ -242,7 +242,7 @@ static int det_col(int id) {
     return t == NT_GENERIC ? c[id % 8] : t == NT_BEDROOM ? CLR_PEACH : t == NT_KITCHEN ? CLR_ORANGE :
            t == NT_DINING ? CLR_LIME_GREEN : t == NT_STORAGE ? CLR_INDIGO : t == NT_BARRACKS ? CLR_PINK :
            t == NT_LIVING ? CLR_LIGHT_PEACH : t == NT_HALL ? CLR_LIGHT_GREY : t == NT_WC ? CLR_TRUE_BLUE : t == NT_BATHROOM ? CLR_BLUE :
-           t == NT_STAIRS ? CLR_MEDIUM_GREY : t == NT_LOBBY ? CLR_LIGHT_YELLOW : t == NT_OUTDOORS ? CLR_MEDIUM_GREEN : CLR_WHITE;
+           t == NT_STAIRS ? CLR_MEDIUM_GREY : t == NT_LOBBY ? CLR_LIGHT_YELLOW : t == NT_OUTDOORS ? CLR_MEDIUM_GREEN : t == NT_OFFICE ? CLR_DARK_RED : CLR_WHITE;
 }
 static char thing_glyph(const NbThing *t, int *col) {
     *col = CLR_DARK_BROWN;
@@ -253,7 +253,7 @@ static char thing_glyph(const NbThing *t, int *col) {
     case NK_FURN_TABLE: return 'T'; case NK_FURN_TOILET: *col = CLR_TRUE_BLUE; return 'w';
     case NK_FURN_TAP: *col = CLR_TRUE_BLUE; return 't'; case NKP_FURN_WARDROBE: return 'A'; case NK_FURN_DESK: return 'd';
     case NK_FURN_SOFA: *col = CLR_DARK_PURPLE; return 'S'; case NKP_FURN_TV: *col = CLR_DARKER_BLUE; return 'v';
-    case NKP_FURN_BATH: *col = CLR_TRUE_BLUE; return 'U'; case NK_FURN_SINK: *col = CLR_TRUE_BLUE; return 's';
+    case NK_FURN_BATH: *col = CLR_TRUE_BLUE; return 'U'; case NK_FURN_SINK: *col = CLR_TRUE_BLUE; return 's';
     case NK_FURN_FRIDGE: *col = CLR_DARK_BLUE; return 'F'; case NKP_FURN_BIKE_RACK: *col = CLR_DARK_GREY; return '%';
     case NKP_FURN_MAILBOX: *col = CLR_DARK_GREY; return 'm';
     case NK_FURN_TILL: *col = CLR_DARK_GREEN; return '$'; case NK_FURN_SHELF: *col = CLR_DARK_BROWN; return '=';
@@ -268,7 +268,7 @@ static char thing_glyph(const NbThing *t, int *col) {
     case NKP_FURN_IRON: *col = CLR_DARK_RED; return 'i'; case NKP_FURN_CLOTHES_RACK: *col = CLR_DARK_PURPLE; return '|';
     case NKP_FURN_MATTRESS: *col = CLR_DARK_GREY; return 'z';
     case NKP_FURN_TENT: *col = CLR_DARK_ORANGE; return '^'; case NKP_FURN_CAR: *col = CLR_DARK_RED; return 'o';
-    case NKP_FURN_CAMP_STOVE: *col = CLR_DARK_RED; return '*'; case NKP_FURN_SHOWER: *col = CLR_TRUE_BLUE; return '~';
+    case NKP_FURN_CAMP_STOVE: *col = CLR_DARK_RED; return '*'; case NK_FURN_SHOWER: *col = CLR_TRUE_BLUE; return '~';
     case NKP_FURN_POWER_POST: *col = CLR_DARK_ORANGE; return 'p';
     case NKP_FURN_INTAKE_DESK: *col = CLR_DARK_RED; return 'I'; case NKP_FURN_TEA_URN: *col = CLR_DARK_ORANGE; return 'u';
     case NKP_FURN_WELL: *col = CLR_DARK_BLUE; return 'O'; case NKP_FURN_ALTAR: *col = CLR_ORANGE; return '+'; case NKP_FURN_TROUGH: *col = CLR_BROWN; return 'u';
@@ -918,6 +918,7 @@ static void draw_legend(void) {
         lg_sw(CLR_MEDIUM_GREY, -1, "STAIRS");
         lg_sw(CLR_LIGHT_YELLOW, -1, "LOBBY front door");
         lg_sw(CLR_MEDIUM_GREEN, -1, "OUTDOORS no roof");
+        lg_sw(CLR_DARK_RED, -1, "OFFICE desk+seat");
         lg_sw(CLR_WHITE, -1, "WORKSHOP");
         lg_sw(CLR_MAUVE, CLR_BROWN, "GENERIC: own colour");
         lg_sw(CLR_DARK_GREY, -1, "not a room");

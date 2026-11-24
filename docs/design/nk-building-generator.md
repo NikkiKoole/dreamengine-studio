@@ -1392,9 +1392,10 @@ For city-1999 first: pull the shelter and the station forward right after the ca
    with hall over a railing"), a fenced room that opens to the outside is OK. A missing wall is
    still a BUG (it caught the slab's roof nursery, which stood against the parapet railing).
 
-   Room types (navkit 2e16c42e, 2026-11-24): navkit names LIVING, HALL, WC, BATHROOM, STAIRS,
-   LOBBY and OUTDOORS (less than half the room under cover), counts doors per room after the
-   level's flood, and a stove or a fridge makes a kitchen. Our room kinds expect these (`rk_expect`).
+   Room types (navkit 2e16c42e and 6861df82, 2026-11-24): navkit names LIVING, HALL, WC, BATHROOM,
+   STAIRS, LOBBY (24+ cells, a door outside), OFFICE (desk + seat) and OUTDOORS (less than half the
+   room under cover), counts doors per room after the level's flood; cooking makes a kitchen (a
+   fridge doesn't), a bath or shower a bathroom, a double bed a bedroom. Our room kinds expect these (`rk_expect`).
    An indoor room navkit reads as OUTDOORS is a BUG ("has no roof"): the prison, the slab and
    dom-kommuna tops, the camping, the pig farm and the station footbridge had none, and now get
    `pf_roof_indoor()` (nav.h). One divergence: our shelf blocks walking (you go round it) and

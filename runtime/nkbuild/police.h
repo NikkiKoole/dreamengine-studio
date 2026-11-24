@@ -111,7 +111,7 @@ static void police_build(Prefab *p, const PoliceLot *L) {
     for (int y = 21; y <= 25; y++) { pf_thing(p, NB_FURN, NKP_FURN_LOCKER, 2, y, 0); pf_thing(p, NB_FURN, NKP_FURN_LOCKER, 10, y, 0); }
     pf_thing(p, NB_FURN, NKP_FURN_BENCH, 6, 23, 0); pf_thing(p, NB_FURN, NKP_FURN_BENCH, 6, 24, 0);
     for (int y = 29; y <= 34; y++) { pf_thing(p, NB_FURN, NKP_FURN_LOCKER, 2, y, 0); pf_thing(p, NB_FURN, NK_FURN_SHELF, 5, y, 0); }
-    pf_thing(p, NB_FURN, NK_FURN_TOILET, 7, 35, 0); pf_thing(p, NB_FURN, NK_FURN_TOILET, 10, 35, 0); pf_thing(p, NB_FURN, NK_FURN_SINK, 10, 29, 0); pf_thing(p, NB_FURN, NKP_FURN_SHOWER, 7, 30, 0);
+    pf_thing(p, NB_FURN, NK_FURN_TOILET, 7, 35, 0); pf_thing(p, NB_FURN, NK_FURN_TOILET, 10, 35, 0); pf_thing(p, NB_FURN, NK_FURN_SINK, 10, 29, 0); pf_thing(p, NB_FURN, NK_FURN_SHOWER, 7, 30, 0);
     for (int y = 21; y <= 25; y += 2) gal_window(p, 1, y, 0);
     // the staff passage with stair A (rows 20..35, x 12..14)
     int sp = po_room(p, RK_HALL, u, 0, 0);

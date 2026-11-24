@@ -23,7 +23,7 @@ enum { VC_IN_USE, VC_VACANT, VC_BROKEN, VC_SQUAT, VC_ANTIKRAAK, VC_COUNT };
 static const char *vc_name(int v) { static const char *n[] = { "in use", "vacant", "broken into", "squatted", "anti-kraak" }; return v >= 0 && v < VC_COUNT ? n[v] : "?"; }
 static int vc_stage, vc_fx = -1, vc_fy = -1, vc_unit, vc_room, vc_boarded;   // (the cart's panel, the tests)
 
-static int vc_fixture(int type) { return type == NK_FURN_TOILET || type == NK_FURN_SINK || type == NKP_FURN_BATH || type == NKP_FURN_SHOWER || type == NK_FURN_TAP ||
+static int vc_fixture(int type) { return type == NK_FURN_TOILET || type == NK_FURN_SINK || type == NK_FURN_BATH || type == NK_FURN_SHOWER || type == NK_FURN_TAP ||
                                          (nb_blocking(NB_FURN, type) && type != NKP_FURN_CAR && type != NKP_FURN_TENT && type != NKP_FURN_CRATE); }   // (a counter, a shelf: built in; they can split a room from the next)
 static int vc_outside(const Prefab *p, int x, int y, int z) {   // open air: off the plan, or ground no room claims, or an open-air room
     if (!pf_in(p, x, y, z)) return 1;

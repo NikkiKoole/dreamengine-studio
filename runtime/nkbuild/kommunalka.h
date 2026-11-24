@@ -142,7 +142,7 @@ static void komm_build(Prefab *p, const KommLot *L) {
         if (placed < tables) { gal_misfit += tables - placed; gal_misfit_by[NB_FURN][NK_FURN_TABLE] += tables - placed; }
         gal_windows(p, kx0, kx1, yB, z, 2);
         pf_thing(p, NB_FURN, NK_FURN_TOILET, x1 - 5, fb1, z); pf_thing(p, NB_FURN, NK_FURN_SINK, x1 - 4, fb1, z);
-        pf_thing(p, NB_FURN, NKP_FURN_BATH, x1 - 2, fb0, z); pf_thing(p, NB_FURN, NK_FURN_SINK, x1 - 1, fb1, z);
+        pf_thing(p, NB_FURN, NK_FURN_BATH, x1 - 2, fb0, z); pf_thing(p, NB_FURN, NK_FURN_SINK, x1 - 1, fb1, z);
         gal_window(p, x1 - 5, yF, z); gal_window(p, x1 - 2, yF, z);
     }
     // the ground: the paradnaya's street door, the back stair's courtyard door

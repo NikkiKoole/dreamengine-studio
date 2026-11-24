@@ -72,7 +72,7 @@ static void row_kitchen(Prefab *p, NbRng *rng, int r, int z, int a, int y0, int 
     RPUT(r, a, y0, b, y1, NB_FURN, NK_FURN_TAP, PL_WALL); RPUT(r, a, y0, b, y1, NB_FURN, NK_FURN_FRIDGE, PL_WALL);
 }
 static void row_bath(Prefab *p, NbRng *rng, int r, int z, int a, int y0, int b, int y1) {
-    RPUT(r, a, y0, b, y1, NB_FURN, NKP_FURN_BATH, PL_WALL); RPUT(r, a, y0, b, y1, NB_FURN, NK_FURN_SINK, PL_WALL);
+    RPUT(r, a, y0, b, y1, NB_FURN, NK_FURN_BATH, PL_WALL); RPUT(r, a, y0, b, y1, NB_FURN, NK_FURN_SINK, PL_WALL);
     RPUT(r, a, y0, b, y1, NB_FURN, NK_FURN_TOILET, PL_WALL);
 }
 static void row_bedroom(Prefab *p, NbRng *rng, int r, int z, int a, int y0, int b, int y1, int dbl, int singles, int desk) {

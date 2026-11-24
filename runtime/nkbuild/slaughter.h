@@ -133,8 +133,8 @@ static void slaughter_build(Prefab *p, const SlLot *L) {
       for (int y = 66; y <= 70; y++) { pf_thing(p, NB_FURN, NKP_FURN_LOCKER, 53, y, 0); pf_thing(p, NB_FURN, NKP_FURN_LOCKER, 81, y, 0); }
       pf_thing(p, NB_FURN, NK_FURN_TOILET, 57, 65, 0); pf_thing(p, NB_FURN, NK_FURN_SINK, 57, 70, 0);
       pf_thing(p, NB_FURN, NK_FURN_TOILET, 76, 65, 0); pf_thing(p, NB_FURN, NK_FURN_SINK, 76, 70, 0);
-      pf_thing(p, NB_FURN, NKP_FURN_SHOWER, 59, 66, 0); pf_thing(p, NB_FURN, NK_FURN_SINK, 61, 69, 0);   // the boot and hand wash
-      pf_thing(p, NB_FURN, NKP_FURN_SHOWER, 74, 66, 0); pf_thing(p, NB_FURN, NK_FURN_SINK, 72, 69, 0);
+      pf_thing(p, NB_FURN, NK_FURN_SHOWER, 59, 66, 0); pf_thing(p, NB_FURN, NK_FURN_SINK, 61, 69, 0);   // the boot and hand wash
+      pf_thing(p, NB_FURN, NK_FURN_SHOWER, 74, 66, 0); pf_thing(p, NB_FURN, NK_FURN_SINK, 72, 69, 0);
       pf_thing(p, NB_FURN, NK_FURN_TAP, 70, 65, 0); pf_thing(p, NB_FURN, NK_FURN_FRIDGE, 70, 66, 0);
       row_table(p, rg, cant, 0, 63, 65, 69, 70, 6);
       pf_thing(p, NB_FURN, NK_FURN_DESK, 84, 65, 0); pf_thing(p, NB_FURN, NK_FURN_CHAIR, 84, 66, 0);

@@ -266,7 +266,7 @@ static void gal_unit(Prefab *p, NbRng *rng, GalUnit *u, int yB, int yF) {
             PUT(NB_WS, NK_WS_STOVE, PL_WALL); PUT(NB_WS, NK_WS_COUNTER, PL_WALL);
             PUT(NB_FURN, NK_FURN_TAP, PL_WALL); PUT(NB_FURN, NK_FURN_FRIDGE, PL_WALL);
             break;
-        case RK_BATH: PUT(NB_FURN, NKP_FURN_BATH, PL_WALL); PUT(NB_FURN, NK_FURN_SINK, PL_WALL); break;
+        case RK_BATH: PUT(NB_FURN, NK_FURN_BATH, PL_WALL); PUT(NB_FURN, NK_FURN_SINK, PL_WALL); break;
         case RK_WC:   PUT(NB_FURN, NK_FURN_TOILET, PL_ANY); break;
         }
 #undef PUT

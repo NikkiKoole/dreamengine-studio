@@ -40,14 +40,15 @@ enum {
     NK_FURN_NONE, NK_FURN_LEAF_PILE, NK_FURN_GRASS_PILE, NK_FURN_PLANK_BED, NK_FURN_CHAIR,
     NK_FURN_TOILET, NK_FURN_TABLE, NK_FURN_TAP, NK_FURN_HEAT_GRATE, NK_FURN_FIRE_BARREL,
     NK_FURN_SINK, NK_FURN_DOUBLE_BED, NK_FURN_FRIDGE, NK_FURN_DESK, NK_FURN_SHELF, NK_FURN_SOFA, NK_FURN_TILL,   // navkit 2e16c42e
+    NK_FURN_BATH, NK_FURN_SHOWER,   // navkit 6861df82
     NK_FURN_TYPE_COUNT
 };
 // ---------- mirror: navkit src/simulation/rooms.h RoomType (what its room detector calls a room; check.h) ----------
 enum { NT_GENERIC, NT_KITCHEN, NT_WORKSHOP, NT_BARRACKS, NT_BEDROOM, NT_DINING, NT_STORAGE,
-       NT_LIVING, NT_HALL, NT_WC, NT_BATHROOM, NT_STAIRS, NT_LOBBY, NT_OUTDOORS, NT_COUNT };
+       NT_LIVING, NT_HALL, NT_WC, NT_BATHROOM, NT_STAIRS, NT_LOBBY, NT_OUTDOORS, NT_OFFICE, NT_COUNT };
 static const char *nt_name(int t) {
     static const char *n[] = { "GENERIC","KITCHEN","WORKSHOP","BARRACKS","BEDROOM","DINING","STORAGE",
-                               "LIVING","HALL","WC","BATHROOM","STAIRS","LOBBY","OUTDOORS" };
+                               "LIVING","HALL","WC","BATHROOM","STAIRS","LOBBY","OUTDOORS","OFFICE" };
     return (t >= 0 && t < NT_COUNT) ? n[t] : "?";
 }
 // ---------- mirror: navkit src/entities/workshops.h WorkshopType ----------
@@ -168,12 +169,12 @@ enum { NKP_CELL_TURNSTILE = NK_PROPOSED };               // a one-way gate (way 
 enum { NKP_MAT_BOARDS = NK_PROPOSED, NKP_MAT_ONEWAY, NKP_MAT_SLATS, NKP_MAT_SCREENED, NKP_MAT_PIPERAIL, NKP_MAT_END };   // screened: a lit glasshouse's glass with its blackout screen drawn   // pipe rail: the heating pipes a glasshouse's trolleys run on   // slats: a pen's slatted floor over the manure pit   // one-way glass: seen through from its dark side only (dark.h)   // boards: a vacant building's windows nailed shut (squat.h)
 enum {
     NKP_FURN_WARDROBE = NK_PROPOSED, NKP_FURN_TV,
-    NKP_FURN_BATH, NKP_FURN_BIKE_RACK, NKP_FURN_MAILBOX,
+    NKP_FURN_BIKE_RACK, NKP_FURN_MAILBOX,
     NKP_FURN_CRATE, NKP_FURN_OVEN, NKP_FURN_FRYER,
     NKP_FURN_CHECKOUT, NKP_FURN_BELT, NKP_FURN_CHILLER, NKP_FURN_CART_BAY, NKP_FURN_BOTTLE_MACHINE,
     NKP_FURN_BEER_TAP, NKP_FURN_LOCKER,
     NKP_FURN_SEWING_MACHINE, NKP_FURN_CUTTING_TABLE, NKP_FURN_IRON, NKP_FURN_CLOTHES_RACK, NKP_FURN_MATTRESS,
-    NKP_FURN_TENT, NKP_FURN_CAR, NKP_FURN_CAMP_STOVE, NKP_FURN_SHOWER, NKP_FURN_POWER_POST,
+    NKP_FURN_TENT, NKP_FURN_CAR, NKP_FURN_CAMP_STOVE, NKP_FURN_POWER_POST,
     NKP_FURN_INTAKE_DESK, NKP_FURN_TEA_URN,
     NKP_FURN_TICKET_MACHINE, NKP_FURN_BENCH, NKP_FURN_BIN, NKP_FURN_DEPARTURES,
     NKP_FURN_WELL, NKP_FURN_ALTAR, NKP_FURN_TROUGH,
@@ -208,10 +209,10 @@ static const char *nk_mat_name(int m) {
 }
 static const char *nk_furn_name(int f) {
     static const char *n[] = { "-","leaf pile","grass pile","plank bed","chair","toilet","table","tap","heat grate","fire barrel",
-        "sink","double bed","fridge","desk","shelf","sofa","till" };
-    static const char *p[] = { "WARDROBE","TV","BATH",
+        "sink","double bed","fridge","desk","shelf","sofa","till","bath","shower" };
+    static const char *p[] = { "WARDROBE","TV",
         "BIKE_RACK","MAILBOX","CRATE","OVEN","FRYER","CHECKOUT","BELT","CHILLER","CART_BAY",
-        "BOTTLE_MACHINE","BEER_TAP","LOCKER","SEWING_MACHINE","CUTTING_TABLE","IRON","CLOTHES_RACK","MATTRESS","TENT","CAR","CAMP_STOVE","SHOWER","POWER_POST","INTAKE_DESK","TEA_URN","TICKET_MACHINE","BENCH","BIN","DEPARTURES","WELL","ALTAR","TROUGH","PORTER_DESK","COUCH","HOSPITAL_BED","OP_TABLE","SPIRITS_CABINET","SAFE","DJ_BOOTH","BAR_COUNTER","STREET_LAMP","BENCH_ARMRESTS","BUS_STOP_SIGN","GAMING_TABLE","SLOT_MACHINE","OBSERVER_POST","MILK_TANK","PUMP","CULVERT","FEED_SILO","CADAVER_BIN","MANURE_OUTLET","HOOK_RAIL","STUNNER","SCALD_TANK","DEHAIRER","VET_STAND","WELFARE_CAMERA","GROW_GUTTER","HEAT_PIPE","GROW_LAMP","CHP_BOILER","HEAT_BUFFER" };
+        "BOTTLE_MACHINE","BEER_TAP","LOCKER","SEWING_MACHINE","CUTTING_TABLE","IRON","CLOTHES_RACK","MATTRESS","TENT","CAR","CAMP_STOVE","POWER_POST","INTAKE_DESK","TEA_URN","TICKET_MACHINE","BENCH","BIN","DEPARTURES","WELL","ALTAR","TROUGH","PORTER_DESK","COUCH","HOSPITAL_BED","OP_TABLE","SPIRITS_CABINET","SAFE","DJ_BOOTH","BAR_COUNTER","STREET_LAMP","BENCH_ARMRESTS","BUS_STOP_SIGN","GAMING_TABLE","SLOT_MACHINE","OBSERVER_POST","MILK_TANK","PUMP","CULVERT","FEED_SILO","CADAVER_BIN","MANURE_OUTLET","HOOK_RAIL","STUNNER","SCALD_TANK","DEHAIRER","VET_STAND","WELFARE_CAMERA","GROW_GUTTER","HEAT_PIPE","GROW_LAMP","CHP_BOILER","HEAT_BUFFER" };
     if (f >= NK_PROPOSED && f < NKP_FURN_END) return p[f - NK_PROPOSED];
     return (f >= 0 && f < NK_FURN_TYPE_COUNT) ? n[f] : "?";
 }

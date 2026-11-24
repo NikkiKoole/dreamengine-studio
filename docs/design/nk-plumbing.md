@@ -160,6 +160,11 @@ it's the building's, and the water company shuts it, a squatter opens it.
 Stacked wet rooms is not a norm of its own: the fall norm (every fixture a few metres from a stack) and the stacks norm (a stack
 runs unbroken to the ground) together force it.
 
+Until navkit has pipes, its toilets flush by a game rule (navkit f4534785, 2026-11-24): with the setting `toiletsPlumbed` on (city
+worlds, the dollhouse, the sandbox) every built toilet flushes; off (survival, island) a toilet needs a tap, sink or water pot within
+3 cells, else it's dry and dirties its floor. The radius rule alone left most of our cubicle rows dry (a school 440 of 620 toilets):
+a cistern has its own supply, not a sink nearby. Our "connected" norm replaces the setting once navkit has the pipe layer.
+
 ## Open questions
 
 - Pressure: the booster norm waits for the first building tall enough (the slab), and for a real threshold.

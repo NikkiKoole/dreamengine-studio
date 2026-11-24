@@ -226,6 +226,8 @@ change of form as it happens.
 
 ## nk-find: notes from building it
 
+What it would take to replace NavKit's whole UI with it: [nk-find-coverage.md](nk-find-coverage.md).
+
 Briefed by navkit-3a (2026-11-24). Not played yet; these are what building it showed.
 
 - Every row of every table is ONE entry with a path (`Items/Containers/Backpack`,

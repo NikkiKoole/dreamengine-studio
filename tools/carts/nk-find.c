@@ -10,10 +10,10 @@
   "lineage": "NavKit UI sketch 10 (docs/design/navkit-ui-sketches.md), briefed by navkit-3a; grows nk-dev's / palette. Tables shaped like NavKit's items (city-1999 inventory: hands, back, pockets, litres, kg), settings (src/core/settings.c), console commands (src/ui/console.c) and scenarios; shared fake world in runtime/nkdesign/world.h",
   "description": {
     "summary": "NavKit keeps growing tables (items, ~170 settings, commands, scenarios) and none of them should need hand-made UI. nk-dev's / palette reaches every row, but only if you know a name. Can one GENERATED palette stay discoverable for someone who was never told about / ? Three ways in, switchable: A bare search, B search + a browse tree, C right-click context.",
-    "detail": "Every row of every table is one entry with a path (Items/Containers/Backpack, Settings/Simulation/Fire/spread chance, Commands/for a bin/empty bin, World/Bins/by the house/Empty Can), and each variant is just a different view of that one list. A: / or the find button, type to filter (nk-dev). B: opened empty, the same list is a tree with Recent and Pinned on top; typing turns it into search, with synonyms and did-you-mean. C: B plus right-click on a person, bin or place opens the palette filtered to what applies there; hover hints say so. Picking an item makes it a brush: click the ground to drop it, click a person and it goes where it fits (a backpack on the back, a jacket on the body, a can into the backpack, a pocket or a hand). A command that needs a target (empty a bin, heal a person) becomes a brush too. Commands with an ARGUMENT (NavKit's slider-plus-button UI, like spawn N movers) get their control from the argument's spec: a slider for a number, a < chooser > for a list. The value is remembered (Recent says 'spawn movers 5'), + pins it as your own button on screen, and a command brush carries its value on the cursor (x5) with the wheel changing it. The four test tasks are tracked per variant: found or not, how (typed / browsed / right-clicked) and in how many seconds. BUILD NOTES (before play): (1) context costs no UI: a row's context comes from data it already has (a setting's group path, a command's argument type), so a new table row shows up in all three variants untouched. (2) World objects are rows too (a bin's contents, what a person carries), so 'what's in the bin' is a search. (3) A command with an argument is a brush, the same gesture as an item. (5) Tools as rows (NavKit's action registry shape: a path, a hotkey, a gesture, options as arguments): a row ARMS any tool, the option rides on the cursor, left-drag builds, right-drag erases, and the row shows the key so the palette teaches it; a tool pinned with its option is a toolbar button you made. Work tools (chop, mine) mark designations a fake crew works off. (4) The slider-plus-button is a command with an argument: generated from the spec, remembered, and pinned with its value it becomes a button you made yourself, next to the pinned settings' sliders. Not played yet.",
-    "controls": "1 / 2 / 3 or the A B C chips: variant (resets the world) · / or the find button: the palette (type, Up/Down, Enter, Left/Right on a header or a value, + pins, Esc) · click an item row: it becomes a brush, click the ground or a person · right-click: put the brush away (A, B: take the last thing off a person; C: what applies here) · click a person: their card (click a thing on it to take it off) · a tool row (or its key: W wall, F floor, O door, U furniture, G ground, E plants, X erase, C chop, M mine) arms it: left-drag builds, right-drag erases, 1-n / R / wheel change its option, right-click or its key again puts it away · a command's slider or < chooser >: Left/Right or drag, then run; + pins it (with its value) as a button · a command brush: the wheel changes its number · TASKS chip: the four test tasks and what each variant found"
+    "detail": "Every row of every table is one entry with a path (Items/Containers/Backpack, Settings/Simulation/Fire/spread chance, Commands/for a bin/empty bin, World/Bins/by the house/Empty Can), and each variant is just a different view of that one list. A: / or the find button, type to filter (nk-dev). B: opened empty, the same list is a tree with Recent and Pinned on top; typing turns it into search, with synonyms and did-you-mean. C: B plus right-click on a person, bin or place opens the palette filtered to what applies there; hover hints say so. Picking an item makes it a brush: click the ground to drop it, click a person and it goes where it fits (a backpack on the back, a jacket on the body, a can into the backpack, a pocket or a hand). A command that needs a target (empty a bin, heal a person) becomes a brush too. Commands with an ARGUMENT (NavKit's slider-plus-button UI, like spawn N movers) get their control from the argument's spec: a slider for a number, a < chooser > for a list. The value is remembered (Recent says 'spawn movers 5'), + pins it as your own button on screen, and a command brush carries its value on the cursor (x5) with the wheel changing it. The four test tasks are tracked per variant: found or not, how (typed / browsed / right-clicked) and in how many seconds. BUILD NOTES (before play): (1) context costs no UI: a row's context comes from data it already has (a setting's group path, a command's argument type), so a new table row shows up in all three variants untouched. (2) World objects are rows too (a bin's contents, what a person carries), so 'what's in the bin' is a search. (3) A command with an argument is a brush, the same gesture as an item. (5) Tools as rows (NavKit's action registry shape: a path, a hotkey, a gesture, options as arguments): a row ARMS any tool, the option rides on the cursor, left-drag builds, right-drag erases, and the row shows the key so the palette teaches it; a tool pinned with its option is a toolbar button you made. Work tools (chop, mine) mark designations a fake crew works off. (6) Options of any length: a short list is a < chooser > on the row; a long one (the wall's 10 recipes, the workshop's 19 kinds) is a branch of child rows, and every option is findable by search ('kiln', 'plank', 'cob'). While a tool is armed, Tab opens the palette narrowed to its options. So options and NavKit's child actions (its 19 workshop actions under one parent) are the same thing. (4) The slider-plus-button is a command with an argument: generated from the spec, remembered, and pinned with its value it becomes a button you made yourself, next to the pinned settings' sliders. Not played yet.",
+    "controls": "1 / 2 / 3 or the A B C chips: variant (resets the world) · / or the find button: the palette (type, Up/Down, Enter, Left/Right on a header or a value, + pins, Esc) · click an item row: it becomes a brush, click the ground or a person · right-click: put the brush away (A, B: take the last thing off a person; C: what applies here) · click a person: their card (click a thing on it to take it off) · a tool row (or its key: W wall, F floor, O door, U furniture, K workshop, G ground, E plants, X erase, C chop, M mine) arms it: left-drag builds, right-drag erases, 1-9 / R / wheel change its option, Tab lists them all, right-click or its key again puts it away · a command's slider or < chooser >: Left/Right or drag, then run; + pins it (with its value) as a button · a command brush: the wheel changes its number · TASKS chip: the four test tasks and what each variant found"
   },
-  "todo": ["the maker prefers B and C over A; scope: find replaces the dev / cheat layer, players get a per-game toolbar", "done: tools as rows with options and hotkeys", "next: long choice lists as child rows (terrain 25, scenarios 38, recipes ~66); a person's verbs as context rows; the player toolbar per game mode is its own sketch"]
+  "todo": ["the maker prefers B and C over A; scope: find replaces the dev / cheat layer, players get a per-game toolbar", "done: tools as rows with options and hotkeys", "done: long option lists as child rows + Tab on an armed tool", "next: a person's verbs as context rows; the player toolbar per game mode is its own sketch"]
 }
 de:meta */
 #include <stdio.h>
@@ -129,7 +129,7 @@ enum { SET_SPREAD = 2, SET_BURN = 3, SET_RAIN = 12, SET_GRID = 32 };
 static float setv[NSET];
 
 // commands: NavKit's console shape (name + help), plus the argument type the command takes
-enum { TG_NONE, TG_PERSON, TG_BIN, TG_CELL };
+enum { TG_NONE, TG_PERSON, TG_BIN, TG_CELL, TG_TOOL };   // (TG_TOOL: only a palette context, Tab on an armed tool)
 static const char *TG_GROUP[4] = {"anywhere", "for a person", "for a bin", "for a place"};
 // a command's ARGUMENT (NavKit's console: "spawn <n>") is data too: an int range or a list of choices.
 // The palette draws the control from it (a slider, a < chooser >), so a new command costs no UI work.
@@ -269,8 +269,10 @@ static void check_backpack(int how) {
 // ================================================================= commands =======================
 static void bin_trash(int b, int n) { for (int k = 0; k < n; k++) inst_new(17 + rnd(5), L_BIN, b, 0); }
 static unsigned char mark[NK_H][NK_W];
+typedef struct { int x, y, kind; } Shop;   // a placed workshop (2x2)
+static Shop shops[48]; static int nshops;
 static void world_reset(void) {
-    nk_world_default(5); memset(mark, 0, sizeof mark);
+    nk_world_default(5); memset(mark, 0, sizeof mark); nshops = 0;
     memset(inst, 0, sizeof inst); memset(fire, 0, sizeof fire);
     for (int s = 0; s < NSET; s++) setv[s] = SET[s].def;
     raining = false; seqn = 0;
@@ -319,30 +321,49 @@ static void run_cmd(int c, int target, int tx, int ty, int how) {
 // OPTIONS that are its arguments (material 1-9, recipe R, terrain...). A developer arms ANY tool from the
 // palette; a player's toolbar (per game mode) would be a curated subset of the same table.
 enum { TK_AREA, TK_FILL, TK_CLICK, TK_PAINT };   // drag an outline / drag a filled area / click / paint while held
-typedef struct { const char *name, *path; char key; int kind; const char *help, *syn, *optname; int nopt; const char *opt[6]; int optp[6]; } ToolDef;
+// options are a tool's ARGUMENT: any length. Short lists (<= LONGOPT) are a < chooser > on the row; long
+// ones are child rows (browse and search them: "workshop kiln", "brick") and Tab opens them while armed.
+#define LONGOPT 6
+static const char *const O_WALL[] = {"rough stone", "stone blocks", "sandstone", "slate", "log", "plank", "wattle and daub", "cob", "mud brick", "fired brick"};
+static const int P_WALL[] = {NKP_STONEWALL, NKP_STONEWALL, NKP_STONEWALL, NKP_STONEWALL, NKP_WOODWALL, NKP_WOODWALL, NKP_WOODWALL, NKP_BRICKWALL, NKP_BRICKWALL, NKP_BRICKWALL};
+static const char *const O_FLOOR[] = {"plank", "stone"};          static const int P_FLOOR[] = {NKP_PLANKFLOOR, NKP_STONEFLOOR};
+static const char *const O_FURN[] = {"stove", "bed", "chair"};    static const int P_FURN[] = {NKP_STOVE, NKP_BED, NKP_CHAIR};
+static const char *const O_GROUND[] = {"grass", "dirt", "sand", "clay", "rock", "water"};
+static const int P_GROUND[] = {NKP_GRASS, NKP_DIRT, NKP_SAND, NKP_CLAY, NKP_ROCK, NKP_WATER};
+static const char *const O_PLANT[] = {"tree", "bush"};            static const int P_PLANT[] = {NKP_TREE, NKP_BUSH};
+static const char *const O_WS[] = {"stonecutter", "sawmill", "kiln", "charcoal pit", "hearth", "drying rack", "rope maker", "carpenter", "campfire",
+    "ground fire", "butcher", "compost", "quern", "loom", "tanning rack", "tailor", "mud mixer", "stove", "counter"};   // NavKit's WorkshopType
+typedef struct { const char *name, *path; char key; int kind; const char *help, *syn, *optname; int nopt; const char *const *opt; const int *optp; } ToolDef;
 static const ToolDef TOOL[] = {
-    {"wall",       "Draw/Build", 'W', TK_AREA,  "drag a room's outline", "build house room", "material", 3, {"stone", "wood", "brick"}, {NKP_STONEWALL, NKP_WOODWALL, NKP_BRICKWALL}},
-    {"floor",      "Draw/Build", 'F', TK_FILL,  "drag to floor an area", "build", "material", 2, {"plank", "stone"}, {NKP_PLANKFLOOR, NKP_STONEFLOOR}},
-    {"door",       "Draw/Build", 'O', TK_CLICK, "click a wall to put a door in it", "build entrance", "", 0},
-    {"furniture",  "Draw/Build", 'U', TK_CLICK, "click to place", "stove bed chair cook sleep sit", "recipe", 3, {"stove", "bed", "chair"}, {NKP_STOVE, NKP_BED, NKP_CHAIR}},
-    {"ground",     "Draw/Paint", 'G', TK_FILL,  "drag to repaint the ground", "terrain soil water pond", "terrain", 6, {"grass", "dirt", "sand", "clay", "rock", "water"}, {NKP_GRASS, NKP_DIRT, NKP_SAND, NKP_CLAY, NKP_ROCK, NKP_WATER}},
-    {"plants",     "Draw/Paint", 'E', TK_PAINT, "paint while you hold the button", "tree bush forest grow", "plant", 2, {"tree", "bush"}, {NKP_TREE, NKP_BUSH}},
-    {"erase",      "Draw",       'X', TK_FILL,  "drag to clear what's built or growing", "delete remove clear", "", 0},
-    {"chop trees", "Work",       'C', TK_FILL,  "mark trees: the crew chops them, logs drop", "cut wood axe designate", "", 0},
-    {"mine rock",  "Work",       'M', TK_FILL,  "mark rock: the crew digs it out, stones drop", "dig designate stone", "", 0},
+    {"wall",       "Draw/Build", 'W', TK_AREA,  "drag a room's outline", "build house room", "recipe", 10, O_WALL, P_WALL},
+    {"floor",      "Draw/Build", 'F', TK_FILL,  "drag to floor an area", "build", "material", 2, O_FLOOR, P_FLOOR},
+    {"door",       "Draw/Build", 'O', TK_CLICK, "click a wall to put a door in it", "build entrance", "", 0, 0, 0},
+    {"furniture",  "Draw/Build", 'U', TK_CLICK, "click to place", "stove bed chair cook sleep sit", "recipe", 3, O_FURN, P_FURN},
+    {"workshop",   "Draw/Build", 'K', TK_CLICK, "click to place a 2x2 workshop", "craft station make", "kind", 19, O_WS, 0},
+    {"ground",     "Draw/Paint", 'G', TK_FILL,  "drag to repaint the ground", "terrain soil water pond", "terrain", 6, O_GROUND, P_GROUND},
+    {"plants",     "Draw/Paint", 'E', TK_PAINT, "paint while you hold the button", "tree bush forest grow", "plant", 2, O_PLANT, P_PLANT},
+    {"erase",      "Draw",       'X', TK_FILL,  "drag to clear what's built or growing", "delete remove clear", "", 0, 0, 0},
+    {"chop trees", "Work",       'C', TK_FILL,  "mark trees: the crew chops them, logs drop", "cut wood axe designate", "", 0, 0, 0},
+    {"mine rock",  "Work",       'M', TK_FILL,  "mark rock: the crew digs it out, stones drop", "dig designate stone", "", 0, 0, 0},
 };
 #define NTOOL ((int)(sizeof TOOL / sizeof TOOL[0]))
-enum { TL_WALL, TL_FLOOR, TL_DOOR, TL_FURN, TL_GROUND, TL_PLANTS, TL_ERASE, TL_CHOP, TL_MINE };
+enum { TL_WALL, TL_FLOOR, TL_DOOR, TL_FURN, TL_WS, TL_GROUND, TL_PLANTS, TL_ERASE, TL_CHOP, TL_MINE };
+static int shop_at(int x, int y) { for (int i = 0; i < nshops; i++) if (x >= shops[i].x && x <= shops[i].x + 1 && y >= shops[i].y && y <= shops[i].y + 1) return i; return -1; }
 static int toolv[NTOOL];
 // (mark[][]: the designations, 1 chop, 2 mine; declared before world_reset)
 static bool is_wall(int x, int y) { int b = nk_get(0, x, y, NKL_BUILD); return b == NKP_STONEWALL || b == NKP_WOODWALL || b == NKP_BRICKWALL; }
 static void tool_apply(int t, int x, int y, bool erase) {
     if (!nk_in(x, y)) return;
-    if (erase) { if (t >= TL_CHOP) mark[y][x] = 0; else { nk_erase(0, x, y); mark[y][x] = 0; } return; }
+    if (erase) { int w = shop_at(x, y); if (w >= 0) { shops[w] = shops[--nshops]; return; }
+                 if (t >= TL_CHOP) mark[y][x] = 0; else { nk_erase(0, x, y); mark[y][x] = 0; } return; }
     switch (t) {
     case TL_DOOR:  if (is_wall(x, y)) nk_put(0, x, y, NKP_DOOR); break;
     case TL_FLOOR: { int b = nk_get(0, x, y, NKL_BUILD); if (!b || b == NKP_PLANKFLOOR || b == NKP_STONEFLOOR) nk_put(0, x, y, TOOL[t].optp[toolv[t]]); } break;   // floors don't replace walls
-    case TL_ERASE: nk_erase(0, x, y); mark[y][x] = 0; break;
+    case TL_ERASE: { int w = shop_at(x, y); if (w >= 0) shops[w] = shops[--nshops]; else nk_erase(0, x, y); mark[y][x] = 0; } break;
+    case TL_WS: {
+        for (int j = 0; j < 2; j++) for (int i = 0; i < 2; i++) if (!nk_walkable(x + i, y + j) || shop_at(x + i, y + j) >= 0) { SAY("a %s needs 2x2 free ground", O_WS[toolv[t]]); return; }
+        if (nshops < 48) { shops[nshops++] = (Shop){x, y, toolv[t]}; SAY("a %s", O_WS[toolv[t]]); }
+    } break;
     case TL_CHOP:  if (nk_get(0, x, y, NKL_PLANT)) mark[y][x] = 1; break;
     case TL_MINE:  if (nk_get(0, x, y, NKL_GROUND) == NKP_ROCK && !nk_get(0, x, y, NKL_BUILD)) mark[y][x] = 2; break;
     case TL_PLANTS: if (!nk_get(0, x, y, NKL_BUILD) && nk_get(0, x, y, NKL_GROUND) != NKP_WATER) nk_put(0, x, y, TOOL[t].optp[toolv[t]]); break;
@@ -362,7 +383,7 @@ static void crew(float d) {   // the fake work crew: one marked tile done every 
 // ================================================================= the palette ====================
 // every row of every table as one ENTRY with a path; the views (search, tree, context) all read it
 enum { K_HEAD, K_ITEM, K_SET, K_CMD, K_SCEN, K_HELD, K_BINIT, K_MEAN, K_NOTE, K_TOOL };
-typedef struct { char path[64]; int kind, idx, val; } Ent;
+typedef struct { char path[64]; int kind, idx, val, srch; } Ent;   // srch: only in search results, not in the tree
 static Ent ents[MAXI + 128]; static int nents;
 typedef struct { int kind, idx, val, depth; char label[44]; char path[64]; int count, open; } Row;
 static Row rows[600]; static int nrows;
@@ -384,7 +405,7 @@ static void toggle(const char *p) {
 static bool def_open(const char *p) { return (p[0] == '@' && strncmp(p, "@Give", 5) && strncmp(p, "@Put", 4)) || !strcmp(p, "Recent") || !strcmp(p, "Pinned"); }
 static bool is_open(const char *p) { return def_open(p) != is_toggled(p); }
 
-static void entv(const char *path, int kind, int idx, int val) { if (nents < (int)(sizeof ents / sizeof ents[0])) { snprintf(ents[nents].path, 64, "%s", path); ents[nents].kind = kind; ents[nents].idx = idx; ents[nents++].val = val; } }
+static void entv(const char *path, int kind, int idx, int val) { if (nents < (int)(sizeof ents / sizeof ents[0])) { snprintf(ents[nents].path, 64, "%s", path); ents[nents].kind = kind; ents[nents].idx = idx; ents[nents].val = val; ents[nents++].srch = 0; } }
 static void ent(const char *path, int kind, int idx) { entv(path, kind, idx, -1); }
 static void add_items(const char *base) { char p[64]; for (int i = 0; i < NITEM; i++) { snprintf(p, 64, "%s/%s", base, CAT_NAME[ITEM[i].cat]); ent(p, K_ITEM, i); } }
 static void add_held(const char *base, int person) {
@@ -411,6 +432,10 @@ static void build_ents(void) {
         for (int s = 0; s < NSET; s++) if (set_target(s) == TG_BIN) ent("@Settings for bins", K_SET, s);
         return;
     }
+    if (ctx == TG_TOOL) {   // Tab while a tool is armed: just its options
+        snprintf(p, 64, "@%s", TOOL[ctxi].name); for (int k = 0; k < TOOL[ctxi].nopt; k++) entv(p, K_TOOL, ctxi, k);
+        return;
+    }
     if (ctx == TG_CELL) {
         for (int c = 0; c < NCMD; c++) if (CMD[c].arg == TG_CELL) ent("@Do here", K_CMD, c);
         for (int s = 0; s < NSET; s++) if (set_target(s) == TG_CELL) ent("@Settings for places", K_SET, s);
@@ -421,7 +446,12 @@ static void build_ents(void) {
         for (int r = 0; r < nrecent; r++) entv("Recent", recent[r].kind, recent[r].idx, recent[r].val);
         for (int k = 0; k < npins; k++) entv("Pinned", pins[k].kind, pins[k].idx, pins[k].val);
     }
-    for (int t = 0; t < NTOOL; t++) { snprintf(p, 64, "Tools/%s", TOOL[t].path); ent(p, K_TOOL, t); }
+    for (int t = 0; t < NTOOL; t++) {
+        const ToolDef *T = &TOOL[t];
+        if (T->nopt > LONGOPT) { snprintf(p, 64, "Tools/%s/%s", T->path, T->name); for (int k = 0; k < T->nopt; k++) entv(p, K_TOOL, t, k); continue; }   // a branch of its options
+        snprintf(p, 64, "Tools/%s", T->path); ent(p, K_TOOL, t);
+        for (int k = 0; k < T->nopt; k++) { entv(p, K_TOOL, t, k); ents[nents - 1].srch = 1; }   // "brick" still finds "wall brick"
+    }
     add_items("Items");
     for (int s = 0; s < NSET; s++) { snprintf(p, 64, "Settings/%s", SET[s].group); ent(p, K_SET, s); }
     for (int c = 0; c < NCMD; c++) { snprintf(p, 64, "Commands/%s", TG_GROUP[CMD[c].arg]); ent(p, K_CMD, c); }
@@ -503,7 +533,7 @@ static bool visible(const char *p) { char q[64]; int n = nseg(p); for (int d = 1
 static void build_rows(void) {
     build_ents(); nrows = 0;
     if (qlen || variant == V_A) {            // search (A always: a flat list, as nk-dev)
-        for (int e = 0; e < nents; e++) if ((!qlen || matches(&ents[e])) && strcmp(ents[e].path, "Recent") && strcmp(ents[e].path, "Pinned")) {
+        for (int e = 0; e < nents; e++) if ((!qlen || matches(&ents[e])) && !(ents[e].srch && !qlen) && strcmp(ents[e].path, "Recent") && strcmp(ents[e].path, "Pinned")) {
             char lb[48]; add_row(ents[e].kind, ents[e].idx, 0, ent_label(ents[e].kind, ents[e].idx, ents[e].val, lb, sizeof lb), ents[e].path, 0, 0); rows[nrows - 1].val = ents[e].val; }
         if (variant != V_A && qlen) {   // forgiving search ranks: the name IS the query, starts with it, has it, then the rest
             int score[600]; for (int k = 0; k < nrows; k++) { const char *l = rows[k].label; int n = (int)strlen(l);
@@ -517,6 +547,7 @@ static void build_rows(void) {
     // the tree: a header for every path prefix, the leaves under open ones
     static char done[160][64]; int ndone = 0;
     for (int e = 0; e < nents; e++) {
+        if (ents[e].srch) continue;
         const char *p = ents[e].path; int n = nseg(p);
         for (int d = 1; d <= n; d++) {
             char q[64]; prefix(p, d, q);
@@ -526,11 +557,14 @@ static void build_rows(void) {
             char par[64]; if (d > 1) prefix(p, d - 1, par);
             if (d > 1 && !visible(par)) continue;
             int cnt = 0; size_t ql = strlen(q);
-            for (int k = 0; k < nents; k++) if (!strncmp(ents[k].path, q, ql) && (ents[k].path[ql] == 0 || ents[k].path[ql] == '/') && ents[k].kind != K_NOTE) cnt++;
+            for (int k = 0; k < nents; k++) if (!ents[k].srch && !strncmp(ents[k].path, q, ql) && (ents[k].path[ql] == 0 || ents[k].path[ql] == '/') && ents[k].kind != K_NOTE) cnt++;
             const char *lab = strrchr(q, '/'); lab = lab ? lab + 1 : q; if (*lab == '@') lab++;
             add_row(K_HEAD, 0, d - 1, lab, q, cnt, is_open(q));
         }
-        if (visible(p)) { char lb[48]; add_row(ents[e].kind, ents[e].idx, n, ent_label(ents[e].kind, ents[e].idx, ents[e].val, lb, sizeof lb), p, 0, 0); rows[nrows - 1].val = ents[e].val; }
+        if (visible(p)) { char lb[48]; const char *last = strrchr(p, '/'); last = last ? last + 1 : p; if (*last == '@') last++;
+                          bool under = ents[e].kind == K_TOOL && ents[e].val >= 0 && !strcmp(last, TOOL[ents[e].idx].name);   // in its own branch: just the option
+                          const char *l = under ? TOOL[ents[e].idx].opt[ents[e].val] : ent_label(ents[e].kind, ents[e].idx, ents[e].val, lb, sizeof lb);
+                          add_row(ents[e].kind, ents[e].idx, n, l, p, 0, 0); rows[nrows - 1].val = ents[e].val; }
     }
 }
 
@@ -758,6 +792,7 @@ void update(void) {
         if (keyp('2')) set_variant(V_B);
         if (keyp('3')) set_variant(V_C);
     }
+    if (brush == BR_TOOL && TOOL[brushi].nopt && keyp(KEY_TAB)) { open_palette(TG_TOOL, brushi, 0, 0); return; }
     for (int t = 0; t < NTOOL; t++) if (keyp(TOOL[t].key)) {   // the tool's own key (NavKit's barKey): arm it, again to put it away
         if (brush == BR_TOOL && brushi == t) brush = BR_NONE; else { brush = BR_TOOL; brushi = t; brushHow = RT_DIRECT; }
     }
@@ -812,7 +847,7 @@ void update(void) {
             if (!held) {
                 tdrag = false;
                 if (tbtn && cx == tx0 && cy == ty0 && T->kind != TK_CLICK) { brush = BR_NONE; return; }   // a plain right-click: put it away
-                if (T->kind == TK_CLICK) { if (tbtn && cx == tx0 && cy == ty0 && !nk_get(0, cx, cy, NKL_BUILD)) { brush = BR_NONE; return; } tool_apply(brushi, cx, cy, tbtn); return; }
+                if (T->kind == TK_CLICK) { if (tbtn && cx == tx0 && cy == ty0 && !nk_get(0, cx, cy, NKL_BUILD) && shop_at(cx, cy) < 0) { brush = BR_NONE; return; } tool_apply(brushi, cx, cy, tbtn); return; }
                 if (T->kind == TK_PAINT && !tbtn) return;
                 int x0 = min(tx0, cx), x1 = max(tx0, cx), y0 = min(ty0, cy), y1 = max(ty0, cy), n = 0;
                 for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++)
@@ -831,6 +866,7 @@ void update(void) {
     else if (b >= 0) { if (variant == V_C) TIP("bin %s (%d things) | right-click: what's in it", bins[b].name, bin_count(b)); else TIP("bin %s (%d things)", bins[b].name, bin_count(b)); }
     else { int g = -1; for (int i = 0; i < MAXI; i++) if (inst[i].loc == L_GROUND && inst[i].a == cx && inst[i].b == cy) g = i;
         if (g >= 0) TIP("%s on the ground", ITEM[inst[g].def].name);
+        else if (shop_at(cx, cy) >= 0) TIP("%s (workshop)", O_WS[shops[shop_at(cx, cy)].kind]);
         else if (fire[cy][cx] > 0) TIP("burning%s", variant == V_C ? " | right-click: what you can do here" : "");
         else if (variant == V_C) TIP("%s | right-click: what you can do here", NK_PAINT[nk_top(0, cx, cy)].name); }
 
@@ -879,6 +915,11 @@ static void draw_world(void) {
         line(sx + 1, sy + 1, sx + TS - 2, sy + TS - 2, c); line(sx + TS - 2, sy + 1, sx + 1, sy + TS - 2, c);
     }
     for (int i = 0; i < MAXI; i++) if (inst[i].loc == L_GROUND) item_glyph(inst[i].def, MAPX + inst[i].a * TS + 1, MAPY + inst[i].b * TS + 1, 4);
+    for (int i = 0; i < nshops; i++) {   // workshops: 2x2, brown, their initial
+        int sx = MAPX + shops[i].x * TS, sy = MAPY + shops[i].y * TS;
+        rectfill(sx, sy, 2 * TS, 2 * TS, CLR_BROWN); rect(sx, sy, 2 * TS, 2 * TS, CLR_DARK_BROWN);
+        char g[2] = {(char)(O_WS[shops[i].kind][0] - 32), 0}; font(FONT_TINY); print(g, sx + 4, sy + 3, CLR_LIGHT_PEACH); font(FONT_NORMAL);
+    }
     for (int b = 0; b < NBIN; b++) {   // a green bin with a lid
         int sx = MAPX + bins[b].x * TS, sy = MAPY + bins[b].y * TS;
         rectfill(sx + 1, sy + 1, 5, 5, CLR_DARK_GREEN); rectfill(sx, sy, 7, 2, CLR_GREEN);
@@ -944,7 +985,7 @@ static void draw_palette(void) {
     font(FONT_SMALL);
     int x = PALX + 4;
     if (ctx != TG_NONE) {
-        const char *on = ctx == TG_PERSON ? nk_people[ctxi].name : ctx == TG_BIN ? "the bin" : "here";
+        const char *on = ctx == TG_PERSON ? nk_people[ctxi].name : ctx == TG_BIN ? "the bin" : ctx == TG_TOOL ? TOOL[ctxi].name : "here";
         x = print(on, x, PALY + 4, CLR_ORANGE) + 3;
     } else x = print("/", x, PALY + 4, CLR_INDIGO) + 3;
     x = print(query, x, PALY + 4, CLR_WHITE);
@@ -1025,7 +1066,7 @@ static void draw_palette(void) {
         if (h) print(h, PALX + 4, hy, CLR_LIGHT_YELLOW);
     } else print(qlen ? "nothing matches" : "", PALX + 4, hy, CLR_DARK_GREY);
     if (nrows && rows[psel].kind == K_TOOL) { const ToolDef *T = &TOOL[rows[psel].idx];
-        print(T->nopt ? str("Enter or key %c: arm it | Left/Right: %s | +: pin as a button", T->key, T->optname) : str("Enter or key %c: arm it | +: pin as a button", T->key), PALX + 4, hy + 8, CLR_LIGHT_GREY); }
+        print(T->nopt && rows[psel].val < 0 ? str("Enter or key %c: arm it | Left/Right: %s | +: pin as a button", T->key, T->optname) : str("Enter or key %c: arm it | +: pin as a button", T->key), PALX + 4, hy + 8, CLR_LIGHT_GREY); }
     else if (nrows && rows[psel].kind == K_CMD) print(CMD[rows[psel].idx].vtype && rows[psel].val < 0 ? "Left/Right or drag: how much | Enter: run | +: pin it as your own button" : "Enter: run | +: pin it as your own button", PALX + 4, hy + 8, CLR_LIGHT_GREY);
     else print(str("%d items | %d settings | %d commands | %d scenarios, every row generated", NITEM, NSET, NCMD, NSCEN), PALX + 4, hy + 8, CLR_DARK_GREY);
     font(FONT_NORMAL);
@@ -1099,7 +1140,7 @@ static void draw_bars(void) {
     else if (brush == BR_ITEM) print(str("brush: %s | click the ground or a person | right-click: put it away", ITEM[brushi].name), 3, SCREEN_H - 6, CLR_ORANGE);
     else if (brush == BR_TOOL) { const ToolDef *T = &TOOL[brushi];
         const char *how = T->kind == TK_AREA ? "drag: build its outline" : T->kind == TK_FILL ? (brushi >= TL_CHOP ? "drag: mark an area" : "drag: fill an area") : T->kind == TK_PAINT ? "hold: paint" : "click: place";
-        print(T->nopt ? str("%s %s (%c) | %s | right-drag: erase | 1-%d, R or wheel: %s | right-click: put away", T->name, T->opt[toolv[brushi]], T->key, how, T->nopt, T->optname)
+        print(T->nopt ? str("%s %s (%c) | %s | right-drag: erase | wheel or Tab: %s (%d) | right-click: put away", T->name, T->opt[toolv[brushi]], T->key, how, T->optname, T->nopt)
                       : str("%s (%c) | %s | right-drag: erase | right-click or %c: put away", T->name, T->key, how, T->key), 3, SCREEN_H - 6, CLR_GREEN); }
     else if (brush == BR_CMD) { char v[12], lb[48]; const char *nm = CMD[brushi].vtype ? ent_label(K_CMD, brushi, cmdv[brushi], lb, sizeof lb) : CMD[brushi].name; (void)v;
         print(str("%s: click %s%s | right-click: cancel", nm, CMD[brushi].arg == TG_PERSON ? "a person" : CMD[brushi].arg == TG_BIN ? "a bin" : "a place", CMD[brushi].vtype == VA_INT ? " | wheel: how much" : ""), 3, SCREEN_H - 6, CLR_ORANGE); }

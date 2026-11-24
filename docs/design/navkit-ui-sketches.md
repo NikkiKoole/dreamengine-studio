@@ -262,6 +262,13 @@ Briefed by navkit-3a (2026-11-24). Not played yet; these are what building it sh
   button the developer made; a player's per-game toolbar would be a curated set of the same rows. Work tools
   (chop, mine) mark designations that a fake crew works off, which keeps "instant draw" and "ask for work"
   visibly apart.
+- Long option lists (2026-11-24): a short list (up to 6) stays a `< chooser >` on the tool's row; a long
+  one (the wall's 10 recipes, the workshop's 19 kinds) becomes a branch of child rows, each armable and
+  pinnable ("workshop kiln" as its own button). Every option is findable by search ("kiln", "cob", "plank"
+  finds the plank item, the wall recipe and the floor material together). While a tool is armed, Tab opens
+  the palette narrowed to its options, the same move as C's right-click narrowing to a person. This makes a
+  tool's options and NavKit's child actions (its 19 workshop actions under one parent) the same thing: "this
+  tool, with this choice".
 - Context alone can't reach everything: "rain" belongs to no object, so in C it still needs `/`.
 - The person card opens on the side away from its person (it first swallowed the click meant for her).
 - Typed text doesn't reach headless script runs (`text_input` reads real key characters), so under

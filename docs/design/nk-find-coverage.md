@@ -49,7 +49,7 @@ the action registry, but its opening code is switched off (`input.c:2336-2378`).
    ARGUMENTS, the same spec as a command's: shown on the row, then on the cursor and the bottom bar while
    armed, with keys or the wheel to change them. Then `input_mode.c`'s hand-written option bar becomes a
    generated one.
-2. **Long choice lists as child rows.** A `< chooser >` works for season (4) and weather (7). Terrain (25),
+2. **Long choice lists as child rows** (tried in nk-find for tool options, 2026-11-24, with Tab on an armed tool; the same would serve commands like terrain and scenario). A `< chooser >` works for season (4) and weather (7). Terrain (25),
    scenario (38) or recipe (~66) need the choices themselves to be rows under the command, searchable
    ("terrain island").
 3. **Arguments of other types.** An ITEM argument (`spawn 5 bread`: the item row with a count), a POSITION

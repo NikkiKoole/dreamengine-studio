@@ -1,7 +1,7 @@
 # nk-land: the countryside, stamped in navkit's own cells
 
 STATUS: BUILDING (2026-11-24). The land half of the nk-build catalogue, in its own cart (`tools/carts/nk-land.c`).
-Four kinds: the **stolp farm**, the **polder**, the **pig farm** and the **slaughterhouse**. 200 of each clean; every norm proven able to fail.
+Five kinds: the **stolp farm**, the **polder**, the **pig farm**, the **slaughterhouse** and the **volkstuinen**. 200 of each clean; every norm proven able to fail.
 
 The city cart ([nk-building-generator.md](nk-building-generator.md)) filled its top bar at 36 kinds. The
 countryside gets a cart of its own on the same bench: `runtime/nkbuild/bench.h` holds the map and its views
@@ -191,10 +191,50 @@ Proven able to fail (`neg38`), each alone unless said:
 
 200 plants clean.
 
+## The volkstuinen (`runtime/nkbuild/volk.h`, norms `nb_volk`)
+
+A volkstuincomplex as a Dutch volkstuinvereniging keeps one: many small owners behind one fence. One GATE from
+the parking, on the members' group key. The MAIN PATH north from it, two CROSS PATHS east, and the GARDENS
+(`RK_ALLOTMENT`) either side of them, 11 x 13 m between low fences, each its own member's (its own unit) behind
+its own gate on its own lock. In each garden a SHED at the back (`RK_GARDENSHED`, 6, 9 or 12 m2 inside, a chair,
+the tools), a terrace and a bench at its door, the path from the gate, the BEDS in rows of four with a walk
+between, tilled and sown with navkit's crops (in winter tilled and bare), berry bushes along the side fence. The
+garden is open ground, its cells navkit farm cells on the clay. Standpipes (navkit's `TAP`) along the cross
+paths. On the west side the vereniging's own: the CLUBHOUSE (`RK_CLUBHOUSE`: the kantine with its bar, the toilets,
+the tool store) and the MANURE HEAP, a navkit stockpile. A strip of common grass with benches along the south
+fence. The lot sets 6 to 8 gardens a row (24 to 32 gardens); the seed picks the season and each shed's size and
+side.
+
+**Volkstuin norms** (`nb_volk`), after a typical huishoudelijk reglement:
+- GATES: every member gets from the road to his own garden with his own key and the members' key, and into nobody
+  else's.
+- WATER: a standpipe within 15 m of every garden's gate, walking along the paths.
+- SHEDS: at most one shed a garden, none over 12 m2 inside (our rule; the reglementen run about 10 to 15).
+- NIGHTS: no bed in a shed: nobody stays the night (`V`, vacancy, can put one there).
+- BEDS: at least half of every garden cultivated, on soil navkit can farm.
+- CLUB: every member gets to the clubhouse's toilet and its tap.
+- MANURE: the manure truck (3 x 3) gets from the road to the manure heap.
+
+Proven able to fail (`neg39`), each alone:
+- garden 1's gate on garden 2's lock (gates: one member locked out, another in)
+- a gap in the fence between two gardens (gates)
+- the standpipes on the north path taken out (water: 16 gardens)
+- a second shed in a garden (sheds)
+- a shed built out by 12 m2 (sheds)
+- a mattress in a shed (nights)
+- a garden gone to grass (beds)
+- the clubhouse on a lock the members don't hold (club: all 32)
+- the main gate narrowed to 2 m (manure)
+
+200 complexes clean.
+
+The bench learned a word here: an owner with no household and no business (a garden's member, a polder's
+farmer) used to read "of the ?" in the hover line; it is now a "holder".
+
 ## Next
 
-In this cart, proposed in order: VOLKSTUINEN (allotments: many small owners, sheds, a shared gate); the PARK and the CAMPING moved
-over from the city cart; then greenhouses (the Westland), an orchard, a kinderboerderij, a dairy farm with a
+In this cart, proposed in order: greenhouses (the Westland, next); the PARK and the CAMPING moved over from the
+city cart; an orchard, a kinderboerderij, a dairy farm with a
 milking parlour and cubicle shed, woods, heath and dunes, a nature reserve with a bird hide, a salt marsh on
 navkit's tides. Readings that fit the land: a season reading (frost, flooding, what grows when), a grazing
 reading (where animals can go, what keeps them in), a public-access reading (where a walker may go and where

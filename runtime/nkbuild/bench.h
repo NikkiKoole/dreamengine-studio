@@ -216,7 +216,7 @@ static int room_tint(int kind) {
     case RK_CONTROL: return CLR_LIGHT_YELLOW; case RK_FIELD: return CLR_MEDIUM_GREEN; case RK_YARD: return CLR_MEDIUM_GREY;
     case RK_CONCOURSE: return CLR_LIGHT_YELLOW; case RK_PLATFORM: return CLR_LIGHT_GREY; case RK_BRIDGE: return CLR_WHITE; case RK_TICKETS: return CLR_INDIGO; case RK_ARCADE: return CLR_LIGHT_YELLOW; case RK_GREATHALL: return CLR_LIME_GREEN; case RK_TOWER: case RK_GATEHOUSE: return CLR_MEDIUM_GREY; case RK_WALLWALK: return CLR_LIGHT_GREY; case RK_CHAPEL: return CLR_PINK; case RK_STABLE: return CLR_BROWN; case RK_GUARD: return CLR_LIGHT_YELLOW; case RK_STREET: return CLR_LIGHT_YELLOW; case RK_NURSERY: return CLR_PINK; case RK_GYM: return CLR_MEDIUM_GREEN; case RK_LAUNDRY: return CLR_BLUE; case RK_LIBRARY: return CLR_INDIGO; case RK_PLAYGROUND: return CLR_LIGHT_PEACH; case RK_SERVICE: case RK_DOCK: return CLR_MEDIUM_GREY; case RK_CHANGING: return CLR_LIGHT_YELLOW; case RK_BUREAU: return CLR_LIGHT_YELLOW; case RK_SHOWROOM: return CLR_LIME_GREEN; case RK_CLASSROOM: return CLR_LIGHT_PEACH; case RK_CONSULT: return CLR_LIGHT_YELLOW; case RK_EXAM: return CLR_PINK; case RK_WAITING: return CLR_LIME_GREEN; case RK_WARD: return CLR_LIGHT_PEACH; case RK_THEATRE: return CLR_TRUE_BLUE; case RK_SLUICE: return CLR_MAUVE; case RK_TRANSFER: return CLR_DARK_PURPLE; case RK_RECOVERY: return CLR_PINK; case RK_FOYER: return CLR_LIGHT_YELLOW; case RK_LAWN: return CLR_MEDIUM_GREEN; case RK_PATH: return CLR_LIGHT_PEACH; case RK_POND: return CLR_BLUE; case RK_CLOAK: return CLR_MAUVE; case RK_COLD: return CLR_BLUE; case RK_STOOP: return CLR_BROWN; case RK_FIREESC: return CLR_DARK_GREY; case RK_GARAGE: return CLR_MEDIUM_GREY; case RK_STUDY: return CLR_LIGHT_YELLOW;
     case RK_BARN: return CLR_LIGHT_PEACH; case RK_DAIRY: return CLR_BLUE; case RK_PASTURE: return CLR_GREEN; case RK_ARABLE: return CLR_DARK_BROWN; case RK_PUMPHOUSE: return CLR_LIGHT_GREY; case RK_MILL: return CLR_LIGHT_PEACH;
-    case RK_SOWPEN: return CLR_PINK; case RK_WEANERPEN: return CLR_LIGHT_PEACH; case RK_FINISHPEN: return CLR_PEACH; case RK_HYGIENE: return CLR_BLUE; case RK_SCRUBBER: return CLR_MEDIUM_GREY; case RK_LOADING: return CLR_ORANGE; case RK_LAIRAGE: return CLR_DARK_PEACH; case RK_STUN: return CLR_DARK_RED; case RK_SCALD: return CLR_RED; case RK_EVISC: return CLR_WHITE; case RK_CHILL: return CLR_TRUE_BLUE; case RK_CUTHALL: return CLR_LIGHT_GREY; case RK_DISPATCH: return CLR_DARK_BLUE; default: return CLR_LIGHT_GREY;
+    case RK_SOWPEN: return CLR_PINK; case RK_WEANERPEN: return CLR_LIGHT_PEACH; case RK_FINISHPEN: return CLR_PEACH; case RK_HYGIENE: return CLR_BLUE; case RK_SCRUBBER: return CLR_MEDIUM_GREY; case RK_LOADING: return CLR_ORANGE; case RK_LAIRAGE: return CLR_DARK_PEACH; case RK_STUN: return CLR_DARK_RED; case RK_SCALD: return CLR_RED; case RK_EVISC: return CLR_WHITE; case RK_CHILL: return CLR_TRUE_BLUE; case RK_CUTHALL: return CLR_LIGHT_GREY; case RK_DISPATCH: return CLR_DARK_BLUE; case RK_ALLOTMENT: return CLR_DARK_GREEN; case RK_GARDENSHED: return CLR_BROWN; case RK_CLUBHOUSE: return CLR_ORANGE; default: return CLR_LIGHT_GREY;
     }
 }
 // access view: who may be here. public = green, the building's common parts = grey, a household's
@@ -434,7 +434,8 @@ static void hover_line(int y) {
         NbRoom *r = &pf.room[c->room]; NbJudge *j = &nb_judged[c->room];
         n += snprintf(a + n, sizeof a - n, "  |  %s", rk_name(r->kind));
         if (r->unit) n += pf.unitPeople[r->unit] ? snprintf(a + n, sizeof a - n, " of %s %d", BN_FLATS ? "flat" : "lot", r->unit)
-                                                 : snprintf(a + n, sizeof a - n, " of the %s", shop_name(pf.unitShop[r->unit] - 1));
+                                                 : pf.unitShop[r->unit] ? snprintf(a + n, sizeof a - n, " of the %s", shop_name(pf.unitShop[r->unit] - 1))
+                                                 : snprintf(a + n, sizeof a - n, " of holder %d", r->unit);   // (no home, no business: a garden's member, a polder's farmer)
         if (r->pub) n += snprintf(a + n, sizeof a - n, " (public)");
         n += snprintf(a + n, sizeof a - n, ", navkit says %s", j->det ? nt_name(j->ntype) : "not a room");
     }
@@ -477,6 +478,7 @@ static void hover_line(int y) {
             }
             else if (BN_FLATS) { for (int i = 0; i < gal_nunits; i++) if (gal_units[i].id == uid)
                 m += snprintf(b + m, sizeof b - m, "flat %d: %d-bed, %s (%d)  can:", uid, gal_units[i].beds, hh_name(gal_units[i].household), hm->people); }
+            else if (!hm->people && !pf.unitShop[uid]) m += snprintf(b + m, sizeof b - m, "holder %d: land, a garden, no home", uid);
             else if (!hm->people) {   // a business (supermarket, factory): what it can do, not a home
                 m += snprintf(b + m, sizeof b - m, "%s (a business, staff only behind):", shop_name(pf.unitShop[uid] - 1));
                 for (int k = 0; k < SC_COUNT && m < 190; k++) if (nb_shop_need[uid][k]) m += snprintf(b + m, sizeof b - m, " %s%s", nb_shop_can[uid][k] ? "" : "NO ", sc_name(k));

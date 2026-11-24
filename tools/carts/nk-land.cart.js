@@ -1,7 +1,7 @@
 // nk-land.cart.js — sprites for the land generator bench (nk-land.c)
 // The world itself is drawn procedurally (cells, glyphs); these sprites are CHROME: one 16x16 pixel icon
 // per land kind in the top bar, slot == the cart's bkind:
-//   0 stolp farm · 1 polder · 2 pig farm · 3 slaughterhouse
+//   0 stolp farm · 1 polder · 2 pig farm · 3 slaughterhouse · 4 volkstuinen
 // Transparent bg = index 0 (the colorkey); outlines use 16.
 const { blank, pixel, rectfill, line, trifill, outlined, flat } = require('../sprite-draw.js')
 
@@ -55,8 +55,19 @@ function icon_slaughter() {
   return flat(outlined(g))
 }
 
+// 4: volkstuinen: four little gardens between fences, a shed in each, beds in rows, the path between
+function icon_volk() {
+  const g = blank()
+  rectfill(g, 0, 0, 15, 15, 11)                // the gardens
+  rectfill(g, 0, 7, 15, 8, 15)                 // the path
+  line(g, 7, 0, 7, 6, 4); line(g, 7, 9, 7, 15, 4)   // the fences between
+  for (const [x, y] of [[1, 1], [9, 1], [1, 12], [9, 12]]) { rectfill(g, x, y, x + 2, y + 2, 4); pixel(g, x + 1, y, 8) }   // sheds, red roofs
+  for (const y of [2, 4, 11, 13]) { line(g, 4, y, 6, y, 3); line(g, 12, y, 14, y, 3) }   // the beds
+  return flat(outlined(g))
+}
+
 module.exports = {
   screenW: 480, screenH: 300, scale: 3,
   cellW: 16, cellH: 16,
-  sprites: { 0: icon_stolp(), 1: icon_polder(), 2: icon_pigfarm(), 3: icon_slaughter() },
+  sprites: { 0: icon_stolp(), 1: icon_polder(), 2: icon_pigfarm(), 3: icon_slaughter(), 4: icon_volk() },
 }

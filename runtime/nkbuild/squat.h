@@ -24,6 +24,7 @@ static const char *vc_name(int v) { static const char *n[] = { "in use", "vacant
 static int vc_stage, vc_fx = -1, vc_fy = -1, vc_unit, vc_room, vc_boarded;   // (the cart's panel, the tests)
 
 static int vc_fixture(int type) { return type == NK_FURN_TOILET || type == NK_FURN_SINK || type == NK_FURN_BATH || type == NK_FURN_SHOWER || type == NK_FURN_TAP ||
+                                         type == NKP_FURN_WATER_MAIN ||   // the meter stays: the water company shuts it, a squatter opens it
                                          (nb_blocking(NB_FURN, type) && type != NKP_FURN_CAR && type != NKP_FURN_TENT && type != NKP_FURN_CRATE); }   // (a counter, a shelf: built in; they can split a room from the next)
 static int vc_outside(const Prefab *p, int x, int y, int z) {   // open air: off the plan, or ground no room claims, or an open-air room
     if (!pf_in(p, x, y, z)) return 1;

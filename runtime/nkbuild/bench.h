@@ -272,6 +272,7 @@ static char thing_glyph(const NbThing *t, int *col) {
     case NKP_FURN_SEWING_MACHINE: *col = CLR_DARK_BLUE; return 'M'; case NKP_FURN_CUTTING_TABLE: *col = CLR_DARK_BROWN; return '+';
     case NKP_FURN_IRON: *col = CLR_DARK_RED; return 'i'; case NKP_FURN_CLOTHES_RACK: *col = CLR_DARK_PURPLE; return '|';
     case NKP_FURN_MATTRESS: *col = CLR_DARK_GREY; return 'z';
+    case NKP_FURN_WATER_MAIN: *col = CLR_BLUE; return 'M';
     case NKP_FURN_TENT: *col = CLR_DARK_ORANGE; return '^'; case NKP_FURN_CAR: *col = CLR_DARK_RED; return 'o';
     case NKP_FURN_CAMP_STOVE: *col = CLR_DARK_RED; return '*'; case NK_FURN_SHOWER: *col = CLR_TRUE_BLUE; return '~';
     case NKP_FURN_POWER_POST: *col = CLR_DARK_ORANGE; return 'p';

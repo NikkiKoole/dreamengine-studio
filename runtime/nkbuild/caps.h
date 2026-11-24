@@ -124,7 +124,8 @@ static int nb_caps(int kind, int type, NbCap *o) {
         case NKP_FURN_OBSERVER: C(NK_CAP_SEATING, 1, 1); break;            // a seat at the glass, watching
         case NKP_FURN_MILK_TANK: C(NKP_CAP_COLD_STORAGE, 2, 4); break;   // the bulk tank: the day's milk, cooled
         case NKP_FURN_BAR_COUNTER: C(NK_CAP_FLAT_SURFACE, 2, 1); break;   // a bar top: drinks set down on it, stools along it, nobody climbs over
-        case NKP_FURN_CLOTHES_RACK: C(NKP_CAP_DISPLAY, 2, 1); break;   // clothes on hangers: goods out on show
+        case NKP_FURN_CLOTHES_RACK: C(NKP_CAP_DISPLAY, 2, 1); break;
+        case NKP_FURN_WATER_MAIN: C(NK_CAP_WATER_SOURCE, 2, 1); break;   // the meter: water without end, for the pipes   // clothes on hangers: goods out on show
     }
 #undef C
     return n;

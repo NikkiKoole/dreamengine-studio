@@ -13,6 +13,7 @@
 //   stacks      a stack is unbroken wall from the ground up, ends at the sewer; wall pipes only in walls
 //   neighbours  no pipe in the floor of another dwelling than the one it serves (z 0, the crawl space, is free)
 //   stopcock    each dwelling has a valve that shuts off all its water and nobody else's
+//   intake      every supply END sits on or beside water or a source piece (the water main, later a barrel, a tank)
 // Pressure (a booster pump on tall blocks) comes later, with the first building tall enough (the slab).
 #ifndef NKBUILD_PLUMB_H
 #define NKBUILD_PLUMB_H
@@ -21,8 +22,8 @@
 #define PL_FALL_TOILET 3   // provisional (nk-plumbing.md: NTR 3216 table 4.2 holds the real limits)
 #define PL_FALL_OTHER  6
 
-enum { PL_CONNECTED, PL_FALL, PL_STACKS, PL_NEIGHBOURS, PL_STOPCOCK, PL_COUNT };
-static const char *pl_name(int k) { static const char *n[] = { "connected", "fall", "stacks", "neighbours", "stopcock" }; return n[k]; }
+enum { PL_CONNECTED, PL_FALL, PL_STACKS, PL_NEIGHBOURS, PL_STOPCOCK, PL_INTAKE, PL_COUNT };
+static const char *pl_name(int k) { static const char *n[] = { "connected", "fall", "stacks", "neighbours", "stopcock", "intake" }; return n[k]; }
 typedef struct { int can[PL_COUNT], need[PL_COUNT], fixtures, stacks, pipes; } NbPlumbScore;
 
 static int pl_fixture(const NbThing *t) {   // a water fixture: needs both networks
@@ -140,29 +141,30 @@ static NbPlumbScore nb_plumb(const Prefab *p) {
     for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) if (col[y][x]) {
         s.stacks++;
         int top = -1; for (int z = 0; z < p->d; z++) if (p->c[z][y][x].pipe & NKP_PIPE_STACK) top = z;
-        int ok = (p->c[0][y][x].pipe & NKP_PIPE_STACK) && (p->c[0][y][x].pipe & NKP_PIPE_END) && (p->c[0][y][x].pipe & NKP_PIPE_DRAIN);
+        int ok = (p->c[0][y][x].pipe & NKP_PIPE_STACK) && (p->c[0][y][x].pipe & NKP_PIPE_END);   // a soil stack to the sewer, a riser from its intake
         for (int z = 0; z <= top && ok; z++) ok = (p->c[z][y][x].pipe & NKP_PIPE_STACK) && p->c[z][y][x].cell == NK_CELL_WALL;
         if (ok) s.can[PL_STACKS]++;
-        else { nb_note(NF_NORM, (p->c[0][y][x].pipe & NKP_PIPE_END) ? "a stack broken on its way down" : "a stack that doesn't reach the sewer"); }
+        else { nb_note(NF_NORM, (p->c[0][y][x].pipe & NKP_PIPE_END) ? "a stack broken on its way down" : "a stack with no end at its foot (the sewer, the main)"); }
     }
     s.need[PL_STACKS] = s.stacks + (wallOff > 0);
     if (wallOff) nb_note(NF_NORM, "a wall pipe outside a wall (in a door or window)"); else if (s.stacks) s.can[PL_STACKS] += 0;
     if (!wallOff && s.need[PL_STACKS] > s.stacks) s.can[PL_STACKS]++;
-    // neighbours: floor pipes above the crawl space, per run, lie only under the dwelling(s) they serve
-    {
+    // neighbours: floor pipes above the crawl space, per run of one network, lie only under the dwelling(s) they serve
+    for (int net = 0; net < 2; net++) {
+        const int fb = pl_floorbit(net);
         static uint8_t seen[NB_H][NB_W]; static int16_t qx[NB_H * NB_W], qy[NB_H * NB_W];
         for (int z = 1; z < p->d; z++) {
             memset(seen, 0, sizeof seen);
             for (int y0 = 0; y0 < p->h; y0++) for (int x0 = 0; x0 < p->w; x0++) {
                 int b0 = p->c[z][y0][x0].pipe;
-                if (seen[y0][x0] || !(b0 & (NKP_PIPE_FLOOR_SUPPLY | NKP_PIPE_FLOOR_DRAIN)) || (b0 & NKP_PIPE_STACK)) continue;
+                if (seen[y0][x0] || !(b0 & fb) || (b0 & NKP_PIPE_STACK)) continue;
                 int head = 0, tail = 0; seen[y0][x0] = 1; qx[tail] = x0; qy[tail++] = y0;
                 while (head < tail) {
                     int x = qx[head], y = qy[head++];
                     static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
                     for (int d = 0; d < 4; d++) {
                         int X = x + dx[d], Y = y + dy[d]; if (!pf_in(p, X, Y, z) || seen[Y][X]) continue;
-                        int b = p->c[z][Y][X].pipe; if (!(b & (NKP_PIPE_FLOOR_SUPPLY | NKP_PIPE_FLOOR_DRAIN)) || (b & NKP_PIPE_STACK)) continue;
+                        int b = p->c[z][Y][X].pipe; if (!(b & fb) || (b & NKP_PIPE_STACK)) continue;
                         seen[Y][X] = 1; qx[tail] = X; qy[tail++] = Y;
                     }
                 }
@@ -213,6 +215,19 @@ static NbPlumbScore nb_plumb(const Prefab *p) {
             s.need[PL_STOPCOCK]++;
             if (ok[u]) s.can[PL_STOPCOCK]++; else { snprintf(m, sizeof m, "a home with no stopcock of its own"); nb_note(NF_NORM, m); }
         }
+    }
+    // intake: a supply END sits on or beside water (the water sim) or a source piece
+    for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
+        int b = p->c[z][y][x].pipe; if (!(b & NKP_PIPE_END) || !(b & NKP_PIPE_SUPPLY)) continue;
+        s.need[PL_INTAKE]++;
+        int src = 0;
+        for (int dy = -1; dy <= 1 && !src; dy++) for (int dx = -1; dx <= 1 && !src; dx++) {
+            if (dx && dy) continue;
+            int X = x + dx, Y = y + dy; if (!pf_in(p, X, Y, z)) continue;
+            if (p->c[z][Y][X].water) src = 1;
+            int t = pf_thing_at(p, X, Y, z); if (t >= 0 && p->thing[t].kind == NB_FURN && p->thing[t].type == NKP_FURN_WATER_MAIN) src = 1;
+        }
+        if (src) s.can[PL_INTAKE]++; else nb_note(NF_NORM, "a supply intake with no water (no main, no source)");
     }
     return s;
 }

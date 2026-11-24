@@ -39,7 +39,7 @@ A per-cell layer navkit has no grid for (counted in cells).
 
 | | building kinds | most in one build | used by |
 |---|---|---|---|
-| **PIPES (pipeGrid)** | 2 of 46 | 262 (portiekflat) | portiekflat, squatted portiekflat |
+| **PIPES (pipeGrid)** | 2 of 46 | 710 (portiekflat) | portiekflat, squatted portiekflat |
 
 ## Furniture
 
@@ -70,6 +70,7 @@ A thing navkit has no FurnitureType for.
 | **CUTTING_TABLE** | 3 of 46 | 4 (kassen) | garment atelier, slaughterhouse, kassen |
 | **BELT** | 2 of 46 | 12 (supermarket) | supermarket, kassen |
 | **CAMP_STOVE** | 2 of 46 | 12 (camping) | camping, squatted portiekflat |
+| **WATER_MAIN** | 2 of 46 | 6 (portiekflat) | portiekflat, squatted portiekflat |
 | **OBSERVER_POST** | 2 of 46 | 5.6 (casino) | police station, casino |
 | **SAFE** | 2 of 46 | 4.5 (coffeeshop) | coffeeshop, casino |
 | **CADAVER_BIN** | 2 of 46 | 1 (pig farm) | pig farm, slaughterhouse |

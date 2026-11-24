@@ -56,6 +56,11 @@ all of this: everything else (no shower, the bush, dirt, mood) follows from rule
 
 ## The rules (our norms)
 
+Built in `runtime/nkbuild/plumb.h` as connected, fall, stacks, neighbours, stopcock and intake. The intake rule (navkit-46,
+2026-11-24): a supply END sits on or beside a water cell or a source piece: the water main (the meter, endless like navkit's tap,
+something the game can shut off and a squatter can open) or, in the survival game, a barrel or a tank. One rule for a hut and a
+city. Stacked wet rooms and pipes avoiding openings follow from fall, stacks and "wall pipes only in walls"; pressure waits.
+
 Each one becomes a norm in the checks, with a sabotage case that proves it can fail, like every other norm.
 
 | norm | the rule | fails when |
@@ -136,23 +141,27 @@ flush, piped flush) will use the same layer, so a hut and a block of flats share
 
 ## The portiekflat (first)
 
-Every flat column gets one stack, in the wall between its bathroom and its WC, straight up through every storey: the flat planner
-gives every storey the same layout (a flat's width and bedrooms fix it), so the wet rooms stack by themselves. At the stack's foot
-the street connection (END); on every storey a VALVE on the stack where that flat branches off. From every sink, tap, bath and toilet
-the shortest floor run to the stack, inside the flat's own front band. One rule changed the plan: the kitchen tap goes on the wet
-wall (the free kitchen spot nearest the stack). Before, it stood anywhere along the kitchen wall, up to 10 m of drain from the stack,
-and failed the fall norm in 199 of 200 builds; now 200 of 200 pass every norm. The sabotage test breaks each norm in turn: a tap's
-pipe taken out, a toilet moved to the far end of the kitchen, a window where the stack runs, the stack cut from the sewer, a drain
-run on under the next flat's floor, a stopcock left out (and a shut stopcock cuts that flat's water, as it should).
+Supply and drainage run differently, as in a real portiek:
+
+- **Drain:** a soil stack per flat column in the wall between its bathroom and its WC, straight down every storey (the flat planner
+  gives every storey the same layout, so the wet rooms stack by themselves), the sewer (END) at its foot, and a floor run from each
+  sink, tap, bath and toilet to it.
+- **Supply:** a riser per flat column in the party wall beside the stairwell. The water main (`NKP_FURN_WATER_MAIN`, the meter
+  cupboard) stands beside its foot in the stair hall, the riser's END. On each landing a stopcock (VALVE) where it branches into
+  the flat's hall by the front door, then a floor run from there to each fixture.
+
+One rule changed the plan: the kitchen tap goes on the wet wall (the free kitchen spot nearest the soil stack). Before, it stood
+anywhere along the kitchen wall, up to 10 m of drain from the stack, and failed the fall norm in 199 of 200 builds; now 200 of 200
+pass every norm. The sabotage test breaks each norm in turn: a tap's pipe taken out, a toilet moved to the far end of the kitchen,
+a window where the stack runs, the stack cut from the sewer, a drain run on under the next flat's floor, a stopcock left out (and a
+shut stopcock cuts that flat's water, as it should), the water main taken out. When the building stands vacant the meter stays:
+it's the building's, and the water company shuts it, a squatter opens it.
 
 Stacked wet rooms is not a norm of its own: the fall norm (every fixture a few metres from a stack) and the stacks norm (a stack
 runs unbroken to the ground) together force it.
 
 ## Open questions
 
-- An intake needs a water source (navkit-46): in the survival game the intake reads the water sim (a barrel, a tank, a river).
-  For the city the source is the main, which navkit has no representation for yet: a "main" furniture or an END that counts as
-  an endless source, like today's tap? An "intake with no water" norm on our side waits for that answer.
 - Pressure: the booster norm waits for the first building tall enough (the slab), and for a real threshold.
 
 - Does a pipe in a floor block anything (a hatch, a ladder through that floor)? Probably not at this scale.

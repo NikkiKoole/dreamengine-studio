@@ -36,12 +36,37 @@ static void port_household(GalUnit *u, NbRng *rng) {   // the galerijflat's rule
     u->kids = u->household == HH_FAMILY ? (u->beds == 3 ? 2 : 1) : 0;
 }
 
-// PLUMBING (design/nk-plumbing.md): every flat column gets one stack in the wall between its bathroom and its
-// WC, straight up through every storey (the layout is the same on each, so the wet rooms stack), the street
-// connection at its foot, and a stopcock on it where each storey's flat branches off. From every sink, tap,
-// bath and toilet the shortest floor run to the stack, inside the flat's own front band.
+// PLUMBING (design/nk-plumbing.md). Two networks, two topologies, as in a real portiek:
+//   drain   a soil stack per flat column in the wall between its bathroom and its WC, straight down every storey (the
+//           layout repeats, so the wet rooms stack), the sewer at its foot; a floor run from each fixture to it.
+//   supply  a riser per flat column in the party wall beside the stairwell, the water main (meter cupboard) beside its foot in
+//           the stair hall; on each landing a stopcock where it branches into the flat's hall by the front door, then a
+//           floor run from there to each fixture.
+// The kitchen tap goes on the wet wall: the free kitchen spot nearest the soil stack (far off, its drain has no fall).
 static int port_plumb_misfit;   // flats with no bathroom/WC wall to put the stack in (should stay 0)
-static void port_plumb(Prefab *p, int x0, int x1, int F, int bandF0, int bandF1) {
+// BFS a floor run inside the front band (x0..x1, rows y0..y1) from (fx,fy) to a cell that `done` accepts; lay bits on it
+static void port_run(Prefab *p, int z, int x0, int x1, int y0, int y1, int fx, int fy, int bits, int tx, int ty, int adj, int nx_, int ny_) {
+    static int8_t px[NB_H][NB_W], py[NB_H][NB_W]; static int16_t qx[NB_H * NB_W], qy[NB_H * NB_W];
+    for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) px[y][x] = -2;
+    int head = 0, tail = 0, ex = -1, ey = -1;
+    px[fy][fx] = -1; qx[tail] = fx; qy[tail++] = fy;
+    while (head < tail) {
+        int x = qx[head], y = qy[head++];
+        if (adj ? abs(x - tx) + abs(y - ty) == 1 : (x == tx && y == ty)) { ex = x; ey = y; break; }
+        static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
+        for (int d = 0; d < 4; d++) {
+            int X = x + dx[d], Y = y + dy[d];
+            if (X < x0 || X > x1 || Y < y0 || Y > y1 || px[Y][X] != -2 || (X == nx_ && Y == ny_)) continue;
+            px[Y][X] = (int8_t)x; py[Y][X] = (int8_t)y; qx[tail] = X; qy[tail++] = Y;
+        }
+    }
+    for (int x = ex, y = ey; x >= 0; ) {
+        pl_lay(p, x, y, z, bits);
+        int nx = px[y][x], ny = py[y][x]; if (nx < 0) break; x = nx; y = ny;
+    }
+}
+// x0..x1 the flat's interior, hx its hall column by the core, rx the riser's wall column, mx the stair-hall cell for the main
+static void port_plumb(Prefab *p, int x0, int x1, int F, int bandF0, int bandF1, int hx, int rx, int mx) {
     int sx = -1;
     for (int x = x0 + 1; x < x1 && sx < 0; x++) {
         if (p->c[0][bandF0][x].cell != NK_CELL_WALL) continue;
@@ -51,11 +76,11 @@ static void port_plumb(Prefab *p, int x0, int x1, int F, int bandF0, int bandF1)
         if ((kl == RK_BATH && kr == RK_WC) || (kl == RK_WC && kr == RK_BATH)) sx = x;
     }
     if (sx < 0) { port_plumb_misfit++; return; }
-    const int all = NKP_PIPE_WALL_SUPPLY | NKP_PIPE_WALL_DRAIN | NKP_PIPE_STACK | NKP_PIPE_VALVE;
+    pf_thing(p, NB_FURN, NKP_FURN_WATER_MAIN, mx, bandF1, 0);   // the meter cupboard under the stairs
     for (int z = 0; z < F; z++) {
-        pl_lay(p, sx, bandF0, z, all | (z == 0 ? NKP_PIPE_END : 0));
-        // the kitchen tap goes on the wet wall: the free kitchen spot nearest the stack (a sink far off can't drain)
-        for (int i = 0; i < p->nthing; i++) {
+        pl_lay(p, sx, bandF0, z, NKP_PIPE_WALL_DRAIN | NKP_PIPE_STACK | (z == 0 ? NKP_PIPE_END : 0));                   // the soil stack
+        pl_lay(p, rx, bandF1, z, NKP_PIPE_WALL_SUPPLY | NKP_PIPE_STACK | NKP_PIPE_VALVE | (z == 0 ? NKP_PIPE_END : 0));  // the riser
+        for (int i = 0; i < p->nthing; i++) {   // the kitchen tap on the wet wall
             NbThing *t = &p->thing[i];
             if (t->kind != NB_FURN || t->type != NK_FURN_TAP || t->z != z || t->x < x0 || t->x > x1 || t->y < bandF0 || t->y > bandF1) continue;
             int r = p->c[z][t->y][t->x].room, bx = t->x, by = t->y, bd = abs(t->x - sx) + abs(t->y - bandF0);
@@ -65,28 +90,11 @@ static void port_plumb(Prefab *p, int x0, int x1, int F, int bandF0, int bandF1)
             }
             t->x = (int8_t)bx; t->y = (int8_t)by;
         }
-        // a floor run from each water fixture of this storey's flat to the stack (BFS inside the front band)
-        static int8_t px[NB_H][NB_W], py[NB_H][NB_W]; static int16_t qx[NB_H * NB_W], qy[NB_H * NB_W];
         for (int i = 0; i < p->nthing; i++) {
             const NbThing *t = &p->thing[i];
             if (!pl_fixture(t) || t->z != z || t->x < x0 || t->x > x1 || t->y < bandF0 || t->y > bandF1) continue;
-            for (int y = bandF0; y <= bandF1; y++) for (int x = x0; x <= x1; x++) px[y][x] = -2;
-            int head = 0, tail = 0, ex = -1, ey = -1;
-            px[t->y][t->x] = -1; qx[tail] = t->x; qy[tail++] = t->y;
-            while (head < tail && ex < 0) {
-                int x = qx[head], y = qy[head++];
-                if (abs(x - sx) + abs(y - bandF0) == 1) { ex = x; ey = y; break; }   // beside the stack: its own short run
-                static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
-                for (int d = 0; d < 4; d++) {
-                    int X = x + dx[d], Y = y + dy[d];
-                    if (X < x0 || X > x1 || Y < bandF0 || Y > bandF1 || px[Y][X] != -2 || (X == sx && Y == bandF0)) continue;
-                    px[Y][X] = (int8_t)x; py[Y][X] = (int8_t)y; qx[tail] = X; qy[tail++] = Y;
-                }
-            }
-            for (int x = ex, y = ey; x >= 0; ) {
-                pl_lay(p, x, y, z, NKP_PIPE_FLOOR_SUPPLY | NKP_PIPE_FLOOR_DRAIN);
-                int nx = px[y][x], ny = py[y][x]; if (nx < 0) break; x = nx; y = ny;
-            }
+            port_run(p, z, x0, x1, bandF0, bandF1, t->x, t->y, NKP_PIPE_FLOOR_DRAIN, sx, bandF0, 1, sx, bandF0);    // to the soil stack
+            port_run(p, z, x0, x1, bandF0, bandF1, t->x, t->y, NKP_PIPE_FLOOR_SUPPLY, hx, bandF1, 0, sx, bandF0);   // from the branch by the door
         }
     }
 }
@@ -171,7 +179,7 @@ static void port_build(Prefab *p, const PortLot *L) {
                 pf_thing(p, NB_FURN, NKP_FURN_MAILBOX, c0 + 4, yF + 1, z);
             } else gal_windows(p, c0, c0 + 4, yF + 2, z, 3);                                 // the stair window
         }
-        port_plumb(p, a0, a1, F, yB + 8, yB + 10); port_plumb(p, b0, b1, F, yB + 8, yB + 10);
+        port_plumb(p, a0, a1, F, yB + 8, yB + 10, a1, a1 + 1, c0); port_plumb(p, b0, b1, F, yB + 8, yB + 10, b0, b0 - 1, c0 + 4);
         p->entX = c0 + 2; p->entY = yF + 3;
         // roof over the whole portiek
         for (int y = yB; y <= yF + 2; y++) for (int rx = a0 - 1; rx <= b1 + 1; rx++) {

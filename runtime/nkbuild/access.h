@@ -216,6 +216,7 @@ static NbAccessScore nb_access(const Prefab *p) {
         if (p->unitShop[u] - 1 == SHOP_PARK) nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DISPLAY] = nb_shop_need[u][SC_DELIVER] = 0;   // the city's park (norms.h nb_park)
         if (p->unitShop[u] - 1 == SHOP_HOSPITAL) nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DISPLAY] = nb_shop_need[u][SC_DELIVER] = 0;   // it heals (norms.h nb_hospital)
         if (p->unitShop[u] - 1 == SHOP_PIGFARM) nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DISPLAY] = nb_shop_need[u][SC_DELIVER] = 0;   // it raises pigs (norms in pigfarm.h)
+        if (p->unitShop[u] - 1 == SHOP_SLAUGHTER) nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DISPLAY] = nb_shop_need[u][SC_DELIVER] = 0;   // it kills pigs (norms in slaughter.h)
         if (p->unitShop[u] - 1 == SHOP_CASINO) nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DISPLAY] = nb_shop_need[u][SC_DELIVER] = 0;   // it takes bets (norms in casino.h)
         if (p->unitShop[u] - 1 == SHOP_COFFEESHOP) nb_shop_need[u][SC_DISPLAY] = 0;   // nothing on show: no advertising (norms.h nb_coffeeshop)
         if (p->unitShop[u] - 1 == SHOP_POLICE) nb_shop_need[u][SC_SELL] = nb_shop_need[u][SC_DISPLAY] = nb_shop_need[u][SC_DELIVER] = 0;   // it keeps the peace (norms.h nb_police)

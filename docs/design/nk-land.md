@@ -1,7 +1,7 @@
 # nk-land: the countryside, stamped in navkit's own cells
 
 STATUS: BUILDING (2026-11-24). The land half of the nk-build catalogue, in its own cart (`tools/carts/nk-land.c`).
-Three kinds: the **stolp farm**, the **polder** and the **pig farm**. 200 of each clean; every norm proven able to fail.
+Four kinds: the **stolp farm**, the **polder**, the **pig farm** and the **slaughterhouse**. 200 of each clean; every norm proven able to fail.
 
 The city cart ([nk-building-generator.md](nk-building-generator.md)) filled its top bar at 36 kinds. The
 countryside gets a cart of its own on the same bench: `runtime/nkbuild/bench.h` holds the map and its views
@@ -141,6 +141,55 @@ sheds (silos), a sow pen filled to the gate (space), a pen floored in concrete (
 bricked up (air: 30 pens). 200 farms clean. The first build had the clean yard round the sheds cut off from the
 corridor, so a gate in the fence led nowhere and the shower norm passed it; the corridor now has doors to the yard
 at both ends, and that sabotage fails it.
+
+## The slaughterhouse (`runtime/nkbuild/slaughter.h`, norms `nb_slaughter`)
+
+The other end of the pig farm's loading bay: a regional Dutch pig slaughterhouse around 1999, one long hall the
+pig goes through one way, west to east. The LIVE side: the livestock truck in its own fenced yard at the
+unloading door (a cadaver bin there for the pigs dead on arrival), the UNLOADING ALLEY (`RK_LOADING`), the
+LAIRAGE PENS (`RK_LAIRAGE`) either side of the race, each with water and a welfare camera, the race to STUNNING
+(`RK_STUN`, the `STUNNER`). The DIRTY side: the HOOK RAIL (`HOOK_RAIL`, a thing on every cell the carcass hangs
+over) from the stunner through the SCALD HALL (`RK_SCALD`: the `SCALD_TANK`, the `DEHAIRER`). Between dirty and
+clean the carcass passes through a HATCH: a window cell with the rail through it, so nothing walks there. The
+CLEAN side: the EVISCERATION HALL (`RK_EVISC`) with the vet's stand on the line (`VET_STAND`), the CHILLER
+(`RK_CHILL`, the rail winding through it in runs 4 m apart), the CUTTING HALL (`RK_CUTHALL`) or none (a small plant
+sells half carcasses), DISPATCH (`RK_DISPATCH`) with its dock in the second fenced yard. On the road side the staff
+block: the corridor from the front door, the canteen, the office, the vet's office, and two crews that never meet
+at work, each with its own changing room and boot-and-hand wash (`RK_HYGIENE`), one opening onto the scald hall
+and one onto evisceration. The seed picks the lairage (two or three pens a side), the chiller (two or three runs
+of rail) and the cutting hall; `-`/`=` step through the last.
+
+**Slaughterhouse norms** (`nb_slaughter`):
+- LINE: the rail is one unbroken line from stunning to the chiller, through the stages in order (stunning,
+  scalding, evisceration, chilling). Read by following the rail cell by cell: no forks, no stray rail, no stage
+  out of order, no room on the way that isn't a stage.
+- CREWS: inside the building, nobody gets from the dirty side (unloading, lairage, stunning, scalding) to the
+  clean side (evisceration onward) except through a hygiene room.
+- VET: the vet's stand is beside the rail in the evisceration hall, so every carcass passes the vet before the
+  chiller.
+- TRUCKS: the livestock truck (3 x 3) reaches the unloading door and the meat truck the dock, each from the road,
+  and the two yards meet only on the public road.
+- LAIRAGE: water in every pen, a way to stunning the pigs can be driven along from every pen, and room for two
+  truckloads (2 x 200 pigs at 0.6 m2 a pig: our rule). A first version checked 0.6 m2 a pig against the pigs drawn
+  in each pen. It could never fail: a pig on the map takes a whole cell, so no pen can hold more than one a square
+  metre. The sabotage test found it, and the room is now counted for the trucks.
+- COLD: from the end of the line the meat reaches dispatch through cold rooms only (the chiller, the cutting
+  hall), and dispatch has no door into any other room.
+- CAMERAS: a welfare camera in every room where live pigs are kept or stunned.
+
+Proven able to fail (`neg38`), each alone unless said:
+- a gap in the rail in the scald hall (line; cold too, because the line now ends in the scald hall)
+- the vet's stand moved off the line (vet)
+- a door between the scald hall and evisceration (crews: 4 clean rooms)
+- the livestock gate fenced shut (trucks)
+- gates from both yards onto the front parking (trucks: the yards meet)
+- a pen's trough taken out (lairage)
+- the south pens used as a store (lairage: room for 293 pigs)
+- a pen's gate fenced shut (lairage)
+- dispatch walled off from the cold rooms (cold)
+- the camera at the stunner taken down (cameras)
+
+200 plants clean.
 
 ## Next
 

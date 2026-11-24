@@ -68,6 +68,7 @@ const BUILDINGS = [
   ['stolp farm', 'stolp.h', 'StolpLot L = { 22 + S % 3, S }; stolp_build(&p, &L);'],
   ['polder', 'polder.h', 'PolderLot L = { 4 + S % 3, S }; polder_build(&p, &L);'],
   ['pig farm', 'pigfarm.h', 'PigLot L = { S % 3, S }; pigfarm_build(&p, &L);'],
+  ['slaughterhouse', 'slaughter.h', 'SlLot L = { S % 2, S }; slaughter_build(&p, &L);'],
   // squat.h ages any building (V in the cart): two of them stand for the transform's vocabulary
   ['squatted portiekflat', 'squat.h', 'PortLot L = { 3, 4, S % 3, S }; port_build(&p, &L); nb_vacate(&p, VC_SQUAT);'],
   ['anti-kraak office block', 'squat.h', 'OfficeLot L = { 96, 4, S }; office_build(&p, &L); nb_vacate(&p, VC_ANTIKRAAK);'],

@@ -39,7 +39,7 @@ static void port_build(Prefab *p, const PortLot *L) {
     NbRng rng = { L->seed * 2654435761u + 977 };
     int F = L->floors < 2 ? 2 : L->floors > 5 ? 5 : L->floors;
     int n = L->portieken < 1 ? 1 : L->portieken > 4 ? 4 : L->portieken;
-    const int m = 1, mBrick = NK_MAT_BRICK, mCon = NKP_MAT_CONCRETE;
+    const int m = 1, mBrick = NK_MAT_BRICK, mCon = NK_MAT_CONCRETE;
     // flat widths per portiek (both flats of a stairwell the same, mirrored), shrunk until the row fits
     // VARIATION: the two flats of a landing may differ (a one-bed beside a three-bed)
     nb_gen_reset();

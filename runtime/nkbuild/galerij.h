@@ -143,7 +143,7 @@ static void gal_band_layout(GalSlot *s, int n, int width) {
 }
 
 static void gal_unit(Prefab *p, NbRng *rng, GalUnit *u, int yB, int yF) {
-    const int mBrick = NK_MAT_BRICK, mCon = NKP_MAT_CONCRETE;
+    const int mBrick = NK_MAT_BRICK, mCon = NK_MAT_CONCRETE;
     int z = u->z, ux0 = u->x0, ux1 = u->x1, W = ux1 - ux0 + 1;
     int uid = ++p->nunit; u->id = uid;
     int bandB0 = yB + 1, bandB1 = yB + 4, wallBH = yB + 5, hallY = yB + 6, wallHF = yB + 7, bandF0 = yB + 8, bandF1 = yB + 10;
@@ -211,8 +211,8 @@ static void gal_unit(Prefab *p, NbRng *rng, GalUnit *u, int yB, int yF) {
         if (s->kind == RK_LIVING) {
             int bal = pf_room(p, RK_BALCONY, uid, z);
             for (int y = yB - 2; y <= yB - 1; y++) for (int x = a; x <= b; x++) pf_floor(p, x, y, z, mCon, bal);
-            for (int x = a - 1; x <= b + 1; x++) pf_set(p, x, yB - 3, z, NKP_CELL_RAILING, NK_MAT_IRON);
-            for (int y = yB - 2; y <= yB - 1; y++) { pf_set(p, a - 1, y, z, NKP_CELL_RAILING, NK_MAT_IRON); pf_set(p, b + 1, y, z, NKP_CELL_RAILING, NK_MAT_IRON); }
+            for (int x = a - 1; x <= b + 1; x++) pf_set(p, x, yB - 3, z, NK_CELL_RAILING, NK_MAT_IRON);
+            for (int y = yB - 2; y <= yB - 1; y++) { pf_set(p, a - 1, y, z, NK_CELL_RAILING, NK_MAT_IRON); pf_set(p, b + 1, y, z, NK_CELL_RAILING, NK_MAT_IRON); }
             gal_windows(p, a, b, yB, z, b - a - 1);
             int bd = u->mirrored ? a + 1 : b - 1;
             gal_door(p, bd, yB, z);
@@ -302,7 +302,7 @@ static void gal_build(Prefab *p, const GalLot *L) {
     int W = L->lotW > NB_W ? NB_W : L->lotW, H = L->lotH > NB_H ? NB_H : L->lotH;
     pf_clear(p, W, H, F + 2);
     gal_nunits = 0; gal_misfit = 0; memset(gal_misfit_by, 0, sizeof gal_misfit_by);
-    const int m = 1, mBrick = NK_MAT_BRICK, mCon = NKP_MAT_CONCRETE;
+    const int m = 1, mBrick = NK_MAT_BRICK, mCon = NK_MAT_CONCRETE;
     int yB = m + 3, yF = yB + 11, x0 = m, x1 = W - 1 - m;
     int hallY = yB + 6;
     if (yF + 4 > H || x1 - x0 < 6 + 11) return;   // lot too small: empty prefab (the cart says so)
@@ -443,8 +443,8 @@ static void gal_build(Prefab *p, const GalLot *L) {
         // the gallery: open-air access deck with a railing along the street side
         int g = pf_room(p, RK_GALLERY, 0, z);
         gal_rect(p, x0 + 1, yF + 1, x1 - 1, yF + gw, z, mCon, g);
-        for (int k = x0; k <= x1; k++) pf_set(p, k, yF + gw + 1, z, NKP_CELL_RAILING, NK_MAT_IRON);
-        for (int y = yF + 1; y <= yF + gw; y++) { pf_set(p, x0, y, z, NKP_CELL_RAILING, NK_MAT_IRON); pf_set(p, x1, y, z, NKP_CELL_RAILING, NK_MAT_IRON); }
+        for (int k = x0; k <= x1; k++) pf_set(p, k, yF + gw + 1, z, NK_CELL_RAILING, NK_MAT_IRON);
+        for (int y = yF + 1; y <= yF + gw; y++) { pf_set(p, x0, y, z, NK_CELL_RAILING, NK_MAT_IRON); pf_set(p, x1, y, z, NK_CELL_RAILING, NK_MAT_IRON); }
     }
     p->ndwell = p->nunit - nshop;
     { int nb[4] = { 0 }; for (int i = 0; i < n; i++) nb[bedsOf[i]]++;

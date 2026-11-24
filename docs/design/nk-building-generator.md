@@ -1386,6 +1386,12 @@ For city-1999 first: pull the shelter and the station forward right after the ca
    can't say it: a wishlist item, not our fault), **BUG** (the generator's fault: unreachable, a
    leak into another room, open to outside).
 
+   Railings (navkit 271b2d5b, 2026-11-24): a railing stops walking but not the room flood, so a
+   railed pen joins its shed's hall and a fenced garden is outdoors. The judge detects a second
+   time with railings as walls: a merge that only the railing causes is a GAP ("sow pen is one room
+   with hall over a railing"), a fenced room that opens to the outside is OK. A missing wall is
+   still a BUG (it caught the slab's roof nursery, which stood against the parapet railing).
+
 The checks can fail: deliberately broken buildings (a ramp removed, a door walled up, a hole in a
 wall, a front door removed) each produce the expected BUG. The cart also sweeps 40 seeds at the
 current lot and shows how many produce any bug.

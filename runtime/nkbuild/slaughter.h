@@ -28,7 +28,7 @@ static void sl_hatch(Prefab *p, int x, int y) { pf_set(p, x, y, 0, NK_CELL_WINDO
 
 static void slaughter_build(Prefab *p, const SlLot *L) {
     NbRng rng = { L->seed * 2654435761u + 377 }; NbRng *rg = &rng;
-    const int W = SL_W, H = SL_H, mB = NK_MAT_BRICK, mC = NKP_MAT_CONCRETE, mI = NK_MAT_IRON;
+    const int W = SL_W, H = SL_H, mB = NK_MAT_BRICK, mC = NK_MAT_CONCRETE, mI = NK_MAT_IRON;
     const int HY0 = 36, HY1 = 64, HX0 = 20, HX1 = 104;   // the hall's outer walls
     nb_gen_reset();
     // VARIATION: a cutting hall or none, pens a side, runs of rail in the chiller
@@ -44,10 +44,10 @@ static void slaughter_build(Prefab *p, const SlLot *L) {
     // ---- the two yards, each fenced with its own gate to the road ----
     { int ly = pf_room(p, RK_YARD, u, 0), dy = pf_room(p, RK_YARD, u, 0);
       for (int y = 30; y <= 86; y++) { for (int x = 2; x <= 19; x++) pf_floor(p, x, y, 0, mC, ly); for (int x = 105; x <= 118; x++) pf_floor(p, x, y, 0, mC, dy); }
-      for (int y = 29; y <= 87; y++) { pf_set(p, 1, y, 0, NKP_CELL_RAILING, mI); pf_set(p, 119, y, 0, NKP_CELL_RAILING, mI);
-          if (y < HY0 || y > HY1) { pf_set(p, HX0, y, 0, NKP_CELL_RAILING, mI); pf_set(p, HX1, y, 0, NKP_CELL_RAILING, mI); } }
-      for (int x = 1; x <= 20; x++) { pf_set(p, x, 29, 0, NKP_CELL_RAILING, mI); pf_set(p, x, 87, 0, NKP_CELL_RAILING, mI); }
-      for (int x = 104; x <= 119; x++) { pf_set(p, x, 29, 0, NKP_CELL_RAILING, mI); pf_set(p, x, 87, 0, NKP_CELL_RAILING, mI); }
+      for (int y = 29; y <= 87; y++) { pf_set(p, 1, y, 0, NK_CELL_RAILING, mI); pf_set(p, 119, y, 0, NK_CELL_RAILING, mI);
+          if (y < HY0 || y > HY1) { pf_set(p, HX0, y, 0, NK_CELL_RAILING, mI); pf_set(p, HX1, y, 0, NK_CELL_RAILING, mI); } }
+      for (int x = 1; x <= 20; x++) { pf_set(p, x, 29, 0, NK_CELL_RAILING, mI); pf_set(p, x, 87, 0, NK_CELL_RAILING, mI); }
+      for (int x = 104; x <= 119; x++) { pf_set(p, x, 29, 0, NK_CELL_RAILING, mI); pf_set(p, x, 87, 0, NK_CELL_RAILING, mI); }
       for (int x = 8; x <= 12; x++) pf_door(p, x, 87, 0, u, 0);       // the livestock gate
       for (int x = 109; x <= 113; x++) pf_door(p, x, 87, 0, u, 0);    // the meat gate
       pf_thing(p, NB_FURN, NKP_FURN_CADAVER_BIN, 17, 38, 0); }        // the pigs dead on arrival, for the rendering truck
@@ -58,18 +58,18 @@ static void slaughter_build(Prefab *p, const SlLot *L) {
     // ---- the live side: the unloading alley, the lairage pens either side of the race ----
     { int al = pf_room(p, RK_LOADING, u, 0), race = pf_room(p, RK_HALL, u, 0);
       for (int y = HY0 + 1; y < HY1; y++) for (int x = 21; x <= 23; x++) pf_floor(p, x, y, 0, mC, al);
-      for (int y = HY0 + 1; y < HY1; y++) pf_set(p, 24, y, 0, NKP_CELL_RAILING, mI);
+      for (int y = HY0 + 1; y < HY1; y++) pf_set(p, 24, y, 0, NK_CELL_RAILING, mI);
       pf_door(p, HX0, 45, 0, u, 0); pf_at(p, HX0, 45, 0)->flags |= NB_ASSOC;   // the truck's ramp
       for (int y = 49; y <= 50; y++) { pf_door(p, 24, y, 0, u, 0); pf_at(p, 24, y, 0)->flags |= NB_ASSOC; }
       pf_thing(p, NB_FURN, NKP_FURN_CAMERA, 21, HY0 + 1, 0);
       for (int y = 49; y <= 50; y++) for (int x = 25; x <= 41; x++) pf_floor(p, x, y, 0, mC, race);
-      for (int x = 25; x <= 41; x++) { pf_set(p, x, 48, 0, NKP_CELL_RAILING, mI); pf_set(p, x, 51, 0, NKP_CELL_RAILING, mI); }
+      for (int x = 25; x <= 41; x++) { pf_set(p, x, 48, 0, NK_CELL_RAILING, mI); pf_set(p, x, 51, 0, NK_CELL_RAILING, mI); }
       int pw = pens == 3 ? 5 : 8;
       for (int k = 0; k < pens; k++) for (int side = 0; side < 2; side++) {
           int a = 25 + k * (pw + 1), b = a + pw - 1, y0 = side ? 52 : HY0 + 1, y1 = side ? HY1 - 1 : 47, wy = side ? y1 : y0;
           int r = pf_room(p, RK_LAIRAGE, u, 0); sl_pens++;
           for (int y = y0; y <= y1; y++) for (int x = a; x <= b; x++) pf_floor(p, x, y, 0, mC, r);
-          if (k < pens - 1) for (int y = y0; y <= y1; y++) pf_set(p, b + 1, y, 0, NKP_CELL_RAILING, mI);
+          if (k < pens - 1) for (int y = y0; y <= y1; y++) pf_set(p, b + 1, y, 0, NK_CELL_RAILING, mI);
           int gy = side ? 51 : 48; pf_door(p, a + pw / 2, gy, 0, u, 0); pf_at(p, a + pw / 2, gy, 0)->flags |= NB_ASSOC;
           pf_thing(p, NB_FURN, NKP_FURN_TROUGH, a, wy, 0); pf_thing(p, NB_FURN, NKP_FURN_CAMERA, b, wy, 0);
           for (int y = y0; y <= y1; y++) for (int x = a; x <= b; x++) if (pf_thing_at(p, x, y, 0) < 0 && (x + 2 * y) % 3) { pf_thing(p, NB_ANIMAL, NK_ANIMAL_GRAZER, x, y, 0); sl_pigs++; }

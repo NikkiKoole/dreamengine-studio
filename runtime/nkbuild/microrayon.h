@@ -49,8 +49,8 @@ static void mr_kindergarten(Prefab *p, NbRng *rg, int kx0, int ky0) {
     // the play yard: fenced, reached only through the group rooms
     int yd = pf_room(p, RK_YARD, u, 0);
     for (int y = y1 + 1; y <= y1 + 6; y++) for (int x = kx0 + 1; x < x1; x++) pf_at(p, x, y, 0)->room = yd;
-    for (int x = kx0; x <= x1; x++) pf_set(p, x, y1 + 7, 0, NKP_CELL_RAILING, NK_MAT_IRON);
-    for (int y = y1 + 1; y <= y1 + 7; y++) { pf_set(p, kx0, y, 0, NKP_CELL_RAILING, NK_MAT_IRON); pf_set(p, x1, y, 0, NKP_CELL_RAILING, NK_MAT_IRON); }
+    for (int x = kx0; x <= x1; x++) pf_set(p, x, y1 + 7, 0, NK_CELL_RAILING, NK_MAT_IRON);
+    for (int y = y1 + 1; y <= y1 + 7; y++) { pf_set(p, kx0, y, 0, NK_CELL_RAILING, NK_MAT_IRON); pf_set(p, x1, y, 0, NK_CELL_RAILING, NK_MAT_IRON); }
     if (p->npile < NB_MAXPILE) { p->pile[p->npile] = (NbPile){ kx0 + 8, y1 + 3, 0, 3, 2, 1 }; p->pile[p->npile].item[0] = NK_ITEM_SAND; p->npile++; }   // the sandpit
     for (int y = ky0; y <= y1; y++) for (int x = kx0; x <= x1; x++) { NbCell *c = pf_at(p, x, y, 1); c->flags |= NB_FLOOR; c->floorMat = NK_MAT_SLATE; }
 }
@@ -60,9 +60,9 @@ static void mr_gastronom(Prefab *p, NbRng *rg, int gx0, int gy0) {
     int x1 = gx0 + 15, y1 = gy0 + 11;
     gal_hwall(p, gx0, x1, gy0, 0, mB); gal_hwall(p, gx0, x1, y1, 0, mB); gal_vwall(p, gx0, gy0, y1, 0, mB); gal_vwall(p, x1, gy0, y1, 0, mB);
     int stock = pf_room(p, RK_STOCK, u, 0), shop = pf_room(p, RK_SHOP, u, 0); p->room[shop].pub = 1;
-    for (int y = gy0 + 1; y <= gy0 + 4; y++) for (int x = gx0 + 1; x < x1; x++) pf_floor(p, x, y, 0, NKP_MAT_CONCRETE, stock);
+    for (int y = gy0 + 1; y <= gy0 + 4; y++) for (int x = gx0 + 1; x < x1; x++) pf_floor(p, x, y, 0, NK_MAT_CONCRETE, stock);
     gal_hwall(p, gx0 + 1, x1 - 1, gy0 + 5, 0, mB);
-    for (int y = gy0 + 6; y < y1; y++) for (int x = gx0 + 1; x < x1; x++) pf_floor(p, x, y, 0, NKP_MAT_CONCRETE, shop);
+    for (int y = gy0 + 6; y < y1; y++) for (int x = gx0 + 1; x < x1; x++) pf_floor(p, x, y, 0, NK_MAT_CONCRETE, shop);
     pf_door(p, gx0 + 2, gy0 + 5, 0, u, 0);         // the stockroom: staff only
     pf_door(p, x1 - 3, gy0, 0, u, 0);              // the back door, on the courtyard: deliveries
     int dx = (gx0 + x1) / 2; pf_door(p, dx, y1, 0, u, 1); if (p->nhours < 64) p->hours[p->nhours++] = (NbHours){ dx, y1, 0, 8, 20 };
@@ -72,7 +72,7 @@ static void mr_gastronom(Prefab *p, NbRng *rg, int gx0, int gy0) {
     pf_thing(p, NB_FURN, NK_FURN_TOILET, gx0 + 1, gy0 + 1, 0); pf_thing(p, NB_FURN, NKP_FURN_SINK, gx0 + 1, gy0 + 2, 0);
     row_table(p, rg, stock, 0, gx0 + 3, gy0 + 1, gx0 + 7, gy0 + 4, 2);
     if (p->npile < NB_MAXPILE) p->pile[p->npile++] = (NbPile){ gx0 + 9, gy0 + 1, 0, 4, 3 };
-    for (int y = gy0; y <= y1; y++) for (int x = gx0; x <= x1; x++) { NbCell *c = pf_at(p, x, y, 1); c->flags |= NB_FLOOR; c->floorMat = NKP_MAT_CONCRETE; }
+    for (int y = gy0; y <= y1; y++) for (int x = gx0; x <= x1; x++) { NbCell *c = pf_at(p, x, y, 1); c->flags |= NB_FLOOR; c->floorMat = NK_MAT_CONCRETE; }
 }
 static void mr_playground(Prefab *p, int x0, int y0, int w, int h) {
     int r = pf_room(p, RK_PLAYGROUND, 0, 0); p->room[r].pub = 1;

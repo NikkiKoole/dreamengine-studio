@@ -30,18 +30,18 @@ static void nark_hole(Prefab *p, int x, int y, int z) { NbCell *c = pf_at(p, x, 
 static void nark_stair(Prefab *p, int xa, int y0, int y1, int s1, int top) {
     for (int z = 0; z <= top; z++) {
         int r = pf_room(p, RK_STAIR, 0, z); p->room[r].grp = 1;
-        nark_rect(p, z, xa, y0, xa + 2, y1, r, NKP_MAT_CONCRETE);
-        gal_vwall(p, xa - 1, y0 - 1, y1 + 1, z, NKP_MAT_CONCRETE); gal_vwall(p, xa + 3, y0 - 1, y1 + 1, z, NKP_MAT_CONCRETE);
-        gal_hwall(p, xa - 1, xa + 3, y0 - 1, z, NKP_MAT_CONCRETE); gal_hwall(p, xa - 1, xa + 3, y1 + 1, z, NKP_MAT_CONCRETE);
+        nark_rect(p, z, xa, y0, xa + 2, y1, r, NK_MAT_CONCRETE);
+        gal_vwall(p, xa - 1, y0 - 1, y1 + 1, z, NK_MAT_CONCRETE); gal_vwall(p, xa + 3, y0 - 1, y1 + 1, z, NK_MAT_CONCRETE);
+        gal_hwall(p, xa - 1, xa + 3, y0 - 1, z, NK_MAT_CONCRETE); gal_hwall(p, xa - 1, xa + 3, y1 + 1, z, NK_MAT_CONCRETE);
         if (z >= 1) nark_hole(p, (z - 1) % 2 == 0 ? xa : xa + 1, s1, z);
-        if (z < top) { int col = z % 2 == 0 ? xa : xa + 1; pf_set(p, col, s1, z, z % 2 == 0 ? NK_CELL_RAMP_N : NK_CELL_RAMP_S, NKP_MAT_CONCRETE); pf_at(p, col, s1, z)->room = r; }
+        if (z < top) { int col = z % 2 == 0 ? xa : xa + 1; pf_set(p, col, s1, z, z % 2 == 0 ? NK_CELL_RAMP_N : NK_CELL_RAMP_S, NK_MAT_CONCRETE); pf_at(p, col, s1, z)->room = r; }
     }
 }
 
 static void nark_build(Prefab *p, const NarkLot *L) {
     NbRng rng = { L->seed * 2654435761u + 91 }; NbRng *rg = &rng;
     int W = L->length < 56 ? 56 : L->length > 124 ? 124 : L->length;
-    const int mC = NKP_MAT_CONCRETE, G = NB_BLDKEY + 1;
+    const int mC = NK_MAT_CONCRETE, G = NB_BLDKEY + 1;
     const int yC0 = 2, yC1 = yC0 + 13, yS = yC1 + 5, yE = yS + 13, H = yE + 5, top = 5;   // communal block rows yC0..yC1; the slab yS..yE
     pf_clear(p, W, H, top + 1);
     gal_nunits = 0; gal_misfit = 0; memset(gal_misfit_by, 0, sizeof gal_misfit_by);
@@ -122,7 +122,7 @@ static void nark_build(Prefab *p, const NarkLot *L) {
     { int tr = pf_room(p, RK_TERRACE, 0, top); p->room[tr].grp = 1;
       for (int y = yS; y <= yE; y++) for (int x = x0 + 4; x <= x1 - 4; x++) {
           NbCell *c = pf_at(p, x, y, top); if (c->cell != NK_CELL_AIR) continue;
-          if (y == yS || y == yE) pf_set(p, x, y, top, NKP_CELL_RAILING, NK_MAT_IRON); else pf_floor(p, x, y, top, mC, tr); }
+          if (y == yS || y == yE) pf_set(p, x, y, top, NK_CELL_RAILING, NK_MAT_IRON); else pf_floor(p, x, y, top, mC, tr); }
       pf_door(p, x0 + 4, R(6), top, G, 0); pf_door(p, x1 - 4, R(6), top, G, 0); }
 #undef R
     // ---- the communal block: gym + laundry | library + nursery | canteen + kitchen (the bridge's floor) ----

@@ -26,6 +26,7 @@ static uint16_t nb_det[NB_Z][NB_H][NB_W];
 #define NB_MAXDET 4096
 static NbDet    nb_dets[NB_MAXDET]; static int nb_ndet;
 static uint8_t  nb_reachable[NB_Z][NB_H][NB_W];
+static int      nb_railWall;   // 1: railings stop the flood like walls (navkit before 271b2d5b), to tell a railing merge from a real leak
 
 static int nb_is_bed(int f)   { return f == NK_FURN_PLANK_BED || f == NK_FURN_LEAF_PILE || f == NK_FURN_GRASS_PILE; }
 static int nb_is_cook(int w)  { return w == NK_WS_CAMPFIRE || w == NK_WS_GROUND_FIRE || w == NK_WS_HEARTH; }
@@ -53,6 +54,9 @@ static void nb_detect(const Prefab *p) {
                     if (nx < 0 || ny < 0 || nx >= p->w || ny >= p->h) { if (pf_walkable(p, nx, ny, z)) edge = 1; continue; }
                     if (vis[ny][nx]) continue;
                     int nc = p->c[z][ny][nx].cell;
+                    // railings split walking, not space (navkit 271b2d5b): the railing joins the
+                    // room and the flood goes on through it, a pen in a barn or a gallery over its hall
+                    if (nc == NK_CELL_RAILING && !nb_railWall) { vis[ny][nx] = 1; qx[tail] = nx; qy[tail++] = ny; continue; }
                     if ((nk_blocks(nc) && nc != NK_CELL_DOOR) || nc == NK_CELL_DOOR) continue;
                     if (!pf_walkable(p, nx, ny, z)) continue;
                     vis[ny][nx] = 1; qx[tail] = nx; qy[tail++] = ny;
@@ -196,6 +200,18 @@ static NbScore nb_judge(Prefab *p) {
                  if (!owner[d]) owner[d] = r;
                  else if (owner[d] != r && !nb_judged[r].verdict) nb_judged[r].verdict = -owner[d]; }  // merged
     }
+    // a merge or a leak that is only there because a railing doesn't stop the flood: detect again with
+    // railings as walls. Rooms that come apart that way are navkit's rule at work, not a missing wall.
+    static uint16_t railDet[NB_Z][NB_H][NB_W]; static int16_t rx[NB_MAXROOM], ry[NB_MAXROOM], rz[NB_MAXROOM];
+    int again = 0;
+    for (int r = 1; r < p->nroom; r++) rz[r] = -1;
+    for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
+        int r = p->c[z][y][x].room, c = p->c[z][y][x].cell;
+        if (r && rz[r] < 0 && !nk_blocks(c) && c != NK_CELL_DOOR && pf_walkable(p, x, y, z)) { rx[r] = x; ry[r] = y; rz[r] = z; } }
+    for (int r = 1; r < p->nroom; r++) if (p->room[r].cells && nb_judged[r].reach &&
+        (nb_judged[r].verdict < 0 || (!nb_judged[r].det && !rk_outdoor(p->room[r].kind)))) again = 1;
+    if (again) { nb_railWall = 1; nb_detect(p); memcpy(railDet, nb_det, sizeof railDet); nb_railWall = 0; nb_detect(p); }
+    #define NB_RAILDET(r) (rz[r] < 0 ? 0 : railDet[rz[r]][ry[r]][rx[r]])
     char m[96];
     for (int r = 1; r < p->nroom; r++) {
         NbRoom *R = &p->room[r]; NbJudge *J = &nb_judged[r];
@@ -208,6 +224,9 @@ static NbScore nb_judge(Prefab *p) {
             if (J->det) { J->verdict = NF_GAP; snprintf(m, sizeof m, "open-air %s = a room", rk_name(R->kind)); nb_note(NF_GAP, m); }
             else J->verdict = NF_OK;
         }
+        else if (merged && NB_RAILDET(r) && NB_RAILDET(r) != NB_RAILDET(merged)) {
+            J->verdict = NF_GAP; snprintf(m, sizeof m, "%s is one room with %s over a railing", rk_name(R->kind), rk_name(p->room[merged].kind)); nb_note(NF_GAP, m); }
+        else if (!J->det && NB_RAILDET(r)) J->verdict = NF_OK;   // fenced, not walled: outdoors, as a garden should be
         else if (merged) { J->verdict = NF_BUG; snprintf(m, sizeof m, "%s leaks into %s", rk_name(R->kind), rk_name(p->room[merged].kind)); nb_note(NF_BUG, m); }
         else if (!J->det) { J->verdict = NF_BUG; snprintf(m, sizeof m, "%s is open to outside", rk_name(R->kind)); nb_note(NF_BUG, m); }
         else if (J->ntype == rk_expect(R->kind) && R->kind != RK_LIVING && J->ntype != NT_GENERIC) J->verdict = NF_OK;
@@ -222,6 +241,7 @@ static NbScore nb_judge(Prefab *p) {
         }
         if (J->verdict == NF_OK) s.ok++; else if (J->verdict == NF_GAP) s.gap++; else s.bug++;
     }
+    #undef NB_RAILDET
     // per unit: is its front door reachable (any of its rooms reachable counts as the unit)
     static uint8_t ureach[512], stairUnit[512], owns[512];
     memset(ureach, 1, sizeof ureach); memset(stairUnit, 1, sizeof stairUnit); memset(owns, 0, sizeof owns);

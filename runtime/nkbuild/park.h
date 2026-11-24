@@ -42,8 +42,8 @@ static void park_build(Prefab *p, const ParkLot *L) {
     p->room[lawn].pub = p->room[path].pub = p->room[pond].pub = 1;
     for (int y = fy0 + 1; y < fy1; y++) for (int x = fx0 + 1; x < fx1; x++) pf_at(p, x, y, 0)->room = lawn;
     // ---- the fence, the hedge inside it ----
-    for (int x = fx0; x <= fx1; x++) { pf_set(p, x, fy0, 0, NKP_CELL_RAILING, NK_MAT_IRON); pf_set(p, x, fy1, 0, NKP_CELL_RAILING, NK_MAT_IRON); }
-    for (int y = fy0; y <= fy1; y++) { pf_set(p, fx0, y, 0, NKP_CELL_RAILING, NK_MAT_IRON); pf_set(p, fx1, y, 0, NKP_CELL_RAILING, NK_MAT_IRON); }
+    for (int x = fx0; x <= fx1; x++) { pf_set(p, x, fy0, 0, NK_CELL_RAILING, NK_MAT_IRON); pf_set(p, x, fy1, 0, NK_CELL_RAILING, NK_MAT_IRON); }
+    for (int y = fy0; y <= fy1; y++) { pf_set(p, fx0, y, 0, NK_CELL_RAILING, NK_MAT_IRON); pf_set(p, fx1, y, 0, NK_CELL_RAILING, NK_MAT_IRON); }
     for (int x = fx0 + 1; x < fx1; x++) { pf_set(p, x, fy0 + 1, 0, NK_CELL_BUSH, 0); pf_set(p, x, fy1 - 1, 0, NK_CELL_BUSH, 0); }
     for (int y = fy0 + 1; y < fy1; y++) { pf_set(p, fx0 + 1, y, 0, NK_CELL_BUSH, 0); pf_set(p, fx1 - 1, y, 0, NK_CELL_BUSH, 0); }
     // ---- the ring path, the central path ----
@@ -81,8 +81,8 @@ static void park_build(Prefab *p, const ParkLot *L) {
     pk_qx0 = qx0; pk_qy0 = qy0; pk_qx1 = qx1; pk_qy1 = qy1;
     { int pg = pf_room(p, RK_PLAYGROUND, park, 0); p->room[pg].pub = 1;
       for (int y = qy0 + 1; y < qy1; y++) for (int x = qx0 + 1; x < qx1; x++) { NbCell *c = pf_at(p, x, y, 0); c->room = pg; c->cell = NK_CELL_AIR; }
-      for (int x = qx0; x <= qx1; x++) { pf_set(p, x, qy0, 0, NKP_CELL_RAILING, NK_MAT_IRON); pf_set(p, x, qy1, 0, NKP_CELL_RAILING, NK_MAT_IRON); pf_at(p, x, qy0, 0)->room = 0; pf_at(p, x, qy1, 0)->room = 0; }
-      for (int y = qy0; y <= qy1; y++) { pf_set(p, qx0, y, 0, NKP_CELL_RAILING, NK_MAT_IRON); pf_set(p, qx1, y, 0, NKP_CELL_RAILING, NK_MAT_IRON); pf_at(p, qx0, y, 0)->room = 0; pf_at(p, qx1, y, 0)->room = 0; }
+      for (int x = qx0; x <= qx1; x++) { pf_set(p, x, qy0, 0, NK_CELL_RAILING, NK_MAT_IRON); pf_set(p, x, qy1, 0, NK_CELL_RAILING, NK_MAT_IRON); pf_at(p, x, qy0, 0)->room = 0; pf_at(p, x, qy1, 0)->room = 0; }
+      for (int y = qy0; y <= qy1; y++) { pf_set(p, qx0, y, 0, NK_CELL_RAILING, NK_MAT_IRON); pf_set(p, qx1, y, 0, NK_CELL_RAILING, NK_MAT_IRON); pf_at(p, qx0, y, 0)->room = 0; pf_at(p, qx1, y, 0)->room = 0; }
       int gx = (qx0 + qx1) / 2; pf_door(p, gx, qy1, 0, 0, 0);      // its gate onto the ring path (a latch at toddler height)
       if (p->npile < NB_MAXPILE) { p->pile[p->npile] = (NbPile){ qx0 + 2, qy0 + 2, 0, 4, 3, 1 }; p->pile[p->npile].item[0] = NK_ITEM_SAND; p->npile++; }
       pf_thing(p, NB_FURN, NKP_FURN_BENCH, qx1 - 2, qy1 - 1, 0); pf_thing(p, NB_FURN, NKP_FURN_BENCH, qx0 + 1, qy1 - 1, 0); pf_thing(p, NB_FURN, NKP_FURN_BIN, qx1 - 1, qy1 - 1, 0); pk_benches += 2; }
@@ -102,7 +102,7 @@ static void park_build(Prefab *p, const ParkLot *L) {
         if (x >= mx - 1 && x <= mx + 1) {   // the footbridge: planks over the water, railings either side
             c->cell = NK_CELL_AIR; c->flags |= NB_FLOOR; c->floorMat = NK_MAT_OAK; c->room = path; c->water = 0;
             continue; }
-        if (x == mx - 2 || x == mx + 2) { pf_set(p, x, y, 0, NKP_CELL_RAILING, NK_MAT_IRON); c->room = 0; c->water = e > 0.55f ? 2 : 6; continue; }
+        if (x == mx - 2 || x == mx + 2) { pf_set(p, x, y, 0, NK_CELL_RAILING, NK_MAT_IRON); c->room = 0; c->water = e > 0.55f ? 2 : 6; continue; }
         c->cell = NK_CELL_AIR; c->flags &= ~NB_FLOOR; c->room = pond; c->water = e > 0.55f ? 2 : 6;   // the reedy edge, the deep middle
     }
     // ---- benches along the paths (on the lawn beside them), every ~12 m ----

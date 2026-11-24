@@ -37,7 +37,7 @@ static void kh_flat(Prefab *p, NbRng *rg, int type, int a, int y0, int z, int mi
     p->unitPeople[u] = people; p->unitGroup[u] = grp; kh_flats++; kh_people += people;
     for (int r = 0; r < 10; r++) for (int c = 0; c < w; c++) {
         char ch = KH_PLAN[type][r][c]; int x = mirror ? a + w - 1 - c : a + c, y = y0 + r;
-        if (ch == '#') { pf_wall(p, x, y, z, NKP_MAT_CONCRETE); continue; }
+        if (ch == '#') { pf_wall(p, x, y, z, NK_MAT_CONCRETE); continue; }
         if (ch == '+') { gal_door(p, x, y, z); continue; }
         if (!room[(int)ch]) {
             int kind = ch == 'L' ? RK_LIVING : ch == 'B' || ch == 'C' ? RK_BEDROOM : ch == 'K' ? RK_KITCHEN : ch == 'H' ? RK_HALL : ch == 'W' ? RK_BATH : RK_STORAGE;
@@ -93,14 +93,14 @@ static void khr_build(Prefab *p, const KhrLot *L) {
         int aA = x, sx = aA + KH_W[tA] + 1, aB = sx + 4, end = aB + KH_W[tB];
         for (int z = 0; z < F; z++) {
             // the bearing walls: the facades, the section's ends, the stair's two sides (all on the axes)
-            gal_hwall(p, aA - 1, end, yB, z, NKP_MAT_CONCRETE); gal_hwall(p, aA - 1, end, yF, z, NKP_MAT_CONCRETE);
-            gal_vwall(p, aA - 1, yB, yF, z, NKP_MAT_CONCRETE); gal_vwall(p, end, yB, yF, z, NKP_MAT_CONCRETE);
-            gal_vwall(p, sx - 1, yB, yF, z, NKP_MAT_CONCRETE); gal_vwall(p, sx + 3, yB, yF, z, NKP_MAT_CONCRETE);
+            gal_hwall(p, aA - 1, end, yB, z, NK_MAT_CONCRETE); gal_hwall(p, aA - 1, end, yF, z, NK_MAT_CONCRETE);
+            gal_vwall(p, aA - 1, yB, yF, z, NK_MAT_CONCRETE); gal_vwall(p, end, yB, yF, z, NK_MAT_CONCRETE);
+            gal_vwall(p, sx - 1, yB, yF, z, NK_MAT_CONCRETE); gal_vwall(p, sx + 3, yB, yF, z, NK_MAT_CONCRETE);
             // the stair: switchback ramps, the landing doors at row +8
             int st = pf_room(p, RK_STAIR, 0, z); p->room[st].grp = grp;
-            for (int y = yB + 1; y < yF; y++) for (int k = 0; k < 3; k++) pf_floor(p, sx + k, y, z, NKP_MAT_CONCRETE, st);
+            for (int y = yB + 1; y < yF; y++) for (int k = 0; k < 3; k++) pf_floor(p, sx + k, y, z, NK_MAT_CONCRETE, st);
             if (z >= 1) { NbCell *c = pf_at(p, (z - 1) % 2 == 0 ? sx : sx + 1, yB + 5, z); c->flags &= ~NB_FLOOR; c->room = 0; }
-            if (z < F - 1) { int col = z % 2 == 0 ? sx : sx + 1; pf_set(p, col, yB + 5, z, z % 2 == 0 ? NK_CELL_RAMP_N : NK_CELL_RAMP_S, NKP_MAT_CONCRETE); pf_at(p, col, yB + 5, z)->room = st; }
+            if (z < F - 1) { int col = z % 2 == 0 ? sx : sx + 1; pf_set(p, col, yB + 5, z, z % 2 == 0 ? NK_CELL_RAMP_N : NK_CELL_RAMP_S, NK_MAT_CONCRETE); pf_at(p, col, yB + 5, z)->room = st; }
             gal_window(p, sx + 1, yB, z);
             kh_flat(p, rg, tA, aA, yB + 1, z, 0, sx - 1, grp);
             kh_flat(p, rg, tB, aB, yB + 1, z, 1, sx + 3, grp);
@@ -109,7 +109,7 @@ static void khr_build(Prefab *p, const KhrLot *L) {
         pf_thing(p, NB_FURN, NKP_FURN_MAILBOX, sx + 2, yF - 1, 0);
         x = end + 1;
     }
-    for (int y = yB; y <= yF; y++) for (int xx = x0; xx < x; xx++) { NbCell *c = pf_at(p, xx, y, F); c->flags |= NB_FLOOR; c->floorMat = NKP_MAT_CONCRETE; }   // the flat roof
+    for (int y = yB; y <= yF; y++) for (int xx = x0; xx < x; xx++) { NbCell *c = pf_at(p, xx, y, F); c->flags |= NB_FLOOR; c->floorMat = NK_MAT_CONCRETE; }   // the flat roof
     p->ndwell = p->nunit;
     NB_GEN(", %d flats, %d people", kh_flats, kh_people);
     p->entX = x0 + KH_W[KH_SECTIONS[sec[0]][0]] + 3; p->entY = yF + 1;

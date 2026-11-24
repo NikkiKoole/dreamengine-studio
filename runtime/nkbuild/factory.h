@@ -111,7 +111,7 @@ static void factory_build(Prefab *p, const FactoryLot *L) {
     gal_nunits = 0; gal_misfit = 0; memset(gal_misfit_by, 0, sizeof gal_misfit_by);
     memset(fac_clear, 0, sizeof fac_clear);
     fac_steps = ns; fac_routeFail = 0;
-    const int z = 0, mBrick = NK_MAT_BRICK, mCon = NKP_MAT_CONCRETE, m = 1;
+    const int z = 0, mBrick = NK_MAT_BRICK, mCon = NK_MAT_CONCRETE, m = 1;
     int x0 = m, x1 = W - 1 - m, xa = x0 + 1, xb = x1 - 1;
     int yB = 4, yF = H - 4, yO = yF - 6, ha = yB + 1, hb = yO - 1;   // hall rows ha..hb
     int u = ++p->nunit; p->unitPeople[u] = 0; p->unitShop[u] = SHOP_FACTORY + 1;

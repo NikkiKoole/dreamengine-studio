@@ -38,7 +38,7 @@ static void st_area(Prefab *p, int r, int x0, int y0, int x1, int y1) {   // ope
 static void stolp_build(Prefab *p, const StolpLot *L) {
     NbRng rng = { L->seed * 2654435761u + 211 }; NbRng *rg = &rng;
     int S = L->size < 22 ? 22 : L->size > 24 ? 24 : L->size;
-    const int W = ST_W, H = ST_H, mB = NK_MAT_BRICK, mC = NKP_MAT_CONCRETE, mW = NK_MAT_OAK;
+    const int W = ST_W, H = ST_H, mB = NK_MAT_BRICK, mC = NK_MAT_CONCRETE, mW = NK_MAT_OAK;
     nb_gen_reset();
     // VARIATION: the soil (clay or peat), the season (the herd out on the pasture or in the stable), which
     // parcels are arable and what they grow, mirrored (the stable and the milk room west or east)
@@ -71,7 +71,7 @@ static void stolp_build(Prefab *p, const StolpLot *L) {
     // the stable: gutter, standings, troughs at the feeding fence
     int st = pf_room(p, RK_STABLE, u, 0);
     for (int y = T0 + 1; y <= DY0 - 2; y++) { pf_floor(p, S0 + 1, y, 0, mC, st); pf_floor(p, S0 + 2, y, 0, mC, st); pf_floor(p, S0 + 3, y, 0, mC, st);
-        pf_set(p, S0 + 4, y, 0, NKP_CELL_RAILING, mW); pf_thing(p, NB_FURN, NKP_FURN_TROUGH, S0 + 3, y, 0); }
+        pf_set(p, S0 + 4, y, 0, NK_CELL_RAILING, mW); pf_thing(p, NB_FURN, NKP_FURN_TROUGH, S0 + 3, y, 0); }
     pf_door(p, S0, T0 + 1, 0, u, 0); pf_at(p, S0, T0 + 1, 0)->flags |= NB_ASSOC;   // the herd's door: let out in the morning
     // the milk room
     int dr = pf_room(p, RK_DAIRY, u, 0);
@@ -107,8 +107,8 @@ static void stolp_build(Prefab *p, const StolpLot *L) {
     // ---- the erf round it: the garden fenced off, trees on the weather side, the dung heap ----
     { int gx0 = S1 + 3, gy0 = T1 - 5, gard = pf_room(p, RK_GARDEN, u, 0);
       for (int y = gy0; y < EY1; y++) for (int x = gx0; x < E1; x++) pf_at(p, x, y, 0)->room = gard;
-      for (int x = gx0 - 1; x <= E1; x++) { pf_set(p, x, gy0 - 1, 0, NKP_CELL_RAILING, mW); pf_at(p, x, gy0 - 1, 0)->room = 0; }
-      for (int y = gy0 - 1; y <= EY1; y++) { pf_set(p, gx0 - 1, y, 0, NKP_CELL_RAILING, mW); pf_at(p, gx0 - 1, y, 0)->room = 0; }
+      for (int x = gx0 - 1; x <= E1; x++) { pf_set(p, x, gy0 - 1, 0, NK_CELL_RAILING, mW); pf_at(p, x, gy0 - 1, 0)->room = 0; }
+      for (int y = gy0 - 1; y <= EY1; y++) { pf_set(p, gx0 - 1, y, 0, NK_CELL_RAILING, mW); pf_at(p, gx0 - 1, y, 0)->room = 0; }
       pf_door(p, gx0 - 1, gy0 + 2, 0, u, 0);
       for (int y = gy0 + 1; y <= gy0 + 3; y++) for (int x = gx0 + 6; x <= E1 - 2; x++) pf_at(p, x, y, 0)->farm = NB_TILLED | NK_CROP_LENTILS;   // the kitchen garden
       pk_tree(p, gx0 + 2, EY1 - 3); }
@@ -185,7 +185,7 @@ static int nb_farmable(const Prefab *p, int x, int y) {
 // can an n x n box (a wagon, a lorry) get from a box inside `from` to one touching `to` (cell masks)?
 static int nb_box_reach(const Prefab *p, int n, uint8_t from[NB_H][NB_W], int fromAll, uint8_t to[NB_H][NB_W], int toAll) {
     static uint8_t ok[NB_H][NB_W], seen[NB_H][NB_W]; static int16_t qx[NB_W * NB_H], qy[NB_W * NB_H];
-    for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { ok[y][x] = pf_walkable(p, x, y, 0) && p->c[0][y][x].cell != NKP_CELL_RAILING; seen[y][x] = 0; }
+    for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { ok[y][x] = pf_walkable(p, x, y, 0) && p->c[0][y][x].cell != NK_CELL_RAILING; seen[y][x] = 0; }
     int h = 0, t = 0;
 #define BOX_ALL(X, Y, M, ALL) ({ int a_ = 1, o_ = 0; for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) { int v = (M)[(Y) + j][(X) + i]; a_ &= v; o_ |= v; } (ALL) ? a_ : o_; })
 #define BOX_OK(X, Y) ((X) >= 0 && (Y) >= 0 && (X) + n <= p->w && (Y) + n <= p->h && ({ int g_ = 1; for (int j = 0; j < n && g_; j++) for (int i = 0; i < n; i++) if (!ok[(Y) + j][(X) + i]) { g_ = 0; break; } g_; }))

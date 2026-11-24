@@ -85,7 +85,7 @@ static void of_wing(Prefab *p, NbRng *rg, int z, int yFac, int dir, int a, int b
 static void office_build(Prefab *p, const OfficeLot *L) {
     NbRng rng = { L->seed * 2654435761u + 79 }; NbRng *rg = &rng;
     int W = L->width < 72 ? 72 : L->width > 124 ? 124 : L->width, F = L->floors < 2 ? 2 : L->floors > 6 ? 6 : L->floors;
-    const int mC = NKP_MAT_CONCRETE, mB = NK_MAT_BRICK, G = NB_BLDKEY + 1;
+    const int mC = NK_MAT_CONCRETE, mB = NK_MAT_BRICK, G = NB_BLDKEY + 1;
     nb_gen_reset();
     // VARIATION: the court's depth, the firms' width, the hall off centre, the canteen's side
     int CW = 10 + nb_pick(rg, 3) * 2, tw = nb_vary ? 8 + nb_rnd(rg, 5) : 10;
@@ -180,7 +180,7 @@ static void office_build(Prefab *p, const OfficeLot *L) {
             int inCourt = x >= x0 + 10 && x <= x1 - 10 && y >= c0 && y <= c1;
             if (z == 0) { pf_floor(p, x, y, 0, mC, yard); continue; }
             if (!inCourt) { pf_floor(p, x, y, z, mC, gal); continue; }
-            if (x == x0 + 10 || x == x1 - 10 || y == c0 || y == c1) pf_set(p, x, y, z, NKP_CELL_RAILING, NK_MAT_IRON);
+            if (x == x0 + 10 || x == x1 - 10 || y == c0 || y == c1) pf_set(p, x, y, z, NK_CELL_RAILING, NK_MAT_IRON);
         }
     }
     // ---- the roof (z = F): a terrace round the court, the stairs' and lifts' heads, the canteen pavilion ----
@@ -239,7 +239,7 @@ static void office_build(Prefab *p, const OfficeLot *L) {
         int inCourt = x >= x0 + 10 && x <= x1 - 10 && y >= c0 && y <= c1;
         if (c->cell != NK_CELL_AIR || c->room) continue;
         if (!inCourt) pf_floor(p, x, y, z, mC, ter);
-        else if (x == x0 + 10 || x == x1 - 10 || y == c0 || y == c1) pf_set(p, x, y, z, NKP_CELL_RAILING, NK_MAT_IRON);
+        else if (x == x0 + 10 || x == x1 - 10 || y == c0 || y == c1) pf_set(p, x, y, z, NK_CELL_RAILING, NK_MAT_IRON);
     }
     p->entX = lx0 + 3; p->entY = yF + 1;
     NB_GEN("court %d m, firms about %d m, the hall %s, the canteen %s of it; %d firms, %d desks, %d canteen seats",

@@ -28,7 +28,7 @@ static void nl_fill(Prefab *p, int r, int a, int y0, int b, int y1, int z, int m
 // the neighbours: a stair hall in the front corner (x sb..b, rows 15..20) with its own street door, and a
 // flat on each of the two storeys above (kitchen, bath, bedroom at the back; the living room at the front)
 static void nl_flats_above(Prefab *p, NbRng *rg, int a, int b, int sb, int mB) {
-    const int mW = NK_MAT_PINE, mC = NKP_MAT_CONCRETE, g = 1;
+    const int mW = NK_MAT_PINE, mC = NK_MAT_CONCRETE, g = 1;
     gal_vwall(p, sb - 1, 14, NL_YF, 0, mB); gal_hwall(p, sb - 1, b, 14, 0, mB);
     int h0 = nl_room(p, RK_STAIR, 0, 0, 0); p->room[h0].grp = g; nl_fill(p, h0, sb, 15, b, 20, 0, mC);
     pf_stair(p, sb, 15, 0, 0, 2, h0);
@@ -56,7 +56,7 @@ static void bar_build(Prefab *p, const BarLot *L) {
     NbRng rng = { L->seed * 2654435761u + 131 }; NbRng *rg = &rng;
     int club = L->club != 0;
     int w = club ? (L->width < 22 ? 22 : L->width > 28 ? 28 : L->width) : (L->width < 16 ? 16 : L->width > 18 ? 18 : L->width);
-    const int mB = NK_MAT_BRICK, mC = NKP_MAT_CONCRETE, mW = NK_MAT_OAK;
+    const int mB = NK_MAT_BRICK, mC = NK_MAT_CONCRETE, mW = NK_MAT_OAK;
     nb_gen_reset();
     // VARIATION: mirrored (the bar counter on either side), the street door's place, the club's DJ at the front or the side
     int mirror = nb_pick(rg, 2), dpos = nb_pick(rg, 2), djSide = club && nb_pick(rg, 2);
@@ -146,7 +146,7 @@ static void bar_build(Prefab *p, const BarLot *L) {
 static void coffee_build(Prefab *p, const CoffeeLot *L) {
     NbRng rng = { L->seed * 2246822519u + 151 }; NbRng *rg = &rng;
     int w = L->width < 14 ? 14 : L->width > 16 ? 16 : L->width;
-    const int mB = NK_MAT_BRICK, mC = NKP_MAT_CONCRETE, mW = NK_MAT_PINE;
+    const int mB = NK_MAT_BRICK, mC = NK_MAT_CONCRETE, mW = NK_MAT_PINE;
     nb_gen_reset();
     // VARIATION: mirrored, the street door's place, how much is in the safe (300-500 g), the hours (10-23 or 12-01)
     int mirror = nb_pick(rg, 2), dpos = nb_pick(rg, 2), safes = 3 + nb_rnd(rg, 3), late = nb_pick(rg, 2);

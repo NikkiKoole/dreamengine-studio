@@ -35,7 +35,7 @@ static void atelier_build(Prefab *p, const AtelierLot *L) {
     pf_clear(p, x1 + 4, yF + 3, 3);
     gal_nunits = 0; gal_misfit = 0; memset(gal_misfit_by, 0, sizeof gal_misfit_by);
     atl_machines = 0;
-    const int mBrick = NK_MAT_BRICK, mCon = NKP_MAT_CONCRETE, mWood = NK_MAT_PINE;
+    const int mBrick = NK_MAT_BRICK, mCon = NK_MAT_CONCRETE, mWood = NK_MAT_PINE;
 #define Y(ly) (yB + 1 + (ly))
     int u = ++p->nunit; p->unitPeople[u] = 0; p->unitShop[u] = SHOP_ATELIER + 1;
     // a window: glass when legal, boarded up (a wooden wall: no light) in the sweatshop, but one

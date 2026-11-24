@@ -25,7 +25,7 @@ static const char *FK_LINE_NAME[3] = { "bread", "lentil soup", "meat" };
 static void fk_build(Prefab *p, const FkLot *L) {
     NbRng rng = { L->seed * 2654435761u + 71 }; NbRng *rg = &rng;
     int W = L->width < 48 ? 48 : L->width > 124 ? 124 : L->width;
-    const int BAND = 7, NL = 3, yB = 4, yS = yB + NL * BAND + 1, yF = yS + 8, H = yF + 5, mB = NK_MAT_BRICK, mC = NKP_MAT_CONCRETE;
+    const int BAND = 7, NL = 3, yB = 4, yS = yB + NL * BAND + 1, yF = yS + 8, H = yF + 5, mB = NK_MAT_BRICK, mC = NK_MAT_CONCRETE;
     pf_clear(p, W, H, 3);
     gal_nunits = 0; gal_misfit = 0; memset(gal_misfit_by, 0, sizeof gal_misfit_by);
     memset(fac_clear, 0, sizeof fac_clear);

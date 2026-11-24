@@ -32,7 +32,7 @@ static void po_door(Prefab *p, int x, int y, int z, int lock, int flags) { pf_do
 static void police_build(Prefab *p, const PoliceLot *L) {
     NbRng rng = { L->seed * 2246822519u + 61 }; NbRng *rg = &rng;
     int nc = L->cells < 6 ? 6 : L->cells > 7 ? 7 : L->cells;   // an eighth cell would put the far door past the rounds' 30 m (nb_police CELLS)
-    const int mB = NK_MAT_BRICK, mC = NKP_MAT_CONCRETE, mW = NK_MAT_OAK, H = 40, YB = 3, YF = 36;
+    const int mB = NK_MAT_BRICK, mC = NK_MAT_CONCRETE, mW = NK_MAT_OAK, H = 40, YB = 3, YF = 36;
     nb_gen_reset();
     // VARIATION: mirrored (the garage left or right), the cells, a 24-hour desk (a district's main station)
     // or 8-22, the front door's place along the hall

@@ -143,7 +143,7 @@ static void row_cafe_ground(Prefab *p, NbRng *rng, RowLotInfo *L, int yB, int fr
 
 // ---------- one lot ----------
 static void row_lot(Prefab *p, NbRng *rng, RowLotInfo *L, int yB, int yF) {
-    const int mBrick = NK_MAT_BRICK, mCon = NKP_MAT_CONCRETE, mWood = NK_MAT_PINE;
+    const int mBrick = NK_MAT_BRICK, mCon = NK_MAT_CONCRETE, mWood = NK_MAT_PINE;
     int u = L->unit, w = L->x1 - L->x0 + 1, e = L->e, ep = e == L->x0 ? e + 1 : e - 1;
     int top = L->kind == LOT_SHOP || L->tall ? 2 : 1;   // highest storey with rooms (a tall house has a second floor)
 #define Y(ly) (yB + 1 + (ly))
@@ -183,7 +183,7 @@ static void row_lot(Prefab *p, NbRng *rng, RowLotInfo *L, int yB, int yF) {
             pf_door(p, sd, yF, z, u, 1);
             // the terrace on the pavement: public, outdoors, a few small tables
             int ter = pf_room(p, RK_TERRACE, u, z); p->room[ter].pub = 1;
-            for (int y = yF + 1; y <= yF + 2; y++) for (int x = fa; x <= fb; x++) pf_floor(p, x, y, z, NKP_MAT_CONCRETE, ter);
+            for (int y = yF + 1; y <= yF + 2; y++) for (int x = fa; x <= fb; x++) pf_floor(p, x, y, z, NK_MAT_CONCRETE, ter);
             for (int k = 0; k < 2; k++) {
                 int mark = p->nthing, miss = gal_misfit; static int mb[2][256]; memcpy(mb, gal_misfit_by, sizeof mb);
                 row_table(p, rng, ter, z, fa, yF + 1, fb, yF + 2, 2);
@@ -406,7 +406,7 @@ static void row_corner_build(Prefab *p, const RowLot *R) {
     pf_blit(p, &row_legB, ox, 0, 1);
     pf_blit(p, &row_legA, 0, H - row_legA.h, 0);
     for (int y = 0; y < H; y++) for (int x = ox + row_yF + 1; x < W; x++) { NbCell *c = pf_at(p, x, y, 0);   // the east street's pavement
-        if (c->cell == NK_CELL_AIR && !c->room && !(c->flags & NB_FLOOR)) { c->flags |= NB_FLOOR; c->floorMat = NKP_MAT_CONCRETE; } }
+        if (c->cell == NK_CELL_AIR && !c->room && !(c->flags & NB_FLOOR)) { c->flags |= NB_FLOOR; c->floorMat = NK_MAT_CONCRETE; } }
     p->entX = row_legA.entX; p->entY = H - row_legA.h + row_legA.entY;
     nb_gen_reset(); NB_GEN("a corner: %d lots on the south street, %d on the east street; %s", row_corner_a, row_corner_b, ga);
     pf_finish(p);

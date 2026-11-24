@@ -33,7 +33,7 @@ static void market_build(Prefab *p, const MarketLot *L) {
     int H = L->lotH < 32 ? 32 : L->lotH > NB_H ? NB_H : L->lotH;
     pf_clear(p, W, H, 2);
     gal_nunits = 0; gal_misfit = 0; memset(gal_misfit_by, 0, sizeof gal_misfit_by);
-    const int mBrick = NK_MAT_BRICK, mCon = NKP_MAT_CONCRETE, m = 1, z = 0;
+    const int mBrick = NK_MAT_BRICK, mCon = NK_MAT_CONCRETE, m = 1, z = 0;
     int x0 = m, x1 = W - 1 - m, xa = x0 + 1, xb = x1 - 1;
     int yB = 3, yF = H - 4, yW = yB + 7, yC = yF - 5;
     int sy0 = yW + 1, sy1 = yC - 3;                       // sales floor rows
@@ -130,19 +130,19 @@ static void market_build(Prefab *p, const MarketLot *L) {
     int gx = xb - 1;                                   // two turnstiles: gx, gx+1 (= xb)
     pf_set(p, gx, yC - 1, z, NKP_CELL_TURNSTILE, NK_MAT_IRON); pf_at(p, gx, yC - 1, z)->room = shop;
     pf_set(p, xb, yC - 1, z, NKP_CELL_TURNSTILE, NK_MAT_IRON); pf_at(p, xb, yC - 1, z)->room = shop;
-    for (int y = yC - 2; y <= yC; y++) pf_set(p, gx - 1, y, z, NKP_CELL_RAILING, NK_MAT_IRON);
+    for (int y = yC - 2; y <= yC; y++) pf_set(p, gx - 1, y, z, NK_CELL_RAILING, NK_MAT_IRON);
     market_checkouts = 0;
     int bx = xa;
     for (; bx + 2 <= gx - 2 && market_checkouts < maxCo; bx += 3) {
         pf_thing(p, NB_FURN, NKP_FURN_BELT, bx + 1, yC - 2, z);
         pf_thing(p, NB_FURN, NKP_FURN_BELT, bx + 1, yC - 1, z);
         pf_thing(p, NB_FURN, NKP_FURN_CHECKOUT, bx + 1, yC, z);
-        pf_set(p, bx + 2, yC - 2, z, NKP_CELL_RAILING, NK_MAT_IRON);
-        pf_set(p, bx + 2, yC - 1, z, NKP_CELL_RAILING, NK_MAT_IRON);
+        pf_set(p, bx + 2, yC - 2, z, NK_CELL_RAILING, NK_MAT_IRON);
+        pf_set(p, bx + 2, yC - 1, z, NK_CELL_RAILING, NK_MAT_IRON);
         pf_thing(p, NB_FURN, NK_FURN_CHAIR, bx + 2, yC, z);    // the cashier's seat, reached from the front
         market_checkouts++;
     }
-    for (; bx <= gx - 2; bx++) for (int y = yC - 2; y <= yC; y++) pf_set(p, bx, y, z, NKP_CELL_RAILING, NK_MAT_IRON);
+    for (; bx <= gx - 2; bx++) for (int y = yC - 2; y <= yC; y++) pf_set(p, bx, y, z, NK_CELL_RAILING, NK_MAT_IRON);
 
     // ===== front zone + facade =====
     for (int x = xa; x <= xb; x++) gal_window(p, x, yF, z);

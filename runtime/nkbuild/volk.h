@@ -20,7 +20,7 @@ enum { VT_W = 120, VT_H = 92 };
 
 static void volk_build(Prefab *p, const VtLot *L) {
     NbRng rng = { L->seed * 2654435761u + 911 }; NbRng *rg = &rng;
-    const int W = VT_W, H = VT_H, mC = NKP_MAT_CONCRETE, mG = NK_MAT_GRAVEL, mI = NK_MAT_IRON, mW = NK_MAT_PINE, mB = NK_MAT_BRICK;
+    const int W = VT_W, H = VT_H, mC = NK_MAT_CONCRETE, mG = NK_MAT_GRAVEL, mI = NK_MAT_IRON, mW = NK_MAT_PINE, mB = NK_MAT_BRICK;
     nb_gen_reset();
     // VARIATION: the season; each garden's shed (size, side) and beds
     int cols = L->cols < 6 ? 6 : L->cols > 8 ? 8 : L->cols, summer = nb_pick(rg, 2);
@@ -32,8 +32,8 @@ static void volk_build(Prefab *p, const VtLot *L) {
     // ---- the road, the parking, the fence and the gate ----
     for (int y = H - 4; y < H; y++) for (int x = 0; x < W; x++) pf_floor(p, x, y, 0, mC, 0);
     for (int y = 77; y < H - 4; y++) for (int x = 3; x <= 40; x++) pf_floor(p, x, y, 0, mC, 0);
-    for (int x = 2; x <= xe; x++) { pf_set(p, x, 5, 0, NKP_CELL_RAILING, mI); pf_set(p, x, 76, 0, NKP_CELL_RAILING, mI); }
-    for (int y = 5; y <= 76; y++) { pf_set(p, 2, y, 0, NKP_CELL_RAILING, mI); pf_set(p, xe, y, 0, NKP_CELL_RAILING, mI); }
+    for (int x = 2; x <= xe; x++) { pf_set(p, x, 5, 0, NK_CELL_RAILING, mI); pf_set(p, x, 76, 0, NK_CELL_RAILING, mI); }
+    for (int y = 5; y <= 76; y++) { pf_set(p, 2, y, 0, NK_CELL_RAILING, mI); pf_set(p, xe, y, 0, NK_CELL_RAILING, mI); }
     for (int x = 16; x <= 18; x++) pf_door(p, x, 76, 0, NB_BLDKEY + g, 0);
     for (int y = 6; y <= 75; y += 3) pf_set(p, 3, y, 0, NK_CELL_BUSH, 0);   // the hedge along the west fence
     // ---- the paths ----
@@ -43,9 +43,9 @@ static void volk_build(Prefab *p, const VtLot *L) {
     for (int y = 51; y <= 52; y++) for (int x = 19; x < xe; x++) pf_floor(p, x, y, 0, mG, path);
     // ---- the gardens: four rows, the cross paths between them in pairs ----
     static const int ry0[4] = { 6, 23, 37, 54 }, gateY[4] = { 19, 22, 50, 53 }, back[4] = { 0, 1, 0, 1 };   // back: 0 north, 1 south
-    for (int y = 6; y <= 67; y++) if (y != 20 && y != 21 && y != 51 && y != 52) pf_set(p, 19, y, 0, NKP_CELL_RAILING, mI);
-    for (int c = 0; c < cols - 1; c++) for (int y = 6; y <= 67; y++) if (y != 20 && y != 21 && y != 51 && y != 52) pf_set(p, 31 + 12 * c, y, 0, NKP_CELL_RAILING, mI);
-    for (int x = 19; x <= xe; x++) { pf_set(p, x, 19, 0, NKP_CELL_RAILING, mI); pf_set(p, x, 22, 0, NKP_CELL_RAILING, mI); pf_set(p, x, 36, 0, NKP_CELL_RAILING, mI); pf_set(p, x, 50, 0, NKP_CELL_RAILING, mI); pf_set(p, x, 53, 0, NKP_CELL_RAILING, mI); pf_set(p, x, 67, 0, NKP_CELL_RAILING, mI); }
+    for (int y = 6; y <= 67; y++) if (y != 20 && y != 21 && y != 51 && y != 52) pf_set(p, 19, y, 0, NK_CELL_RAILING, mI);
+    for (int c = 0; c < cols - 1; c++) for (int y = 6; y <= 67; y++) if (y != 20 && y != 21 && y != 51 && y != 52) pf_set(p, 31 + 12 * c, y, 0, NK_CELL_RAILING, mI);
+    for (int x = 19; x <= xe; x++) { pf_set(p, x, 19, 0, NK_CELL_RAILING, mI); pf_set(p, x, 22, 0, NK_CELL_RAILING, mI); pf_set(p, x, 36, 0, NK_CELL_RAILING, mI); pf_set(p, x, 50, 0, NK_CELL_RAILING, mI); pf_set(p, x, 53, 0, NK_CELL_RAILING, mI); pf_set(p, x, 67, 0, NK_CELL_RAILING, mI); }
     static const int crops[3] = { NK_CROP_LENTILS, NK_CROP_FLAX, NK_CROP_WHEAT };
     for (int r = 0; r < 4; r++) for (int c = 0; c < cols; c++) {
         int a = 20 + 12 * c, b = a + 10, y0 = ry0[r], y1 = y0 + 12, gx = a + 5, gy = gateY[r];

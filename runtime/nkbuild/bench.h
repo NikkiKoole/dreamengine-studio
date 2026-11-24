@@ -289,17 +289,17 @@ static void draw_map(void) {
         int px = ox + x * cs, py = oy + y * cs, col = -1;
         int walk = pf_walkable(&pf, x, y, z) || (z == 0 && c->water >= NB_WATER_BLOCKS && !nk_blocks(c->cell));   // (deep water stops a walker, but it is drawn: a moat, a ditch)
         switch (c->cell) {
-        case NK_CELL_WALL:   col = c->wallMat == NK_MAT_BRICK ? CLR_DARK_BROWN : c->wallMat == NKP_MAT_CONCRETE ? CLR_DARK_GREY : c->wallMat == NK_MAT_PINE ? CLR_BROWN : CLR_DARKER_GREY; break;
+        case NK_CELL_WALL:   col = c->wallMat == NK_MAT_BRICK ? CLR_DARK_BROWN : c->wallMat == NK_MAT_CONCRETE ? CLR_DARK_GREY : c->wallMat == NK_MAT_PINE ? CLR_BROWN : CLR_DARKER_GREY; break;
         case NK_CELL_WINDOW: col = CLR_BLUE; break;
         case NK_CELL_DOOR:   col = overlay == 4 ? door_col(c) : CLR_ORANGE; break;
-        case NKP_CELL_RAILING: col = CLR_LIGHT_GREY; break;
+        case NK_CELL_RAILING: col = CLR_LIGHT_GREY; break;
         case NKP_CELL_TURNSTILE: col = CLR_GREEN; break;
         case NK_CELL_ELEVATOR: col = CLR_TRUE_BLUE; break;
         default: break;
         }
         if (col >= 0) {
             rectfill(px, py, cs, cs, col);
-            if (c->cell == NKP_CELL_RAILING && cs >= 4) rectfill(px + 1, py + 1, cs - 2, cs - 2, CLR_DARKER_BLUE);
+            if (c->cell == NK_CELL_RAILING && cs >= 4) rectfill(px + 1, py + 1, cs - 2, cs - 2, CLR_DARKER_BLUE);
             if (c->cell == NK_CELL_WINDOW && cs >= 4) rectfill(px + 1, py + cs / 2, cs - 2, 1, CLR_WHITE);
             if (c->cell == NKP_CELL_TURNSTILE && cs >= 4) for (int i = 0; i < cs / 2; i++) line(px + cs / 2 - i, py + 1 + i, px + cs / 2 + i, py + 1 + i, CLR_DARK_GREEN);
             continue;
@@ -313,7 +313,7 @@ static void draw_map(void) {
         }
         int base = c->room ? room_tint(pf.room[c->room].kind) : (z == 0 ? (y >= pf.entY ? CLR_DARK_GREY : CLR_DARK_GREEN) : CLR_LIGHT_GREY);
         if (!c->room && (c->flags & NB_FLOOR) && c->floorMat == NK_MAT_GRAVEL) base = CLR_MEDIUM_GREY;   // gravel roads and lanes
-        if (!c->room && z == 0 && (c->flags & NB_FLOOR) && c->floorMat == NKP_MAT_CONCRETE) base = CLR_DARK_GREY;   // a pavement (a corner's side street)
+        if (!c->room && z == 0 && (c->flags & NB_FLOOR) && c->floorMat == NK_MAT_CONCRETE) base = CLR_DARK_GREY;   // a pavement (a corner's side street)
         if (c->cell == NK_CELL_BUSH) base = CLR_DARK_GREEN;
         int moat = c->water >= 4 && !(c->flags & NB_FLOOR);
         if (moat && overlay != 3) base = CLR_DARK_BLUE;
@@ -857,13 +857,13 @@ static void draw_legend(void) {
     // ---- cells ----
     lg_sec("CELLS");
     if (wallMat[NK_MAT_BRICK]) lg_sw(CLR_DARK_BROWN, -1, "brick wall");
-    if (wallMat[NKP_MAT_CONCRETE]) lg_sw(CLR_DARK_GREY, -1, "concrete wall");
+    if (wallMat[NK_MAT_CONCRETE]) lg_sw(CLR_DARK_GREY, -1, "concrete wall");
     if (wallMat[NK_MAT_PINE]) lg_sw(CLR_BROWN, -1, "wooden wall/fence");
     if (wallMat[NK_MAT_IRON]) lg_sw(CLR_DARKER_GREY, -1, "metal wall");
     if (wallMat[NK_MAT_GRANITE]) lg_sw(CLR_DARKER_GREY, -1, "stone wall");
     if (cellHas[NK_CELL_WINDOW]) { lg_flow(8); rectfill(lx, ly, 7, 6, CLR_BLUE); rectfill(lx + 1, ly + 3, 5, 1, CLR_WHITE); print("window", lx + 11, ly, CLR_WHITE); ly += 8; }
     if (cellHas[NK_CELL_DOOR]) lg_sw(CLR_ORANGE, -1, "door");
-    if (cellHas[NKP_CELL_RAILING]) lg_sw(CLR_LIGHT_GREY, CLR_DARKER_BLUE, "railing");
+    if (cellHas[NK_CELL_RAILING]) lg_sw(CLR_LIGHT_GREY, CLR_DARKER_BLUE, "railing");
     if (cellHas[NK_CELL_ELEVATOR]) lg_sw(CLR_TRUE_BLUE, -1, "lift shaft");
     if (cellHas[NKP_CELL_TURNSTILE]) lg_sw(CLR_GREEN, -1, "turnstile (in)");
     if (escal) { lg_flow(8); rectfill(lx, ly, 7, 6, CLR_LIGHT_GREY); line(lx + 3, ly + 1, lx + 3, ly + 1, CLR_DARK_BROWN); line(lx + 2, ly + 2, lx + 4, ly + 2, CLR_DARK_BROWN);

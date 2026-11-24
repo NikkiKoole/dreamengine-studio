@@ -58,7 +58,7 @@ static void mall_shop(Prefab *p, NbRng *rg, int u, int z, int a, int b, int open
     if (dept) {
         // a stair inside: up from the ground floor's sales floor (ramp N at a+2, row 14; arrive row 13 above)
         if (!stair) ;   // a supermarket: one storey
-        else if (z == 0) { pf_set(p, a + 2, MALL_SH0 + 4, 0, NK_CELL_RAMP_N, NKP_MAT_CONCRETE); pf_at(p, a + 2, MALL_SH0 + 4, 0)->room = shop; }
+        else if (z == 0) { pf_set(p, a + 2, MALL_SH0 + 4, 0, NK_CELL_RAMP_N, NK_MAT_CONCRETE); pf_at(p, a + 2, MALL_SH0 + 4, 0)->room = shop; }
         else { NbCell *c = pf_at(p, a + 2, MALL_SH0 + 4, z); c->flags &= ~NB_FLOOR; c->room = 0; }
         for (int x = a + 5; x + 1 <= b - 3; x += 4)            // gondolas, 2 m aisles
             for (int y = MALL_SH0 + 1; y <= MALL_SH0 + 3; y++) { pf_thing(p, NB_FURN, NKP_FURN_SHELF, x, y, z); pf_thing(p, NB_FURN, NKP_FURN_SHELF, x + 1, y, z); }
@@ -76,7 +76,7 @@ static void mall_shop(Prefab *p, NbRng *rg, int u, int z, int a, int b, int open
 static void mall_stair(Prefab *p, int a, int z, int G, int sideExit) {
     int r = mall_room(p, RK_STAIR, 0, z, 0, 1);
     mall_fill(p, r, z, a, MALL_ST0, a + 2, MALL_SH1);
-    if (z == 0) { pf_set(p, a + 1, 13, 0, NK_CELL_RAMP_N, NKP_MAT_CONCRETE); }
+    if (z == 0) { pf_set(p, a + 1, 13, 0, NK_CELL_RAMP_N, NK_MAT_CONCRETE); }
     else { NbCell *c = pf_at(p, a + 1, 13, z); c->flags &= ~NB_FLOOR; c->room = 0; }
     pf_door(p, a + 1, MALL_YFR, z, G, 0); pf_at(p, a + 1, MALL_YFR, z)->flags |= NB_ESCAPE;
     pf_door(p, a + 1, MALL_YW, z, 0, 0);
@@ -95,7 +95,7 @@ static void mall_build(Prefab *p, const MallLot *L) {
     NbRng rng = { L->seed * 2654435761u + 13 }; NbRng *rg = &rng;
     int wing = L->wing, minW = wing == 2 ? 40 : 80;
     int W = L->width < minW ? minW : L->width > 124 ? 124 : L->width, H = MALL_H;
-    const int mBrick = NK_MAT_BRICK, mCon = NKP_MAT_CONCRETE, G = NB_BLDKEY + 1;
+    const int mBrick = NK_MAT_BRICK, mCon = NK_MAT_CONCRETE, G = NB_BLDKEY + 1;
     pf_clear(p, W, H, 3);
     gal_nunits = 0; gal_misfit = 0; memset(gal_misfit_by, 0, sizeof gal_misfit_by);
     mall_tenants = 0; mall_seats = 0; nb_gen_reset();
@@ -125,7 +125,7 @@ static void mall_build(Prefab *p, const MallLot *L) {
     int mirror = wing ? 0 : nb_pick(rg, 2), shift = nb_vary ? nb_rnd(rg, 2 * (W / 10) + 1) - W / 10 : 0, nent = 2 + nb_pick(rg, 2);
     mall_tw = 8 + (nb_vary ? nb_rnd(rg, 5) - 1 : 0);
     int e0 = cx - 4 + shift, lx = e0 + 7;
-    for (int x = xa; x <= xb; x++) if (wing == 2 || (x != e0 && x != e0 + 1)) pf_set(p, x, MALL_AR0 + 2, 1, NKP_CELL_RAILING, NK_MAT_IRON);
+    for (int x = xa; x <= xb; x++) if (wing == 2 || (x != e0 && x != e0 + 1)) pf_set(p, x, MALL_AR0 + 2, 1, NK_CELL_RAILING, NK_MAT_IRON);
     if (wing != 2) {   // (the east wing of an L shares the south wing's escalators and lift)
         for (int k = 0; k < 2; k++) {   // two escalators side by side (up and down; navkit walks a ramp both ways)
             NbCell *c = pf_at(p, e0 + k, MALL_AR0 + 2, 0); c->cell = NK_CELL_RAMP_N; c->flags |= NB_ESCALATOR;
@@ -218,10 +218,10 @@ static void mall_build(Prefab *p, const MallLot *L) {
                 NbCell *c = pf_at(p, x, y, z);
                 if (z == 0) { if (y <= MALL_YFR) pf_floor(p, x, y, 0, mCon, arc); continue; }
                 if (x <= nx0 + 1) pf_floor(p, x, y, 1, mCon, gal);
-                else if (x == nx0 + 2) { c->flags &= ~NB_FLOOR; pf_set(p, x, y, 1, NKP_CELL_RAILING, NK_MAT_IRON); c->room = 0; }
+                else if (x == nx0 + 2) { c->flags &= ~NB_FLOOR; pf_set(p, x, y, 1, NK_CELL_RAILING, NK_MAT_IRON); c->room = 0; }
                 else { c->cell = NK_CELL_AIR; c->flags &= ~NB_FLOOR; c->room = 0; }   // the atrium, on round the corner
             }
-            pf_set(p, nx0 + 2, MALL_AR0 + 2, 1, NKP_CELL_RAILING, NK_MAT_IRON);
+            pf_set(p, nx0 + 2, MALL_AR0 + 2, 1, NK_CELL_RAILING, NK_MAT_IRON);
         }
         for (int y = 0; y < MALL_YB; y++) for (int x = nx0 - 1; x <= x1; x++) { NbCell *c = pf_at(p, x, y, 2); c->flags |= NB_FLOOR; c->floorMat = NK_MAT_GLASS; }
         NB_GEN(", the arcade turns north at the east end");
@@ -233,7 +233,7 @@ static void mall_build(Prefab *p, const MallLot *L) {
                 NbCell *c = pf_at(p, x, y, z);
                 if (z == 0) { pf_floor(p, x, y, 0, mCon, arc); continue; }
                 if (y <= MALL_AR0 + 1) pf_floor(p, x, y, 1, mCon, gal);
-                else if (y == MALL_AR0 + 2) { pf_set(p, x, y, 1, NKP_CELL_RAILING, NK_MAT_IRON); c->room = 0; }
+                else if (y == MALL_AR0 + 2) { pf_set(p, x, y, 1, NK_CELL_RAILING, NK_MAT_IRON); c->room = 0; }
                 else { c->cell = NK_CELL_AIR; c->flags &= ~NB_FLOOR; c->room = 0; }
             }
         }
@@ -266,7 +266,7 @@ static void mall_l_build(Prefab *p, const MallLot *L) {
     pf_blit_umap = um; pf_blit_rmap = rm; pf_blit(p, &mall_wB, ox, 0, 1);
     mall_tenants += tA; mall_seats = seats;
     for (int y = 0; y < H; y++) for (int x = ox + MALL_YF + 1; x < W; x++) { NbCell *c = pf_at(p, x, y, 0);   // the east street's pavement
-        if (c->cell == NK_CELL_AIR && !c->room && !(c->flags & NB_FLOOR)) { c->flags |= NB_FLOOR; c->floorMat = NKP_MAT_CONCRETE; } }
+        if (c->cell == NK_CELL_AIR && !c->room && !(c->flags & NB_FLOOR)) { c->flags |= NB_FLOOR; c->floorMat = NK_MAT_CONCRETE; } }
     p->entX = mall_wA.entX; p->entY = WB + mall_wA.entY;
     nb_gen_reset(); NB_GEN("an L: %d m along the south street, %d m up the east street; %s", WA, WB, ga);
     pf_finish(p);

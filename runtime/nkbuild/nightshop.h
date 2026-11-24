@@ -19,7 +19,7 @@ enum { NS_YB = 2, NS_S0 = 3, NS_S1 = 7, NS_W1 = 8, NS_C0 = 9, NS_C1 = 10, NS_CTR
 static void night_build(Prefab *p, const NightLot *L) {
     NbRng rng = { L->seed * 2654435761u + 103 }; NbRng *rg = &rng;
     int w = L->width < 8 ? 8 : L->width > 11 ? 11 : L->width;
-    const int mB = NK_MAT_BRICK, mC = NKP_MAT_CONCRETE, mW = NK_MAT_PINE;
+    const int mB = NK_MAT_BRICK, mC = NK_MAT_CONCRETE, mW = NK_MAT_PINE;
     nb_gen_reset();
     // VARIATION: mirrored (the stair and the flap on either side), the street door's place, a gondola down the middle
     int mirror = nb_pick(rg, 2), dpos = nb_pick(rg, 3), gond = w >= 9 && nb_pick(rg, 2);

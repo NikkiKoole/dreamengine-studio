@@ -26,7 +26,7 @@ static int stn_room(Prefab *p, int kind, int unit, int pub) { int r = pf_room(p,
 static void station_build(Prefab *p, const StationLot *L) {
     NbRng rng = { L->seed * 3141592653u + 7 }; NbRng *rg = &rng;
     int W = L->width < 60 ? 60 : L->width > 124 ? 124 : L->width, four = L->tracks >= 4;
-    const int mCon = NKP_MAT_CONCRETE, mBrick = NK_MAT_BRICK, z0 = 0, z1 = 1;
+    const int mCon = NK_MAT_CONCRETE, mBrick = NK_MAT_BRICK, z0 = 0, z1 = 1;
     int H = four ? 33 : 27;
     pf_clear(p, W, H, 3);
     gal_nunits = 0; gal_misfit = 0; memset(gal_misfit_by, 0, sizeof gal_misfit_by);
@@ -44,7 +44,7 @@ static void station_build(Prefab *p, const StationLot *L) {
            at == 0 ? "central" : (at == 1) != (mirror != 0) ? "left" : "right",   /* as built, after the mirror */ 2 * hw + 1, px1 - px0 + 1, mirror ? "left" : "right", ndoor, ndoor > 1 ? "s" : "", bstep);
     // ---- the rows, from the back ----
     int y = 1;
-    for (int x = 0; x < W; x++) pf_set(p, x, y, z0, NKP_CELL_RAILING, NK_MAT_IRON);   // the back fence
+    for (int x = 0; x < W; x++) pf_set(p, x, y, z0, NK_CELL_RAILING, NK_MAT_IRON);   // the back fence
     y = 2;
     typedef struct { int y0, y1, kind; } StnPlat;   // kind: 0 back, 1 island, 2 platform 1
     StnPlat plat[3]; int np = 0, tracks[4], nt = 0;
@@ -61,7 +61,7 @@ static void station_build(Prefab *p, const StationLot *L) {
         platRoom[i] = stn_room(p, RK_PLATFORM, u, 1);
         for (int yy = plat[i].y0; yy <= plat[i].y1; yy++) {
             for (int x = px0; x <= px1; x++) { pf_set(p, x, yy, z0, NK_CELL_PLATFORM, mCon); pf_at(p, x, yy, z0)->room = platRoom[i]; }
-            pf_set(p, px0 - 1, yy, z0, NKP_CELL_RAILING, NK_MAT_IRON); pf_set(p, px1 + 1, yy, z0, NKP_CELL_RAILING, NK_MAT_IRON);
+            pf_set(p, px0 - 1, yy, z0, NK_CELL_RAILING, NK_MAT_IRON); pf_set(p, px1 + 1, yy, z0, NK_CELL_RAILING, NK_MAT_IRON);
         }
         stn_platforms++;
     }
@@ -91,7 +91,7 @@ static void station_build(Prefab *p, const StationLot *L) {
     gal_vwall(p, hx0 - 1, hallWall, yF, z0, mBrick); gal_vwall(p, hx1 + 1, hallWall, yF, z0, mBrick);
     // platform 1 is wider than the hall: fence the rest of its back edge, or the pavement beside the
     // hall would be a way onto the platform that skips the hall (and its barriers)
-    for (int x = px0 - 1; x <= px1 + 1; x++) if (x < hx0 - 1 || x > hx1 + 1) pf_set(p, x, hallWall, z0, NKP_CELL_RAILING, NK_MAT_IRON);
+    for (int x = px0 - 1; x <= px1 + 1; x++) if (x < hx0 - 1 || x > hx1 + 1) pf_set(p, x, hallWall, z0, NK_CELL_RAILING, NK_MAT_IRON);
     int hall = stn_room(p, RK_CONCOURSE, u, 1);
     for (int yy = hallTop; yy <= hallBot; yy++) for (int x = hx0; x <= hx1; x++) pf_floor(p, x, yy, z0, mCon, hall);
     for (int x = hx0 + 3; x <= hx1 - 3; x += 6) if (x < bx - 1 || x > bx + 4) gal_door(p, x, hallWall, z0);   // onto platform 1
@@ -108,7 +108,7 @@ static void station_build(Prefab *p, const StationLot *L) {
     for (int x = hx0; x <= kx1 + 1; x++) pf_wall(p, x, barY, z0, mBrick);
     for (int x = ox0 - 1; x <= hx1; x++) pf_wall(p, x, barY, z0, mBrick);
     if (L->gated) {
-        for (int x = kx1 + 2; x <= ox0 - 2; x++) pf_set(p, x, barY, z0, NKP_CELL_RAILING, NK_MAT_IRON);
+        for (int x = kx1 + 2; x <= ox0 - 2; x++) pf_set(p, x, barY, z0, NK_CELL_RAILING, NK_MAT_IRON);
         for (int x = cx - 3; x <= cx + 3; x += 2) { pf_set(p, x, barY, z0, NKP_CELL_TURNSTILE, NK_MAT_IRON); pf_at(p, x, barY, z0)->room = hall; }
     }
     // unpaid side: the ticket office on the right (staff only; its windows face the hall), the kiosk and

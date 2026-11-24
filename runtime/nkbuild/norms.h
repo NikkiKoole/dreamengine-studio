@@ -598,7 +598,7 @@ static NbPrisonScore nb_prison(const Prefab *p) {
                   int e2 = 2 * err; if (e2 >= ddy) { err += ddy; ax += sx; } if (e2 <= ddx) { err += ddx; ay += sy; }
                   if (ax == x && ay == y) break;
                   const NbCell *c = &p->c[z][ay][ax];
-                  if (c->cell == NK_CELL_WINDOW || c->cell == NKP_CELL_RAILING) continue;   // glass and railings: you see through
+                  if (c->cell == NK_CELL_WINDOW || c->cell == NK_CELL_RAILING) continue;   // glass and railings: you see through
                   if (z == 0 && c->cell == NK_CELL_DOOR && nb_door_of(p, post, ax, ay, 0)) continue;   // the post's own glazed door
                   if (c->cell != NK_CELL_AIR || (c->flags & NB_BLOCKED)) { ok = 0; break; }
               }
@@ -1852,7 +1852,7 @@ static int hn_bed_ok(const Prefab *p, int x, int y, int z, int off) {
     for (int k = 0; k < 4; k++) { int cx = x + (k & 1), cy = y + (k >> 1);
         if (!pf_in(p, cx, cy, z) || !pf_walkable(p, cx, cy, z)) return 0;
         const NbCell *c = &p->c[z][cy][cx];
-        if (nk_is_ramp(c->cell) || nk_is_ladder(c->cell) || c->cell == NKP_CELL_RAILING || (c->flags & NB_BLOCKED)) return 0;
+        if (nk_is_ramp(c->cell) || nk_is_ladder(c->cell) || c->cell == NK_CELL_RAILING || (c->flags & NB_BLOCKED)) return 0;
         if (off >= 0 && cx >= hn_lx[off] && cx <= hn_lx[off] + 1 && cy >= hn_ly[off] && cy <= hn_ly[off] + 1) return 0; }
     return 1;
 }
@@ -2147,7 +2147,7 @@ static int nb_sight(const Prefab *p, int z, int ax, int ay, int bx, int by) {   
     int n = abs(bx - ax) > abs(by - ay) ? abs(bx - ax) : abs(by - ay);
     for (int i = 1; i < n; i++) {
         int x = ax + (bx - ax) * i / n, y = ay + (by - ay) * i / n; const NbCell *c = &p->c[z][y][x];   // (rounded toward the start: a cell line)
-        if (nk_solid(c->cell) || c->cell == NKP_CELL_RAILING || (c->flags & NB_BLOCKED)) return 0;
+        if (nk_solid(c->cell) || c->cell == NK_CELL_RAILING || (c->flags & NB_BLOCKED)) return 0;
     }
     return 1;
 }
@@ -2203,7 +2203,7 @@ typedef struct { int restaurants, luxe, covers, dining, kitchen, can[RN_COUNT], 
 static int nb_sight_open(const Prefab *p, int z, int ax, int ay, int bx, int by) {   // as nb_sight, but through open doors
     int n = abs(bx - ax) > abs(by - ay) ? abs(bx - ax) : abs(by - ay);
     for (int i = 1; i < n; i++) { int x = ax + (bx - ax) * i / n, y = ay + (by - ay) * i / n; const NbCell *c = &p->c[z][y][x];
-        if ((nk_solid(c->cell) && c->cell != NK_CELL_DOOR) || c->cell == NKP_CELL_RAILING || (c->flags & NB_BLOCKED)) return 0; }
+        if ((nk_solid(c->cell) && c->cell != NK_CELL_DOOR) || c->cell == NK_CELL_RAILING || (c->flags & NB_BLOCKED)) return 0; }
     return 1;
 }
 static NbRestScore nb_restaurant(const Prefab *p) {
@@ -2336,7 +2336,7 @@ static NbVillaScore nb_villa(const Prefab *p) {
       memset(seen, 0, sizeof seen);
       for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) { const NbCell *c = &p->c[0][y][x]; int t = pf_thing_at(p, x, y, 0);
           int car = t >= 0 && p->thing[t].type == NKP_FURN_CAR;
-          ok[y][x] = pf_walkable(p, x, y, 0) && c->cell != NKP_CELL_RAILING && (!(c->flags & NB_BLOCKED) || car) && ((c->flags & NB_FLOOR) || c->cell == NK_CELL_DOOR || !c->room) && (t < 0 || car); }
+          ok[y][x] = pf_walkable(p, x, y, 0) && c->cell != NK_CELL_RAILING && (!(c->flags & NB_BLOCKED) || car) && ((c->flags & NB_FLOOR) || c->cell == NK_CELL_DOOR || !c->room) && (t < 0 || car); }
 #define VOK(X, Y) ((X) >= 1 && (Y) >= 1 && (X) + 1 < p->w && (Y) + 1 < p->h && ok[(Y)-1][(X)-1] && ok[(Y)-1][X] && ok[(Y)-1][(X)+1] && ok[Y][(X)-1] && ok[Y][X] && ok[Y][(X)+1] && ok[(Y)+1][(X)-1] && ok[(Y)+1][X] && ok[(Y)+1][(X)+1])
       for (int x = 1; x + 1 < p->w; x++) { int y = p->h - 2; if (VOK(x, y)) { seen[y][x] = 1; qx[n] = x; qy[n++] = y; } }
       while (h < n && !in) { int x = qx[h], y = qy[h++]; int all = 1;

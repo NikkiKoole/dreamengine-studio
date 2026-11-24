@@ -30,7 +30,7 @@ static void gp_fill(Prefab *p, int r, int a, int y0, int b, int y1, int mat) { f
 static void gp_build(Prefab *p, const GpLot *L) {
     NbRng rng = { L->seed * 2654435761u + 89 }; NbRng *rg = &rng;
     int n = L->doctors < 2 ? 2 : L->doctors > 5 ? 5 : L->doctors;
-    const int mB = NK_MAT_BRICK, mC = NKP_MAT_CONCRETE, mW = NK_MAT_OAK;
+    const int mB = NK_MAT_BRICK, mC = NK_MAT_CONCRETE, mW = NK_MAT_OAK;
     nb_gen_reset();
     // VARIATION: mirrored (the pharmacy at either end), each treatment room left or right of its
     // consulting room, the front row's order (wc and treatment room by the hall or at the far end)

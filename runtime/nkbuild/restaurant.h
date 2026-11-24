@@ -33,7 +33,7 @@ static void rest_build(Prefab *p, const RestLot *L) {
     NbRng rng = { L->seed * 2654435761u + 107 }; NbRng *rg = &rng;
     int luxe = L->luxe ? 1 : 0, w = L->width < 16 ? 16 : L->width > 28 ? 28 : L->width;
     if (luxe && w < 20) w = 20;
-    const int mB = NK_MAT_BRICK, mC = NKP_MAT_CONCRETE, mW = NK_MAT_OAK;
+    const int mB = NK_MAT_BRICK, mC = NK_MAT_CONCRETE, mW = NK_MAT_OAK;
     nb_gen_reset();
     // VARIATION: mirrored (the bar and the toilets on either side), the terrace (plain), the tables' grid offset
     int mirror = nb_pick(rg, 2), terrace = !luxe && !nb_pick(rg, 3) ? 0 : !luxe, off = nb_pick(rg, 2);

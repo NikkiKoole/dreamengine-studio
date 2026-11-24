@@ -31,7 +31,7 @@ static int cs_free(Prefab *p, int x, int y) { return pf_in(p, x, y, 0) && p->c[0
 static void casino_build(Prefab *p, const CasinoLot *L) {
     NbRng rng = { L->seed * 2654435761u + 191 }; NbRng *rg = &rng;
     int W = L->width < 50 ? 50 : L->width > 64 ? 64 : L->width, x1 = W - 2;
-    const int mB = NK_MAT_BRICK, mC = NKP_MAT_CONCRETE, mW = NK_MAT_OAK;
+    const int mB = NK_MAT_BRICK, mC = NK_MAT_CONCRETE, mW = NK_MAT_OAK;
     nb_gen_reset();
     // VARIATION: mirrored (the cage and the bar on either side), the table rows' spacing, an island of slots
     int mirror = nb_pick(rg, 2), dy = 5 + nb_pick(rg, 2), island = nb_pick(rg, 2);

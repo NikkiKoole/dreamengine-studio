@@ -90,7 +90,7 @@ static void prison_build(Prefab *p, const PrisonLot *L) {
     if (L->koepel) { koepel_build(p, L); return; }
     NbRng rng = { L->seed * 747796405u + 2891336453u }; NbRng *rg = &rng;
     int W = L->width < 70 ? 70 : L->width > 120 ? 120 : L->width;
-    const int H = 45, yP = 41, cx = W / 2, mCon = NKP_MAT_CONCRETE, mBrick = NK_MAT_BRICK;
+    const int H = 45, yP = 41, cx = W / 2, mCon = NK_MAT_CONCRETE, mBrick = NK_MAT_BRICK;
     pf_clear(p, W, H, 2);
     gal_nunits = 0; gal_misfit = 0; memset(gal_misfit_by, 0, sizeof gal_misfit_by);
     memset(prs_cells, 0, sizeof prs_cells);
@@ -227,7 +227,7 @@ static int kp_room(Prefab *p, int kind, int unit, int who, int z) { int r = pf_r
 static void koepel_build(Prefab *p, const PrisonLot *L) {
     NbRng rng = { L->seed * 747796405u + 977 }; NbRng *rg = &rng;
     int W = L->width < 56 ? 56 : L->width > 64 ? 64 : L->width;
-    const int mCon = NKP_MAT_CONCRETE, mBrick = NK_MAT_BRICK;
+    const int mCon = NK_MAT_CONCRETE, mBrick = NK_MAT_BRICK;
     nb_gen_reset();
     // VARIATION: three or four storeys, the dome's size (the lot's width), mirrored (the visitors' side)
     int F = 3 + nb_pick(rg, 2), mirror = nb_pick(rg, 2), R = (W - 16) / 2;
@@ -277,7 +277,7 @@ static void koepel_build(Prefab *p, const PrisonLot *L) {
                 else if (d < 3) gal_window(p, x, y, 0);
                 else pf_floor(p, x, y, 0, mCon, hall);
             } else if (b == KP_GALLERY) pf_floor(p, x, y, z, mCon, gal[z]);
-            else if (b == KP_RAIL) pf_set(p, x, y, z, NKP_CELL_RAILING, NK_MAT_IRON);
+            else if (b == KP_RAIL) pf_set(p, x, y, z, NK_CELL_RAILING, NK_MAT_IRON);
         }
         if (post) { prs_door(p, cx, cy + 2, u, 0); pf_thing(p, NB_FURN, NKP_FURN_DESK, cx, cy, 0); pf_thing(p, NB_FURN, NK_FURN_CHAIR, cx - 1, cy, 0); }
         // the stairs: east and west, a switchback in each

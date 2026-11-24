@@ -29,7 +29,7 @@ typedef struct { int length, bands; uint32_t seed; } UniteLot;
 static int uni_flats, uni_shops, uni_zStreet, uni_zRoof;
 
 static void uni_rect(Prefab *p, int z, int a, int y0, int b, int y1, int r) {
-    for (int y = y0; y <= y1; y++) for (int x = a; x <= b; x++) pf_floor(p, x, y, z, NKP_MAT_CONCRETE, r);
+    for (int y = y0; y <= y1; y++) for (int x = a; x <= b; x++) pf_floor(p, x, y, z, NK_MAT_CONCRETE, r);
 }
 static void uni_hole(Prefab *p, int x, int y, int z) { NbCell *c = pf_at(p, x, y, z); c->cell = NK_CELL_AIR; c->flags &= ~NB_FLOOR; c->room = 0; }
 // a stair core interior xa..xb (full depth), every floor: lobby, switchback ramps in cols xa, xa+1
@@ -37,11 +37,11 @@ static void uni_core(Prefab *p, int xa, int xb, int yB, int top, int lift) {
     int s1 = yB + 9;
     for (int z = 0; z <= top; z++) {
         int r = pf_room(p, lift ? RK_LOBBY : RK_STAIR, 0, z); p->room[r].pub = lift;   // the central core is the public way up
-        gal_vwall(p, xa - 1, yB, yB + 19, z, NKP_MAT_CONCRETE); gal_vwall(p, xb + 1, yB, yB + 19, z, NKP_MAT_CONCRETE);
-        gal_hwall(p, xa - 1, xb + 1, yB, z, NKP_MAT_CONCRETE); gal_hwall(p, xa - 1, xb + 1, yB + 19, z, NKP_MAT_CONCRETE);
+        gal_vwall(p, xa - 1, yB, yB + 19, z, NK_MAT_CONCRETE); gal_vwall(p, xb + 1, yB, yB + 19, z, NK_MAT_CONCRETE);
+        gal_hwall(p, xa - 1, xb + 1, yB, z, NK_MAT_CONCRETE); gal_hwall(p, xa - 1, xb + 1, yB + 19, z, NK_MAT_CONCRETE);
         uni_rect(p, z, xa, yB + 1, xb, yB + 18, r);
         if (z >= 1) uni_hole(p, (z - 1) % 2 == 0 ? xa : xa + 1, s1, z);
-        if (z < top) { int col = z % 2 == 0 ? xa : xa + 1; pf_set(p, col, s1, z, z % 2 == 0 ? NK_CELL_RAMP_N : NK_CELL_RAMP_S, NKP_MAT_CONCRETE); pf_at(p, col, s1, z)->room = r; }
+        if (z < top) { int col = z % 2 == 0 ? xa : xa + 1; pf_set(p, col, s1, z, z % 2 == 0 ? NK_CELL_RAMP_N : NK_CELL_RAMP_S, NK_MAT_CONCRETE); pf_at(p, col, s1, z)->room = r; }
         if (lift) pf_set(p, xb, yB + 6, z, NK_CELL_ELEVATOR, NK_MAT_IRON), pf_at(p, xb, yB + 6, z)->room = r;
     }
 }
@@ -51,12 +51,12 @@ static void uni_loggia(Prefab *p, int a, int bb, int z, int facadeY, int dir, in
     int r = pf_room(p, RK_BALCONY, unit, z);
     for (int k = 1; k <= ld; k++) {
         int y = facadeY + dir * k;
-        for (int x = a; x <= bb; x++) pf_floor(p, x, y, z, NKP_MAT_CONCRETE, r);
-        pf_wall(p, a - 1, y, z, NKP_MAT_CONCRETE); pf_wall(p, bb + 1, y, z, NKP_MAT_CONCRETE);
+        for (int x = a; x <= bb; x++) pf_floor(p, x, y, z, NK_MAT_CONCRETE, r);
+        pf_wall(p, a - 1, y, z, NK_MAT_CONCRETE); pf_wall(p, bb + 1, y, z, NK_MAT_CONCRETE);
     }
     int py = facadeY + dir * (ld + 1);
-    for (int x = a; x <= bb; x++) pf_set(p, x, py, z, NKP_CELL_RAILING, NK_MAT_IRON);
-    pf_set(p, a - 1, py, z, NKP_CELL_RAILING, NK_MAT_IRON); pf_set(p, bb + 1, py, z, NKP_CELL_RAILING, NK_MAT_IRON);
+    for (int x = a; x <= bb; x++) pf_set(p, x, py, z, NK_CELL_RAILING, NK_MAT_IRON);
+    pf_set(p, a - 1, py, z, NK_CELL_RAILING, NK_MAT_IRON); pf_set(p, bb + 1, py, z, NK_CELL_RAILING, NK_MAT_IRON);
     pf_door(p, a + 1, facadeY, z, 0, 0);   // from the room behind (the flat's own: no lock)
 }
 static void uni_household(NbRng *rg, int *people, int *dbl, int *kids) {
@@ -68,7 +68,7 @@ static void unite_build(Prefab *p, const UniteLot *L) {
     NbRng rng = { L->seed * 2654435761u + 41 }; NbRng *rg = &rng;
     int nb = L->bands < 1 ? 1 : L->bands > 4 ? 4 : L->bands;
     int W = L->length < 50 ? 50 : L->length > 124 ? 124 : L->length;
-    const int yB = 6, yF = yB + 19, H = yF + 7, mC = NKP_MAT_CONCRETE;   // 2 m each side for the loggias
+    const int yB = 6, yF = yB + 19, H = yF + 7, mC = NK_MAT_CONCRETE;   // 2 m each side for the loggias
     // VARIATION: the slots' width, which band the street sits over, the central core's place, a pool or not
     nb_gen_reset();
     int ld = 2 - nb_pick(rg, 2), w = 5 + nb_pick(rg, 2), sb = nb >= 2 ? 1 + nb_pick(rg, nb - 1) : 1, coff = nb_vary ? nb_rnd(rg, 7) - 3 : 0, pool = !nb_pick(rg, 3);
@@ -216,7 +216,7 @@ static void unite_build(Prefab *p, const UniteLot *L) {
         int tr = pf_room(p, RK_TERRACE, 0, top);
         for (int y = yB; y <= yF; y++) for (int x = runA[k] - 1; x <= runB[k] + 1; x++) {
             NbCell *c = pf_at(p, x, y, top); if (c->cell != NK_CELL_AIR) continue;
-            if (y == yB || y == yF || x == xL || x == xR) pf_set(p, x, y, top, NKP_CELL_RAILING, NK_MAT_IRON);
+            if (y == yB || y == yF || x == xL || x == xR) pf_set(p, x, y, top, NK_CELL_RAILING, NK_MAT_IRON);
             else c->room = tr;
         }
     }
@@ -226,6 +226,7 @@ static void unite_build(Prefab *p, const UniteLot *L) {
         int n0 = runA[0] + 1, n1 = n0 + 9 < cc - 3 ? n0 + 9 : cc - 3;
         if (n1 - n0 >= 5) {
             int nr = pf_room(p, RK_NURSERY, 0, top);
+            for (int x = n0; x <= n1; x++) pf_wall(p, x, yB, top, mC);   // its north wall on the parapet line (not the railing)
             for (int y = R(1); y <= R(7); y++) for (int x = n0; x <= n1; x++) {
                 if (x == n0 || x == n1 || y == R(7)) pf_wall(p, x, y, top, mC); else pf_floor(p, x, y, top, mC, nr); }
             pf_door(p, (n0 + n1) / 2, R(7), top, RES, 0);

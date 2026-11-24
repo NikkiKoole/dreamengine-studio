@@ -39,7 +39,7 @@ static int nb_nobody;   // squat.h: the building stands empty (its desks unstaff
 static int dk_solid(const Prefab *p, int x, int y, int z) {   // blocks a body (and the wind)
     if (!pf_in(p, x, y, z)) return 0;
     int c = p->c[z][y][x].cell;
-    return nk_solid(c) || c == NKP_CELL_RAILING || c == NK_CELL_TREE_TRUNK || c == NK_CELL_BUSH;
+    return nk_solid(c) || c == NK_CELL_RAILING || c == NK_CELL_TREE_TRUNK || c == NK_CELL_BUSH;
 }
 static int dk_blinds(const Prefab *p, int x, int y, int z) {   // blocks a view (glass and railings don't)
     int c = p->c[z][y][x].cell;

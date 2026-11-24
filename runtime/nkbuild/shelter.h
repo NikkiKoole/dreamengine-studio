@@ -43,7 +43,7 @@ static void shelter_build(Prefab *p, const ShelterLot *L) {
     NbRng rng = { L->seed * 2891336453u + 1 }; NbRng *rg = &rng;
     int W = L->width < 26 ? 26 : L->width > 40 ? 40 : L->width, D = L->depth < 20 ? 20 : L->depth > 24 ? 24 : L->depth;
     const int x0 = 2, x1 = x0 + W - 1, yB = 4, yF = yB + D + 1, cx = x0 + W / 2;
-    const int mBrick = NK_MAT_BRICK, mCon = NKP_MAT_CONCRETE;
+    const int mBrick = NK_MAT_BRICK, mCon = NK_MAT_CONCRETE;
     pf_clear(p, x1 + 3, yF + 4, 3);
     gal_nunits = 0; gal_misfit = 0; memset(gal_misfit_by, 0, sizeof gal_misfit_by);
     memset(shl_beds, 0, sizeof shl_beds);

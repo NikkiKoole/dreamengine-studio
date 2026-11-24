@@ -27,13 +27,13 @@ static const char *BS_MODE[3] = { "single", "converted", "flats" };
 static void bs_stair(Prefab *p, int sx, int sy, int z, int zlo, int top, int st) {   // pf_stair, but it may start above the ground
     int ry = sy + 2;
     if (z > zlo) { int e = (z - 1) % 2 == 0; NbCell *c = pf_at(p, e ? sx : sx + 1, ry, z); c->flags &= ~NB_FLOOR; c->room = 0; }
-    if (z < top) { int e = z % 2 == 0, rx = e ? sx : sx + 1; pf_set(p, rx, ry, z, e ? NK_CELL_RAMP_N : NK_CELL_RAMP_S, NKP_MAT_CONCRETE); pf_at(p, rx, ry, z)->room = st; }
+    if (z < top) { int e = z % 2 == 0, rx = e ? sx : sx + 1; pf_set(p, rx, ry, z, e ? NK_CELL_RAMP_N : NK_CELL_RAMP_S, NK_MAT_CONCRETE); pf_at(p, rx, ry, z)->room = st; }
 }
 
 static void brown_build(Prefab *p, const BrownLot *L) {
     NbRng rng = { L->seed * 2654435761u + 109 }; NbRng *rg = &rng;
     int n = L->houses < 3 ? 3 : L->houses > 6 ? 6 : L->houses;
-    const int mS = NK_MAT_SANDSTONE, mB = NK_MAT_BRICK, mW = NK_MAT_OAK, mC = NKP_MAT_CONCRETE;
+    const int mS = NK_MAT_SANDSTONE, mB = NK_MAT_BRICK, mW = NK_MAT_OAK, mC = NK_MAT_CONCRETE;
     nb_gen_reset();
     int W = 1 + n * BS_PITCH + 2;
     pf_clear(p, W, BS_H, 5);
@@ -102,8 +102,8 @@ static void brown_build(Prefab *p, const BrownLot *L) {
             if (multi && z >= 1) {
                 pf_door(p, LX(6), BS_YB, z, u, 0); pf_at(p, LX(6), BS_YB, z)->flags |= NB_ESCAPE;
                 int fe = pf_room(p, RK_FIREESC, 0, z); p->room[fe].grp = g;
-                for (int k = 4; k <= 7; k++) { pf_floor(p, LX(k), BS_YB - 1, z, NK_MAT_IRON, fe); pf_set(p, LX(k), BS_YB - 2, z, NKP_CELL_RAILING, NK_MAT_IRON); }
-                pf_set(p, LX(3), BS_YB - 1, z, NKP_CELL_RAILING, NK_MAT_IRON); pf_set(p, LX(8), BS_YB - 1, z, NKP_CELL_RAILING, NK_MAT_IRON);
+                for (int k = 4; k <= 7; k++) { pf_floor(p, LX(k), BS_YB - 1, z, NK_MAT_IRON, fe); pf_set(p, LX(k), BS_YB - 2, z, NK_CELL_RAILING, NK_MAT_IRON); }
+                pf_set(p, LX(3), BS_YB - 1, z, NK_CELL_RAILING, NK_MAT_IRON); pf_set(p, LX(8), BS_YB - 1, z, NK_CELL_RAILING, NK_MAT_IRON);
             }
         }
         // the ladders of the fire escape, down into the yard
@@ -111,8 +111,8 @@ static void brown_build(Prefab *p, const BrownLot *L) {
         // the yard: the house's own, or common (unit 0) when the fire escape comes down into it
         { int yd = pf_room(p, RK_GARDEN, multi ? 0 : unitZ[0], 0); p->room[yd].grp = g;
           for (int y = BS_YR + 1; y < BS_YB; y++) for (int k = 0; k <= 7; k++) { NbCell *c = pf_at(p, LX(k), y, 0); if (c->cell == NK_CELL_AIR || nk_is_ladder(c->cell)) c->room = yd; }
-          for (int y = BS_YR; y < BS_YB; y++) { pf_set(p, X, y, 0, NKP_CELL_RAILING, NK_MAT_PINE); pf_set(p, X + BS_PITCH, y, 0, NKP_CELL_RAILING, NK_MAT_PINE); }
-          for (int x = X; x <= X + BS_PITCH; x++) pf_set(p, x, BS_YR, 0, NKP_CELL_RAILING, NK_MAT_PINE);
+          for (int y = BS_YR; y < BS_YB; y++) { pf_set(p, X, y, 0, NK_CELL_RAILING, NK_MAT_PINE); pf_set(p, X + BS_PITCH, y, 0, NK_CELL_RAILING, NK_MAT_PINE); }
+          for (int x = X; x <= X + BS_PITCH; x++) pf_set(p, x, BS_YR, 0, NK_CELL_RAILING, NK_MAT_PINE);
           pf_door(p, LX(1), BS_YR, 0, multi ? G : unitZ[0], 0); pf_at(p, LX(1), BS_YR, 0)->flags |= NB_ESCAPE;   // the back gate
           pf_door(p, LX(5), BS_YB, 0, unitZ[0], 0);                                                           // the garden level's back door
           pf_thing(p, NB_FURN, NKP_FURN_BENCH, LX(6), BS_YR + 2, 0); }
@@ -120,7 +120,7 @@ static void brown_build(Prefab *p, const BrownLot *L) {
         { int s1 = LX(1), st = pf_room(p, RK_STOOP, 0, 1); p->room[st].pub = 1;
           pf_set(p, s1, BS_YF + 2, 0, NK_CELL_RAMP_N, mS); pf_at(p, s1, BS_YF + 2, 0)->room = st;
           pf_floor(p, s1, BS_YF + 1, 1, mS, st);
-          pf_set(p, LX(0), BS_YF + 1, 1, NKP_CELL_RAILING, NK_MAT_IRON); pf_set(p, LX(2), BS_YF + 1, 1, NKP_CELL_RAILING, NK_MAT_IRON);
+          pf_set(p, LX(0), BS_YF + 1, 1, NK_CELL_RAILING, NK_MAT_IRON); pf_set(p, LX(2), BS_YF + 1, 1, NK_CELL_RAILING, NK_MAT_IRON);
           int parlorLock = mode == BS_SINGLE ? unitZ[1] : mode == BS_CONVERTED ? unitZ[1] : G;
           pf_door(p, s1, BS_YF, 1, parlorLock, 0); pf_at(p, s1, BS_YF, 1)->flags |= NB_ESCAPE;
           int gardenLock = mode == BS_FLATS ? G : unitZ[0];

@@ -22,7 +22,7 @@ enum { KS_W = 120, KS_H = 92, KS_GX0 = 23, KS_GX1 = 97, KS_GY0 = 4, KS_GY1 = 62 
 
 static void kassen_build(Prefab *p, const KsLot *L) {
     NbRng rng = { L->seed * 2654435761u + 613 }; NbRng *rg = &rng;
-    const int W = KS_W, H = KS_H, X0 = KS_GX0, X1 = KS_GX1, Y0 = KS_GY0, Y1 = KS_GY1, mB = NK_MAT_BRICK, mC = NKP_MAT_CONCRETE;
+    const int W = KS_W, H = KS_H, X0 = KS_GX0, X1 = KS_GX1, Y0 = KS_GY0, Y1 = KS_GY1, mB = NK_MAT_BRICK, mC = NK_MAT_CONCRETE;
     nb_gen_reset();
     // VARIATION: lit or not, the basin, the pickers' house
     int lit = L->lit >= 0 ? !!L->lit : nb_pick(rg, 2), bw = 10 + nb_pick(rg, 5), bh = 8 + nb_pick(rg, 3), house = nb_pick(rg, 2);
@@ -144,7 +144,7 @@ static NbKassenScore nb_kassen(const Prefab *p) {
     s.growers = 1; for (int c = 0; c < KS_COUNT; c++) s.need[c] = 1;
     #define KIND(X, Y) (p->c[0][Y][X].room ? p->room[p->c[0][Y][X].room].kind : 0)
     #define RAIL(X, Y) ((p->c[0][Y][X].flags & NB_FLOOR) && p->c[0][Y][X].floorMat == NKP_MAT_PIPERAIL)
-    #define MIDDLE(X, Y) (KIND(X, Y) == RK_GLASSHOUSE && (p->c[0][Y][X].flags & NB_FLOOR) && p->c[0][Y][X].floorMat == NKP_MAT_CONCRETE)
+    #define MIDDLE(X, Y) (KIND(X, Y) == RK_GLASSHOUSE && (p->c[0][Y][X].flags & NB_FLOOR) && p->c[0][Y][X].floorMat == NK_MAT_CONCRETE)
     static uint8_t pipe[NB_H][NB_W], boiler[NB_H][NB_W];
     memset(pipe, 0, sizeof pipe); memset(boiler, 0, sizeof boiler);
     int notGlass = 0;

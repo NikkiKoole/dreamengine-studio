@@ -33,7 +33,7 @@ static void hs_ddoor(Prefab *p, int x, int y, int z, int horiz, int lock, int pu
 // a room in a row: x a..b, window wall yw, dir +1 (north row) / -1 (south row); its door(s) in the corridor wall
 static int hs_slot(Prefab *p, int kind, int u, int z, int yw, int dir, int a, int b, int pub, int lock, int dbl, int windows) {
     int r = hs_room(p, kind, u, z, pub);
-    for (int d = 1; d <= 6; d++) for (int x = a; x <= b; x++) pf_floor(p, x, HS_R(d), z, kind == RK_WARD || kind == RK_DAYROOM ? NK_MAT_OAK : NKP_MAT_CONCRETE, r);
+    for (int d = 1; d <= 6; d++) for (int x = a; x <= b; x++) pf_floor(p, x, HS_R(d), z, kind == RK_WARD || kind == RK_DAYROOM ? NK_MAT_OAK : NK_MAT_CONCRETE, r);
     if (windows) for (int x = a; x <= b; x++) gal_window(p, x, HS_R(0), z);
     int m = (a + b) / 2;
     if (dbl && b > a) hs_ddoor(p, m, HS_R(7), z, 1, lock, 0, 0); else pf_door(p, m, HS_R(7), z, lock, 0);
@@ -111,7 +111,7 @@ static void hs_ward(Prefab *p, NbRng *rg, int u, int z, int side, int nlim, int 
 static void hosp_build(Prefab *p, const HospLot *L) {
     NbRng rng = { L->seed * 2654435761u + 97 }; NbRng *rg = &rng;
     int W = L->width < 84 ? 84 : L->width > 124 ? 124 : L->width, NW = L->wards < 1 ? 1 : L->wards > 4 ? 4 : L->wards, F = 2 + NW;
-    const int mB = NK_MAT_BRICK, mC = NKP_MAT_CONCRETE;
+    const int mB = NK_MAT_BRICK, mC = NK_MAT_CONCRETE;
     nb_gen_reset();
     // VARIATION: mirrored (the emergency and the operating suite at either end), the core off centre, the
     // wards' room mix (4-bed and single rooms, or 4-bed rooms only)

@@ -25,7 +25,7 @@ static const char *pg_type_name(int t) { return t == 0 ? "a closed farm" : t == 
 
 static void pigfarm_build(Prefab *p, const PigLot *L) {
     NbRng rng = { L->seed * 2654435761u + 233 }; NbRng *rg = &rng;
-    const int W = PG_W, H = PG_H, X0 = PG_FX0, X1 = PG_FX1, Y0 = PG_FY0, Y1 = PG_FY1, mB = NK_MAT_BRICK, mC = NKP_MAT_CONCRETE, mI = NK_MAT_IRON;
+    const int W = PG_W, H = PG_H, X0 = PG_FX0, X1 = PG_FX1, Y0 = PG_FY0, Y1 = PG_FY1, mB = NK_MAT_BRICK, mC = NK_MAT_CONCRETE, mI = NK_MAT_IRON;
     nb_gen_reset();
     // VARIATION: the farm (closed, sow, finishing), the farmhouse's place along the road
     int type = L->type >= 0 && L->type <= 2 ? L->type : nb_pick(rg, 3);
@@ -38,8 +38,8 @@ static void pigfarm_build(Prefab *p, const PigLot *L) {
     for (int y = H - 4; y < H; y++) for (int x = 0; x < W; x++) pf_floor(p, x, y, 0, mC, 0);
     for (int y = Y1 + 1; y <= H - 6; y++) for (int x = X0; x <= W - 14; x++) pf_floor(p, x, y, 0, mC, 0);
     // ---- the fence ----
-    for (int x = X0; x <= X1; x++) { pf_set(p, x, Y0, 0, NKP_CELL_RAILING, mI); pf_set(p, x, Y1, 0, NKP_CELL_RAILING, mI); }
-    for (int y = Y0; y <= Y1; y++) { pf_set(p, X0, y, 0, NKP_CELL_RAILING, mI); pf_set(p, X1, y, 0, NKP_CELL_RAILING, mI); }
+    for (int x = X0; x <= X1; x++) { pf_set(p, x, Y0, 0, NK_CELL_RAILING, mI); pf_set(p, x, Y1, 0, NK_CELL_RAILING, mI); }
+    for (int y = Y0; y <= Y1; y++) { pf_set(p, X0, y, 0, NK_CELL_RAILING, mI); pf_set(p, X1, y, 0, NK_CELL_RAILING, mI); }
     // ---- the sheds: an aisle, pens either side, a scrubber at the head ----
     static const int shedKind[3][3] = { { RK_SOWPEN, RK_WEANERPEN, RK_FINISHPEN }, { RK_SOWPEN, RK_WEANERPEN, RK_WEANERPEN }, { RK_FINISHPEN, RK_FINISHPEN, RK_FINISHPEN } };
     const int SY0 = 8, SY1 = 69;   // a shed's walls (rows): pens from 9, 15 a side
@@ -48,12 +48,12 @@ static void pigfarm_build(Prefab *p, const PigLot *L) {
         gal_hwall(p, x0, x0 + 19, SY0, 0, mB); gal_hwall(p, x0, x0 + 19, SY1, 0, mB); gal_vwall(p, x0, SY0, SY1, 0, mB); gal_vwall(p, x0 + 19, SY0, SY1, 0, mB);
         int aisle = pf_room(p, RK_HALL, u, 0);
         for (int y = SY0 + 1; y < SY1; y++) for (int x = x0 + 9; x <= x0 + 10; x++) pf_floor(p, x, y, 0, mC, aisle);
-        for (int y = SY0 + 1; y < SY1; y++) { pf_set(p, x0 + 8, y, 0, NKP_CELL_RAILING, mI); pf_set(p, x0 + 11, y, 0, NKP_CELL_RAILING, mI); }
+        for (int y = SY0 + 1; y < SY1; y++) { pf_set(p, x0 + 8, y, 0, NK_CELL_RAILING, mI); pf_set(p, x0 + 11, y, 0, NK_CELL_RAILING, mI); }
         for (int k = 0; k < 15; k++) for (int side = 0; side < 2; side++) {
             int a = side ? x0 + 12 : x0 + 1, b = a + 6, y0 = SY0 + 1 + 4 * k, y1 = y0 + 2;
             int r = pf_room(p, kind, u, 0); pg_pens++;
             for (int y = y0; y <= y1; y++) for (int x = a; x <= b; x++) pf_floor(p, x, y, 0, NKP_MAT_SLATS, r);
-            if (k < 14) for (int x = a; x <= b; x++) pf_set(p, x, y1 + 1, 0, NKP_CELL_RAILING, mI);
+            if (k < 14) for (int x = a; x <= b; x++) pf_set(p, x, y1 + 1, 0, NK_CELL_RAILING, mI);
             int gx = side ? x0 + 11 : x0 + 8;
             pf_door(p, gx, y0 + 1, 0, u, 0); pf_at(p, gx, y0 + 1, 0)->flags |= NB_ASSOC;   // the pen's gate: driven out
             pf_thing(p, NB_FURN, NKP_FURN_TROUGH, side ? b : a, y0 + 1, 0);
@@ -101,7 +101,7 @@ static void pigfarm_build(Prefab *p, const PigLot *L) {
       for (int x = 25; x <= 27; x++) { pf_thing(p, NB_FURN, NKP_FURN_CLOTHES_RACK, x, 69, 0); pf_thing(p, NB_FURN, NKP_FURN_CLOTHES_RACK, x, CY + 2, 0); }   // the farm's own overalls and boots
       for (int y = 62; y <= CY + 3; y++) for (int x = 13; x <= 28; x++) { NbCell *c = pf_at(p, x, y, 1); c->flags |= NB_FLOOR; c->floorMat = mC; } }
     // the fence round the hygiene lock: the building is the fence there
-    for (int y = 68; y <= CY + 3; y++) if (pf_at(p, X0, y, 0)->cell == NKP_CELL_RAILING) pf_wall(p, X0, y, 0, mB);
+    for (int y = 68; y <= CY + 3; y++) if (pf_at(p, X0, y, 0)->cell == NK_CELL_RAILING) pf_wall(p, X0, y, 0, mB);
     // ---- the silos (filled over the fence), the cadaver bin in the fence, the manure outlet ----
     for (int s = 0; s < 3; s++) { int x0 = 30 + 22 * s; pf_thing(p, NB_FURN, NKP_FURN_SILO, x0 + 3, Y1 - 1, 0); pf_thing(p, NB_FURN, NKP_FURN_SILO, x0 + 16, Y1 - 1, 0); }
     pf_thing(p, NB_FURN, NKP_FURN_CADAVER_BIN, 40, Y1 + 1, 0);

@@ -55,7 +55,7 @@ static void pu_ground(Prefab *p, int x, int y, int r, int mat) { if (pf_in(p, x,
 static void public_build(Prefab *p, const PubLot *L) {
     NbRng rng = { L->seed * 2654435761u + 171 }; NbRng *rg = &rng;
     int mode = L->mode < 0 ? 0 : L->mode > 2 ? 2 : L->mode, careless = mode == 0, hostile = mode == 2;
-    const int mB = NK_MAT_BRICK, mC = NKP_MAT_CONCRETE, mG = NK_MAT_GRAVEL, mD = NK_MAT_DIRT;
+    const int mB = NK_MAT_BRICK, mC = NK_MAT_CONCRETE, mG = NK_MAT_GRAVEL, mD = NK_MAT_DIRT;
     // ---- the houses opposite: a street row, copied in as it is ----
     { RowLot R = { 13, 0, L->seed * 7 + 5 }; row_build(&pu_row, &R); }
     int W = pu_row.w < 96 ? 96 : pu_row.w, RH = pu_row.h;
@@ -115,8 +115,8 @@ static void public_build(Prefab *p, const PubLot *L) {
       if (ex0 + 3 >= s0 - 2 && ex0 <= s0 + 5) ex0 = s0 - 2 - 4 - 1 >= lx0 + 1 ? s0 - 2 - 4 - 1 : s0 + 7;
       if (ex0 + 3 > lx1 - 1) ex0 = lx1 - 4;
       ex1 = ex0 + 3;
-      for (int y = Z0; y < gy; y++) { int fx[2] = { P1 + 2, Q1 }; for (int k = 0; k < 2; k++) { if (careless) pf_set(p, fx[k], y, 0, NK_CELL_BUSH, 0); else pf_set(p, fx[k], y, 0, NKP_CELL_RAILING, NK_MAT_IRON); pf_at(p, fx[k], y, 0)->room = 0; } }
-      for (int x = P1 + 2; x <= Q1; x++) if (x < ex0 || x > ex1) { if (careless) pf_set(p, x, Z0, 0, NK_CELL_BUSH, 0); else pf_set(p, x, Z0, 0, NKP_CELL_RAILING, NK_MAT_IRON); pf_at(p, x, Z0, 0)->room = 0; } else pu_ground(p, x, Z0, park, mC);
+      for (int y = Z0; y < gy; y++) { int fx[2] = { P1 + 2, Q1 }; for (int k = 0; k < 2; k++) { if (careless) pf_set(p, fx[k], y, 0, NK_CELL_BUSH, 0); else pf_set(p, fx[k], y, 0, NK_CELL_RAILING, NK_MAT_IRON); pf_at(p, fx[k], y, 0)->room = 0; } }
+      for (int x = P1 + 2; x <= Q1; x++) if (x < ex0 || x > ex1) { if (careless) pf_set(p, x, Z0, 0, NK_CELL_BUSH, 0); else pf_set(p, x, Z0, 0, NK_CELL_RAILING, NK_MAT_IRON); pf_at(p, x, Z0, 0)->room = 0; } else pu_ground(p, x, Z0, park, mC);
       pu_lamp(p, ex0 - 1, Z0 + 1);
       // the cars: two double rows, an aisle between
       int rows[4] = { Z0 + 3, Z0 + 4, Z0 + 9, Z0 + 10 };
@@ -138,9 +138,9 @@ static void public_build(Prefab *p, const PubLot *L) {
       for (int y = Z1 - 1; y <= Z1; y++) for (int x = P1 + 2; x <= Q1 + 1; x++) pu_ground(p, x, y, back, mD);
       for (int y = Z0; y < Z1 - 1; y++) pu_ground(p, Q1 + 1, y, back, mD);
       if (!careless) {   // gated at both ends
-          for (int y = Z1 - 1; y <= Z1; y++) { pf_set(p, P1 + 2, y, 0, NKP_CELL_RAILING, NK_MAT_IRON); pf_at(p, P1 + 2, y, 0)->room = 0; }
+          for (int y = Z1 - 1; y <= Z1; y++) { pf_set(p, P1 + 2, y, 0, NK_CELL_RAILING, NK_MAT_IRON); pf_at(p, P1 + 2, y, 0)->room = 0; }
           pf_door(p, P1 + 2, Z1, 0, NB_BLDKEY + 7, 0);
-          pf_set(p, Q1 + 1, Z0, 0, NKP_CELL_RAILING, NK_MAT_IRON); pf_at(p, Q1 + 1, Z0, 0)->room = 0; pf_door(p, Q1 + 1, Z0, 0, NB_BLDKEY + 7, 0);
+          pf_set(p, Q1 + 1, Z0, 0, NK_CELL_RAILING, NK_MAT_IRON); pf_at(p, Q1 + 1, Z0, 0)->room = 0; pf_door(p, Q1 + 1, Z0, 0, NB_BLDKEY + 7, 0);
       } }
     // ---- the shop parade (x Q1+2..W-2): shut at night, a doorway recess or a flush door ----
     { int x0 = Q1 + 2, x1 = W - 2, rd = careless || hostile ? 3 : 0;

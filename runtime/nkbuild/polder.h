@@ -26,7 +26,7 @@ static void pd_water(Prefab *p, int x0, int y0, int x1, int y1, int lvl) {
 }
 static void polder_build(Prefab *p, const PolderLot *L) {
     NbRng rng = { L->seed * 2654435761u + 223 }; NbRng *rg = &rng;
-    const int W = PD_W, H = PD_H, Y0 = PD_Y0, mD = NK_MAT_DIRT, mB = NK_MAT_BRICK, mC = NKP_MAT_CONCRETE;
+    const int W = PD_W, H = PD_H, Y0 = PD_Y0, mD = NK_MAT_DIRT, mB = NK_MAT_BRICK, mC = NK_MAT_CONCRETE;
     nb_gen_reset();
     // VARIATION: the soil (clay or peat), the season (the herd out or in), which strips are arable and what
     // they grow, the strips' width (so how many), the mill's place along the dike
@@ -76,7 +76,7 @@ static void polder_build(Prefab *p, const PolderLot *L) {
             int ar = nb_vary ? nb_rnd(rg, 3) == 0 : (k == 1 && !side);
             int r = pf_room(p, ar ? RK_ARABLE : RK_PASTURE, u, 0);
             for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) { NbCell *c = pf_at(p, x, y, 0); if (!c->water) c->room = r; }
-            for (int y = y0; y <= y1; y++) pf_set(p, fx, y, 0, NKP_CELL_RAILING, NK_MAT_PINE);   // the strip's fence along the track
+            for (int y = y0; y <= y1; y++) pf_set(p, fx, y, 0, NK_CELL_RAILING, NK_MAT_PINE);   // the strip's fence along the track
             int gy = (y0 + y1) / 2; pf_door(p, fx, gy, 0, u, 0);
             if (ar) { int cr = nb_rnd(rg, 3) + 1; arable++;
                 for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) if (pf_at(p, x, y, 0)->room == r) pf_at(p, x, y, 0)->farm = NB_TILLED | cr; }

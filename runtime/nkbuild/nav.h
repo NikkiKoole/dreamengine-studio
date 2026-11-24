@@ -24,7 +24,7 @@ enum {
     NK_CELL_RAMP_N, NK_CELL_RAMP_E, NK_CELL_RAMP_S, NK_CELL_RAMP_W,
     NK_CELL_SAPLING, NK_CELL_TREE_TRUNK, NK_CELL_TREE_BRANCH, NK_CELL_TREE_ROOT, NK_CELL_TREE_FELLED,
     NK_CELL_TREE_LEAVES, NK_CELL_BUSH, NK_CELL_TRACK, NK_CELL_PLATFORM, NK_CELL_DOOR, NK_CELL_WINDOW,
-    NK_CELL_ELEVATOR,
+    NK_CELL_ELEVATOR, NK_CELL_RAILING,
     NK_CELL_TYPE_COUNT
 };
 // ---------- mirror: navkit src/world/material.h MaterialType ----------
@@ -32,6 +32,7 @@ enum {
     NK_MAT_NONE, NK_MAT_OAK, NK_MAT_PINE, NK_MAT_BIRCH, NK_MAT_WILLOW, NK_MAT_GRANITE,
     NK_MAT_SANDSTONE, NK_MAT_SLATE, NK_MAT_DIRT, NK_MAT_BRICK, NK_MAT_IRON, NK_MAT_GLASS,
     NK_MAT_CLAY, NK_MAT_GRAVEL, NK_MAT_SAND, NK_MAT_PEAT, NK_MAT_MUD, NK_MAT_COB, NK_MAT_BEDROCK,
+    NK_MAT_CONCRETE,
     NK_MAT_COUNT
 };
 // ---------- mirror: navkit src/entities/furniture.h FurnitureType ----------
@@ -151,10 +152,9 @@ enum {  // capabilities the spec's list doesn't have; a dwelling and a shop need
     NKP_CAP_POWER,         // an electricity hookup (a camping's power post)
     NKP_CAP_END
 };
-enum { NKP_CELL_RAILING = NK_PROPOSED,     // balustrade: blocks movement, lets light through, not solid
-       NKP_CELL_TURNSTILE };               // a one-way gate (way in only). navkit has no one-way cell: walkable both ways
+enum { NKP_CELL_TURNSTILE = NK_PROPOSED };               // a one-way gate (way in only). navkit has no one-way cell: walkable both ways
                                            // for every check except 'can you walk out without paying'
-enum { NKP_MAT_CONCRETE = NK_PROPOSED, NKP_MAT_BOARDS, NKP_MAT_ONEWAY, NKP_MAT_SLATS, NKP_MAT_SCREENED, NKP_MAT_PIPERAIL, NKP_MAT_END };   // screened: a lit glasshouse's glass with its blackout screen drawn   // pipe rail: the heating pipes a glasshouse's trolleys run on   // slats: a pen's slatted floor over the manure pit   // one-way glass: seen through from its dark side only (dark.h)   // boards: a vacant building's windows nailed shut (squat.h)
+enum { NKP_MAT_BOARDS = NK_PROPOSED, NKP_MAT_ONEWAY, NKP_MAT_SLATS, NKP_MAT_SCREENED, NKP_MAT_PIPERAIL, NKP_MAT_END };   // screened: a lit glasshouse's glass with its blackout screen drawn   // pipe rail: the heating pipes a glasshouse's trolleys run on   // slats: a pen's slatted floor over the manure pit   // one-way glass: seen through from its dark side only (dark.h)   // boards: a vacant building's windows nailed shut (squat.h)
 enum {
     NKP_FURN_DOUBLE_BED = NK_PROPOSED, NKP_FURN_WARDROBE, NKP_FURN_DESK, NKP_FURN_SOFA, NKP_FURN_TV,
     NKP_FURN_BATH, NKP_FURN_SINK, NKP_FURN_FRIDGE, NKP_FURN_BIKE_RACK, NKP_FURN_MAILBOX,
@@ -181,15 +181,13 @@ enum {
 static const char *nk_cell_name(int c) {
     static const char *n[] = { "wall","air","ladder up","ladder down","ladder","ramp N","ramp E",
         "ramp S","ramp W","sapling","trunk","branch","root","felled","leaves","bush","track",
-        "platform","door","window","elevator" };
-    if (c == NKP_CELL_RAILING) return "RAILING";
+        "platform","door","window","elevator","railing" };
     if (c == NKP_CELL_TURNSTILE) return "TURNSTILE";
     return (c >= 0 && c < NK_CELL_TYPE_COUNT) ? n[c] : "?";
 }
 static const char *nk_mat_name(int m) {
     static const char *n[] = { "-","oak","pine","birch","willow","granite","sandstone","slate",
-        "dirt","brick","iron","glass","clay","gravel","sand","peat","mud","cob","bedrock" };
-    if (m == NKP_MAT_CONCRETE) return "CONCRETE";
+        "dirt","brick","iron","glass","clay","gravel","sand","peat","mud","cob","bedrock","concrete" };
     if (m == NKP_MAT_BOARDS) return "BOARDS";
     if (m == NKP_MAT_ONEWAY) return "ONE_WAY_GLASS";
     if (m == NKP_MAT_SLATS) return "SLATTED_FLOOR";
@@ -214,7 +212,7 @@ static const char *nk_ws_name(int w) {
 
 // navkit cell_defs.c flags, for the cells a building uses (CF_* semantics)
 static int nk_blocks(int c)   { return c == NK_CELL_WALL || c == NK_CELL_WINDOW || c == NK_CELL_TREE_TRUNK ||
-                                       c == NK_CELL_TREE_BRANCH || c == NK_CELL_TREE_LEAVES || c == NKP_CELL_RAILING; }
+                                       c == NK_CELL_TREE_BRANCH || c == NK_CELL_TREE_LEAVES || c == NK_CELL_RAILING; }
 static int nk_solid(int c)    { return c == NK_CELL_WALL || c == NK_CELL_WINDOW || c == NK_CELL_DOOR ||
                                        c == NK_CELL_TREE_TRUNK || c == NK_CELL_TREE_BRANCH; }
 static int nk_is_ramp(int c)  { return c >= NK_CELL_RAMP_N && c <= NK_CELL_RAMP_W; }
@@ -413,7 +411,7 @@ static void pf_stair(Prefab *p, int sx, int sy, int horiz, int z, int top, int s
     if (z >= 1) { int e = (z - 1) % 2 == 0; NbCell *c = pf_at(p, e ? ax : bx, e ? ay : by, z); c->flags &= ~NB_FLOOR; c->room = 0; }
     if (z < top) {
         int e = z % 2 == 0, rx = e ? ax : bx, ry = e ? ay : by;
-        pf_set(p, rx, ry, z, horiz ? (e ? NK_CELL_RAMP_E : NK_CELL_RAMP_W) : (e ? NK_CELL_RAMP_N : NK_CELL_RAMP_S), NKP_MAT_CONCRETE);
+        pf_set(p, rx, ry, z, horiz ? (e ? NK_CELL_RAMP_E : NK_CELL_RAMP_W) : (e ? NK_CELL_RAMP_N : NK_CELL_RAMP_S), NK_MAT_CONCRETE);
         pf_at(p, rx, ry, z)->room = st;
     }
 }

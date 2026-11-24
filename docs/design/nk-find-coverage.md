@@ -43,7 +43,7 @@ the action registry, but its opening code is switched off (`input.c:2336-2378`).
 
 ## What it would still need
 
-1. **Tools as rows.** The 94 registry actions (build wall, mine, chop area, place workshop) are the biggest
+1. **Tools as rows** (tried in nk-find, 2026-11-24: works as described). The 94 registry actions (build wall, mine, chop area, place workshop) are the biggest
    group the sketch doesn't have. A tool row ARMS the tool, like an item brush, but it stays armed and
    works by drag (area) or click. Its options (material, direction, recipe, brush size) are the tool's
    ARGUMENTS, the same spec as a command's: shown on the row, then on the cursor and the bottom bar while

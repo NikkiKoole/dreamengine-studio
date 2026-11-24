@@ -10,10 +10,10 @@
   "lineage": "NavKit UI sketch 10 (docs/design/navkit-ui-sketches.md), briefed by navkit-3a; grows nk-dev's / palette. Tables shaped like NavKit's items (city-1999 inventory: hands, back, pockets, litres, kg), settings (src/core/settings.c), console commands (src/ui/console.c) and scenarios; shared fake world in runtime/nkdesign/world.h",
   "description": {
     "summary": "NavKit keeps growing tables (items, ~170 settings, commands, scenarios) and none of them should need hand-made UI. nk-dev's / palette reaches every row, but only if you know a name. Can one GENERATED palette stay discoverable for someone who was never told about / ? Three ways in, switchable: A bare search, B search + a browse tree, C right-click context.",
-    "detail": "Every row of every table is one entry with a path (Items/Containers/Backpack, Settings/Simulation/Fire/spread chance, Commands/for a bin/empty bin, World/Bins/by the house/Empty Can), and each variant is just a different view of that one list. A: / or the find button, type to filter (nk-dev). B: opened empty, the same list is a tree with Recent and Pinned on top; typing turns it into search, with synonyms and did-you-mean. C: B plus right-click on a person, bin or place opens the palette filtered to what applies there; hover hints say so. Picking an item makes it a brush: click the ground to drop it, click a person and it goes where it fits (a backpack on the back, a jacket on the body, a can into the backpack, a pocket or a hand). A command that needs a target (empty a bin, heal a person) becomes a brush too. Commands with an ARGUMENT (NavKit's slider-plus-button UI, like spawn N movers) get their control from the argument's spec: a slider for a number, a < chooser > for a list. The value is remembered (Recent says 'spawn movers 5'), + pins it as your own button on screen, and a command brush carries its value on the cursor (x5) with the wheel changing it. The four test tasks are tracked per variant: found or not, how (typed / browsed / right-clicked) and in how many seconds. BUILD NOTES (before play): (1) context costs no UI: a row's context comes from data it already has (a setting's group path, a command's argument type), so a new table row shows up in all three variants untouched. (2) World objects are rows too (a bin's contents, what a person carries), so 'what's in the bin' is a search. (3) A command with an argument is a brush, the same gesture as an item. (4) The slider-plus-button is a command with an argument: generated from the spec, remembered, and pinned with its value it becomes a button you made yourself, next to the pinned settings' sliders. Not played yet.",
-    "controls": "1 / 2 / 3 or the A B C chips: variant (resets the world) · / or the find button: the palette (type, Up/Down, Enter, Left/Right on a header or a value, + pins, Esc) · click an item row: it becomes a brush, click the ground or a person · right-click: put the brush away (A, B: take the last thing off a person; C: what applies here) · click a person: their card (click a thing on it to take it off) · a command's slider or < chooser >: Left/Right or drag, then run; + pins it (with its value) as a button · a command brush: the wheel changes its number · TASKS chip: the four test tasks and what each variant found"
+    "detail": "Every row of every table is one entry with a path (Items/Containers/Backpack, Settings/Simulation/Fire/spread chance, Commands/for a bin/empty bin, World/Bins/by the house/Empty Can), and each variant is just a different view of that one list. A: / or the find button, type to filter (nk-dev). B: opened empty, the same list is a tree with Recent and Pinned on top; typing turns it into search, with synonyms and did-you-mean. C: B plus right-click on a person, bin or place opens the palette filtered to what applies there; hover hints say so. Picking an item makes it a brush: click the ground to drop it, click a person and it goes where it fits (a backpack on the back, a jacket on the body, a can into the backpack, a pocket or a hand). A command that needs a target (empty a bin, heal a person) becomes a brush too. Commands with an ARGUMENT (NavKit's slider-plus-button UI, like spawn N movers) get their control from the argument's spec: a slider for a number, a < chooser > for a list. The value is remembered (Recent says 'spawn movers 5'), + pins it as your own button on screen, and a command brush carries its value on the cursor (x5) with the wheel changing it. The four test tasks are tracked per variant: found or not, how (typed / browsed / right-clicked) and in how many seconds. BUILD NOTES (before play): (1) context costs no UI: a row's context comes from data it already has (a setting's group path, a command's argument type), so a new table row shows up in all three variants untouched. (2) World objects are rows too (a bin's contents, what a person carries), so 'what's in the bin' is a search. (3) A command with an argument is a brush, the same gesture as an item. (5) Tools as rows (NavKit's action registry shape: a path, a hotkey, a gesture, options as arguments): a row ARMS any tool, the option rides on the cursor, left-drag builds, right-drag erases, and the row shows the key so the palette teaches it; a tool pinned with its option is a toolbar button you made. Work tools (chop, mine) mark designations a fake crew works off. (4) The slider-plus-button is a command with an argument: generated from the spec, remembered, and pinned with its value it becomes a button you made yourself, next to the pinned settings' sliders. Not played yet.",
+    "controls": "1 / 2 / 3 or the A B C chips: variant (resets the world) · / or the find button: the palette (type, Up/Down, Enter, Left/Right on a header or a value, + pins, Esc) · click an item row: it becomes a brush, click the ground or a person · right-click: put the brush away (A, B: take the last thing off a person; C: what applies here) · click a person: their card (click a thing on it to take it off) · a tool row (or its key: W wall, F floor, O door, U furniture, G ground, E plants, X erase, C chop, M mine) arms it: left-drag builds, right-drag erases, 1-n / R / wheel change its option, right-click or its key again puts it away · a command's slider or < chooser >: Left/Right or drag, then run; + pins it (with its value) as a button · a command brush: the wheel changes its number · TASKS chip: the four test tasks and what each variant found"
   },
-  "todo": ["the maker prefers B and C over A; scope: find replaces the dev / cheat layer, players get a per-game toolbar", "next round: tools as rows (arm any drag tool, its options on the cursor), long choice lists as child rows, hotkeys on rows"]
+  "todo": ["the maker prefers B and C over A; scope: find replaces the dev / cheat layer, players get a per-game toolbar", "done: tools as rows with options and hotkeys", "next: long choice lists as child rows (terrain 25, scenarios 38, recipes ~66); a person's verbs as context rows; the player toolbar per game mode is its own sketch"]
 }
 de:meta */
 #include <stdio.h>
@@ -268,8 +268,9 @@ static void check_backpack(int how) {
 
 // ================================================================= commands =======================
 static void bin_trash(int b, int n) { for (int k = 0; k < n; k++) inst_new(17 + rnd(5), L_BIN, b, 0); }
+static unsigned char mark[NK_H][NK_W];
 static void world_reset(void) {
-    nk_world_default(5);
+    nk_world_default(5); memset(mark, 0, sizeof mark);
     memset(inst, 0, sizeof inst); memset(fire, 0, sizeof fire);
     for (int s = 0; s < NSET; s++) setv[s] = SET[s].def;
     raining = false; seqn = 0;
@@ -313,9 +314,54 @@ static void run_cmd(int c, int target, int tx, int ty, int how) {
     }
 }
 
+// ================================================================= tools ===========================
+// NavKit's action registry shape: a tool has a path (mode / submode), a hotkey (barKey), a gesture, and
+// OPTIONS that are its arguments (material 1-9, recipe R, terrain...). A developer arms ANY tool from the
+// palette; a player's toolbar (per game mode) would be a curated subset of the same table.
+enum { TK_AREA, TK_FILL, TK_CLICK, TK_PAINT };   // drag an outline / drag a filled area / click / paint while held
+typedef struct { const char *name, *path; char key; int kind; const char *help, *syn, *optname; int nopt; const char *opt[6]; int optp[6]; } ToolDef;
+static const ToolDef TOOL[] = {
+    {"wall",       "Draw/Build", 'W', TK_AREA,  "drag a room's outline", "build house room", "material", 3, {"stone", "wood", "brick"}, {NKP_STONEWALL, NKP_WOODWALL, NKP_BRICKWALL}},
+    {"floor",      "Draw/Build", 'F', TK_FILL,  "drag to floor an area", "build", "material", 2, {"plank", "stone"}, {NKP_PLANKFLOOR, NKP_STONEFLOOR}},
+    {"door",       "Draw/Build", 'O', TK_CLICK, "click a wall to put a door in it", "build entrance", "", 0},
+    {"furniture",  "Draw/Build", 'U', TK_CLICK, "click to place", "stove bed chair cook sleep sit", "recipe", 3, {"stove", "bed", "chair"}, {NKP_STOVE, NKP_BED, NKP_CHAIR}},
+    {"ground",     "Draw/Paint", 'G', TK_FILL,  "drag to repaint the ground", "terrain soil water pond", "terrain", 6, {"grass", "dirt", "sand", "clay", "rock", "water"}, {NKP_GRASS, NKP_DIRT, NKP_SAND, NKP_CLAY, NKP_ROCK, NKP_WATER}},
+    {"plants",     "Draw/Paint", 'E', TK_PAINT, "paint while you hold the button", "tree bush forest grow", "plant", 2, {"tree", "bush"}, {NKP_TREE, NKP_BUSH}},
+    {"erase",      "Draw",       'X', TK_FILL,  "drag to clear what's built or growing", "delete remove clear", "", 0},
+    {"chop trees", "Work",       'C', TK_FILL,  "mark trees: the crew chops them, logs drop", "cut wood axe designate", "", 0},
+    {"mine rock",  "Work",       'M', TK_FILL,  "mark rock: the crew digs it out, stones drop", "dig designate stone", "", 0},
+};
+#define NTOOL ((int)(sizeof TOOL / sizeof TOOL[0]))
+enum { TL_WALL, TL_FLOOR, TL_DOOR, TL_FURN, TL_GROUND, TL_PLANTS, TL_ERASE, TL_CHOP, TL_MINE };
+static int toolv[NTOOL];
+// (mark[][]: the designations, 1 chop, 2 mine; declared before world_reset)
+static bool is_wall(int x, int y) { int b = nk_get(0, x, y, NKL_BUILD); return b == NKP_STONEWALL || b == NKP_WOODWALL || b == NKP_BRICKWALL; }
+static void tool_apply(int t, int x, int y, bool erase) {
+    if (!nk_in(x, y)) return;
+    if (erase) { if (t >= TL_CHOP) mark[y][x] = 0; else { nk_erase(0, x, y); mark[y][x] = 0; } return; }
+    switch (t) {
+    case TL_DOOR:  if (is_wall(x, y)) nk_put(0, x, y, NKP_DOOR); break;
+    case TL_FLOOR: { int b = nk_get(0, x, y, NKL_BUILD); if (!b || b == NKP_PLANKFLOOR || b == NKP_STONEFLOOR) nk_put(0, x, y, TOOL[t].optp[toolv[t]]); } break;   // floors don't replace walls
+    case TL_ERASE: nk_erase(0, x, y); mark[y][x] = 0; break;
+    case TL_CHOP:  if (nk_get(0, x, y, NKL_PLANT)) mark[y][x] = 1; break;
+    case TL_MINE:  if (nk_get(0, x, y, NKL_GROUND) == NKP_ROCK && !nk_get(0, x, y, NKL_BUILD)) mark[y][x] = 2; break;
+    case TL_PLANTS: if (!nk_get(0, x, y, NKL_BUILD) && nk_get(0, x, y, NKL_GROUND) != NKP_WATER) nk_put(0, x, y, TOOL[t].optp[toolv[t]]); break;
+    default: nk_put(0, x, y, TOOL[t].optp[toolv[t]]);
+    }
+}
+static void crew(float d) {   // the fake work crew: one marked tile done every half second, nearest the house first
+    static float acc; acc += d; if (acc < 0.5f) return; acc = 0;
+    int bx = -1, by = -1, bd = 1 << 30;
+    for (int y = 0; y < NK_H; y++) for (int x = 0; x < NK_W; x++) if (mark[y][x]) { int dd = (x - 13) * (x - 13) + (y - 15) * (y - 15); if (dd < bd) { bd = dd; bx = x; by = y; } }
+    if (bx < 0) return;
+    if (mark[by][bx] == 1) { nk_set(0, bx, by, NKL_PLANT, NKP_NONE); inst_new(27, L_GROUND, bx, by); }      // a Log
+    else { nk_set(0, bx, by, NKL_GROUND, NKP_DIRT); inst_new(29, L_GROUND, bx, by); }                      // a Stone
+    mark[by][bx] = 0;
+}
+
 // ================================================================= the palette ====================
 // every row of every table as one ENTRY with a path; the views (search, tree, context) all read it
-enum { K_HEAD, K_ITEM, K_SET, K_CMD, K_SCEN, K_HELD, K_BINIT, K_MEAN, K_NOTE };
+enum { K_HEAD, K_ITEM, K_SET, K_CMD, K_SCEN, K_HELD, K_BINIT, K_MEAN, K_NOTE, K_TOOL };
 typedef struct { char path[64]; int kind, idx, val; } Ent;
 static Ent ents[MAXI + 128]; static int nents;
 typedef struct { int kind, idx, val, depth; char label[44]; char path[64]; int count, open; } Row;
@@ -375,6 +421,7 @@ static void build_ents(void) {
         for (int r = 0; r < nrecent; r++) entv("Recent", recent[r].kind, recent[r].idx, recent[r].val);
         for (int k = 0; k < npins; k++) entv("Pinned", pins[k].kind, pins[k].idx, pins[k].val);
     }
+    for (int t = 0; t < NTOOL; t++) { snprintf(p, 64, "Tools/%s", TOOL[t].path); ent(p, K_TOOL, t); }
     add_items("Items");
     for (int s = 0; s < NSET; s++) { snprintf(p, 64, "Settings/%s", SET[s].group); ent(p, K_SET, s); }
     for (int c = 0; c < NCMD; c++) { snprintf(p, 64, "Commands/%s", TG_GROUP[CMD[c].arg]); ent(p, K_CMD, c); }
@@ -384,6 +431,7 @@ static void build_ents(void) {
 }
 static const char *ent_label(int kind, int idx, int val, char *buf, int n) {
     if (kind == K_CMD && val >= 0) { char v[12]; snprintf(buf, n, "%s %s", CMD[idx].name, cmd_val(idx, val, v, sizeof v)); return buf; }
+    if (kind == K_TOOL) { if (val >= 0 && TOOL[idx].nopt) { snprintf(buf, n, "%s %s", TOOL[idx].name, TOOL[idx].opt[val]); return buf; } return TOOL[idx].name; }
     switch (kind) {
     case K_ITEM: return ITEM[idx].name;
     case K_SET: return SET[idx].name;
@@ -402,8 +450,8 @@ static const char *ent_label(int kind, int idx, int val, char *buf, int n) {
 static void ent_text(const Ent *e, char *t, int n) {
     char lb[48]; int k = snprintf(t, n, "%s %s", e->path, ent_label(e->kind, e->idx, e->val, lb, sizeof lb));
     if (variant == V_A) return;
-    const char *syn = e->kind == K_ITEM ? ITEM[e->idx].syn : e->kind == K_SET ? SET[e->idx].syn : e->kind == K_CMD ? CMD[e->idx].syn : e->kind == K_SCEN ? SCEN[e->idx].desc : "";
-    const char *help = e->kind == K_SET ? SET[e->idx].help : e->kind == K_CMD ? CMD[e->idx].help : "";
+    const char *syn = e->kind == K_ITEM ? ITEM[e->idx].syn : e->kind == K_SET ? SET[e->idx].syn : e->kind == K_CMD ? CMD[e->idx].syn : e->kind == K_SCEN ? SCEN[e->idx].desc : e->kind == K_TOOL ? TOOL[e->idx].syn : "";
+    const char *help = e->kind == K_SET ? SET[e->idx].help : e->kind == K_CMD ? CMD[e->idx].help : e->kind == K_TOOL ? TOOL[e->idx].help : "";
     snprintf(t + k, (size_t)(n - k), " %s %s", syn, help);
 }
 static char lower(char c) { return c >= 'A' && c <= 'Z' ? c + 32 : c; }
@@ -487,8 +535,9 @@ static void build_rows(void) {
 }
 
 // ================================================================= the brush ======================
-enum { BR_NONE, BR_ITEM, BR_CMD };
+enum { BR_NONE, BR_ITEM, BR_CMD, BR_TOOL };
 static int brush, brushi, brushHow;
+static bool tdrag; static int tbtn, tx0, ty0;   // an armed tool's drag (left builds, right erases)
 static int selp = -1;   // the person whose card is open
 static void open_palette(int c, int i, int x, int y) {
     pal_open = true; qlen = 0; query[0] = 0; psel = pscroll = 0; lmx = mouse_x(); lmy = mouse_y();
@@ -535,6 +584,10 @@ static void activate(const Row *r) {
         if (CMD[r->idx].arg == TG_NONE) { run_cmd(r->idx, 0, 0, 0, how); pal_open = false; return; }
         if (ctx == CMD[r->idx].arg) { run_cmd(r->idx, ctxi, ctxx, ctxy, how); pal_open = false; return; }
         brush = BR_CMD; brushi = r->idx; brushHow = how; pal_open = false; return;
+    case K_TOOL:
+        if (r->val >= 0) toolv[r->idx] = r->val;
+        remember(K_TOOL, r->idx, TOOL[r->idx].nopt ? toolv[r->idx] : -1);
+        brush = BR_TOOL; brushi = r->idx; brushHow = how; pal_open = false; return;
     case K_SCEN: world_reset(); SAY("scenario '%s' (a fake load: the world resets)", SCEN[r->idx].name); pal_open = false; return;
     case K_HELD: take_off(r->idx); pal_open = false; return;
     case K_BINIT: { int b = inst[r->idx].a; drop(r->idx, bins[b].x, bins[b].y + 1); SAY("%s taken out of the bin", ITEM[inst[r->idx].def].name); pal_open = false; return; }
@@ -585,6 +638,7 @@ static bool tasks_open;
 static void set_variant(int v) {
     variant = v; world_reset(); vclock = 0; nrecent = 0; npins = 0; ntog = 0;
     for (int c = 0; c < NCMD; c++) cmdv[c] = CMD[c].vdef;
+    memset(toolv, 0, sizeof toolv);
     for (int t = 0; t < NTASK; t++) { res[v][t] = 0; rest[v][t] = 0; }
     brush = BR_NONE; selp = -1; pal_open = false; SAY("%s (the world starts over)", V_NAME[v]);
 }
@@ -618,9 +672,11 @@ void update(void) {
     vclock += d; if (msgt > 0) msgt -= d;
     nk_people_update(d * setv[34]);
     sim(d * setv[34]);
+    crew(d * setv[34]);
 #ifdef DE_TRACE
     watch("pal", "open%d ctx%d q[%s] rows%d sel%d", pal_open, ctx, query, nrows, psel);
     watch("brush", "%d %d", brush, brushi);
+    { int w = 0, m = 0; for (int y = 0; y < NK_H; y++) for (int x = 0; x < NK_W; x++) { w += is_wall(x, y); m += mark[y][x] != 0; } watch("tools", "walls %d marks %d opt %d", w, m, brush == BR_TOOL ? toolv[brushi] : -1); }
     watch("top", "%s | %s | %s", nrows > 0 ? rows[0].label : "", nrows > 1 ? rows[1].label : "", nrows > 2 ? rows[2].label : "");
     watch("tasks", "A %d%d%d%d B %d%d%d%d C %d%d%d%d", res[0][0], res[0][1], res[0][2], res[0][3], res[1][0], res[1][1], res[1][2], res[1][3], res[2][0], res[2][1], res[2][2], res[2][3]);
     watch("kira", "back %d load %.2f", slot_of(0, L_BACK, 0), load_kg(0));
@@ -653,7 +709,11 @@ void update(void) {
                 const CmdDef *C = &CMD[r->idx]; int v = cmdv[r->idx] + (keyp(KEY_RIGHT) ? 1 : -1);
                 cmdv[r->idx] = C->vtype == VA_CHOICE ? (v + C->vhi + 1) % (C->vhi + 1) : mid(C->vlo, v, C->vhi);
             }
+            else if (r->kind == K_TOOL && TOOL[r->idx].nopt && r->val < 0 && (keyp(KEY_LEFT) || keyp(KEY_RIGHT))) {
+                int n = TOOL[r->idx].nopt; toolv[r->idx] = (toolv[r->idx] + (keyp(KEY_RIGHT) ? 1 : n - 1)) % n;
+            }
             if (keyp(KEY_ENTER)) { Row cp = *r; activate(&cp); }
+            if (r->kind == K_TOOL && (keyp('=') || keyp('+'))) toggle_pinv(K_TOOL, r->idx, r->val >= 0 ? r->val : TOOL[r->idx].nopt ? toolv[r->idx] : -1);
             if (r->kind == K_SET && (keyp('=') || keyp('+'))) toggle_pin(r->idx);
             if (r->kind == K_CMD && (keyp('=') || keyp('+'))) toggle_pinv(K_CMD, r->idx, r->val >= 0 ? r->val : cmd_pinval(r->idx));
         }
@@ -670,6 +730,8 @@ void update(void) {
                 Row cp = rows[pscroll + k];
                 if (cp.kind == K_SET && point_in_box(mx, my, PALX + PALW - 12, y, 12, RH)) toggle_pin(cp.idx);
                 else if (cp.kind == K_CMD && point_in_box(mx, my, PALX + PALW - 12, y, 12, RH)) toggle_pinv(K_CMD, cp.idx, cp.val >= 0 ? cp.val : cmd_pinval(cp.idx));
+                else if (cp.kind == K_TOOL && point_in_box(mx, my, PALX + PALW - 12, y, 12, RH)) toggle_pinv(K_TOOL, cp.idx, cp.val >= 0 ? cp.val : TOOL[cp.idx].nopt ? toolv[cp.idx] : -1);
+                else if (cp.kind == K_TOOL && TOOL[cp.idx].nopt && cp.val < 0 && mx >= PALX + 148 && mx < PALX + PALW - 52) toolv[cp.idx] = (toolv[cp.idx] + 1) % TOOL[cp.idx].nopt;
                 else if (cp.kind == K_CMD && CMD[cp.idx].vtype && cp.val < 0 && mx >= PALX + 148 && mx < PALX + PALW - 38) {   // the argument's control
                     const CmdDef *C = &CMD[cp.idx];
                     if (C->vtype == VA_CHOICE) cmdv[cp.idx] = (cmdv[cp.idx] + 1) % (C->vhi + 1);
@@ -686,9 +748,19 @@ void update(void) {
     }
 
     // ---- not in the palette
-    if (keyp('1')) set_variant(V_A);
-    if (keyp('2')) set_variant(V_B);
-    if (keyp('3')) set_variant(V_C);
+    if (brush == BR_TOOL && TOOL[brushi].nopt) {   // an armed tool's option: 1..n, R or the wheel
+        const ToolDef *T = &TOOL[brushi];
+        for (int k = 0; k < T->nopt && k < 9; k++) if (keyp('1' + k)) toolv[brushi] = k;
+        if (keyp('R') || mouse_wheel() > 0) toolv[brushi] = (toolv[brushi] + 1) % T->nopt;
+        if (mouse_wheel() < 0) toolv[brushi] = (toolv[brushi] + T->nopt - 1) % T->nopt;
+    } else {
+        if (keyp('1')) set_variant(V_A);
+        if (keyp('2')) set_variant(V_B);
+        if (keyp('3')) set_variant(V_C);
+    }
+    for (int t = 0; t < NTOOL; t++) if (keyp(TOOL[t].key)) {   // the tool's own key (NavKit's barKey): arm it, again to put it away
+        if (brush == BR_TOOL && brushi == t) brush = BR_NONE; else { brush = BR_TOOL; brushi = t; brushHow = RT_DIRECT; }
+    }
     if (keyp('/')) { open_palette(TG_NONE, 0, 0, 0); return; }
     if (keyp(KEY_ESCAPE)) { brush = BR_NONE; selp = -1; tasks_open = false; }
     if (keyp('T')) tasks_open = !tasks_open;
@@ -700,6 +772,13 @@ void update(void) {
     for (int k = 0; k < npins; k++) {
         int y = TOPH + 2 + k * 9; Ref pk = pins[k];
         if (!point_in_box(mx, my, SCREEN_W - 96, y, 96, 9)) continue;
+        if (pk.kind == K_TOOL) {
+            TIP("arm %s (%c) | x: unpin", TOOL[pk.idx].name, TOOL[pk.idx].key);
+            if (click) { if (mx >= SCREEN_W - 8) { toggle_pinv(pk.kind, pk.idx, pk.val); return; }
+                if (pk.val >= 0) toolv[pk.idx] = pk.val;
+                brush = BR_TOOL; brushi = pk.idx; brushHow = RT_DIRECT; return; }
+            continue;
+        }
         if (pk.kind == K_CMD) {
             const CmdDef *C = &CMD[pk.idx];
             TIP("%s%s | x: unpin", C->help, C->arg != TG_NONE ? (C->arg == TG_PERSON ? ", then click a person" : C->arg == TG_BIN ? ", then click a bin" : ", then click a place") : "");
@@ -723,6 +802,26 @@ void update(void) {
         if (click || rclick) return;
     }
 
+    if (brush == BR_TOOL) {
+        const ToolDef *T = &TOOL[brushi];
+        int cx = mid(0, wcx(), NK_W - 1), cy = mid(0, wcy(), NK_H - 1);
+        if (!tdrag && on_map() && (click || rclick)) { tdrag = true; tbtn = rclick; tx0 = cx; ty0 = cy; }
+        if (tdrag) {
+            bool held = mouse_down(tbtn ? MOUSE_RIGHT : MOUSE_LEFT);
+            if (T->kind == TK_PAINT && !tbtn) tool_apply(brushi, cx, cy, false);
+            if (!held) {
+                tdrag = false;
+                if (tbtn && cx == tx0 && cy == ty0 && T->kind != TK_CLICK) { brush = BR_NONE; return; }   // a plain right-click: put it away
+                if (T->kind == TK_CLICK) { if (tbtn && cx == tx0 && cy == ty0 && !nk_get(0, cx, cy, NKL_BUILD)) { brush = BR_NONE; return; } tool_apply(brushi, cx, cy, tbtn); return; }
+                if (T->kind == TK_PAINT && !tbtn) return;
+                int x0 = min(tx0, cx), x1 = max(tx0, cx), y0 = min(ty0, cy), y1 = max(ty0, cy), n = 0;
+                for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++)
+                    if (tbtn || T->kind != TK_AREA || x == x0 || x == x1 || y == y0 || y == y1) { tool_apply(brushi, x, y, tbtn); n++; }
+                if (brushi >= TL_CHOP && !tbtn) { int m = 0; for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) m += mark[y][x] != 0; SAY("%d marked for the crew", m); }
+            }
+        }
+        return;
+    }
     if (!on_map()) return;
     int cx = wcx(), cy = wcy(), p = person_under(), b = bin_under();
     // hover: what's here (C hints at the right-click)
@@ -775,6 +874,10 @@ static void draw_world(void) {
         int sx = MAPX + x * TS, sy = MAPY + y * TS, f = ((int)(now() * 10) + x * 3 + y) & 1;
         circfill(sx + 3, sy + 3, 2 + f, CLR_DARK_ORANGE); pset(sx + 3, sy + 2 - f, CLR_YELLOW);
     }
+    for (int y = 0; y < NK_H; y++) for (int x = 0; x < NK_W; x++) if (mark[y][x]) {   // designations: chop orange, mine grey
+        int sx = MAPX + x * TS, sy = MAPY + y * TS, c = mark[y][x] == 1 ? CLR_ORANGE : CLR_LIGHT_GREY;
+        line(sx + 1, sy + 1, sx + TS - 2, sy + TS - 2, c); line(sx + TS - 2, sy + 1, sx + 1, sy + TS - 2, c);
+    }
     for (int i = 0; i < MAXI; i++) if (inst[i].loc == L_GROUND) item_glyph(inst[i].def, MAPX + inst[i].a * TS + 1, MAPY + inst[i].b * TS + 1, 4);
     for (int b = 0; b < NBIN; b++) {   // a green bin with a lid
         int sx = MAPX + bins[b].x * TS, sy = MAPY + bins[b].y * TS;
@@ -793,6 +896,14 @@ static void draw_world(void) {
     if (raining) for (int k = 0; k < 20 + (int)(setv[SET_RAIN] * 40); k++) {
         int x = (k * 53 + (int)(now() * 300)) % SCREEN_W, y = TOPH + (k * 97 + (int)(now() * 400)) % (SCREEN_H - TOPH - BOTH);
         line(x, y, x - 1, y + 3, CLR_BLUE);
+    }
+    if (brush == BR_TOOL && !pal_open) {   // what the drag will do: white builds, red erases
+        int cx = mid(0, wcx(), NK_W - 1), cy = mid(0, wcy(), NK_H - 1);
+        if (tdrag && TOOL[brushi].kind != TK_CLICK && !(TOOL[brushi].kind == TK_PAINT && !tbtn)) {
+            int x0 = min(tx0, cx), x1 = max(tx0, cx), y0 = min(ty0, cy), y1 = max(ty0, cy);
+            fillp(FILL_CHECKER, -1); rectfill(MAPX + x0 * TS, MAPY + y0 * TS, (x1 - x0 + 1) * TS, (y1 - y0 + 1) * TS, tbtn ? CLR_RED : CLR_WHITE); fillp_reset();
+            rect(MAPX + x0 * TS, MAPY + y0 * TS, (x1 - x0 + 1) * TS, (y1 - y0 + 1) * TS, tbtn ? CLR_RED : CLR_WHITE);
+        } else if (on_map()) rect(MAPX + cx * TS, MAPY + cy * TS, TS, TS, CLR_WHITE);
     }
     if (setv[SET_GRID] > 0.5f) { fillp(FILL_CHECKER, -1); for (int x = 0; x <= NK_W; x++) line(MAPX + x * TS, MAPY, MAPX + x * TS, MAPY + NK_H * TS, CLR_DARKER_GREY); fillp_reset(); }
 }
@@ -856,11 +967,11 @@ static void draw_palette(void) {
         default: {
             int idef = r->kind == K_ITEM ? r->idx : (r->kind == K_HELD || r->kind == K_BINIT) ? inst[r->idx].def : -1;
             if (idef >= 0) { item_glyph(idef, ix, y + 1, 8); ix += 10; }
-            else { font(FONT_TINY); print(r->kind == K_SET ? "set" : r->kind == K_CMD ? "cmd" : "scn", ix, y + 3, r->kind == K_CMD ? CLR_ORANGE : r->kind == K_SCEN ? CLR_PINK : CLR_INDIGO); ix += 14; font(FONT_SMALL); }
+            else { font(FONT_TINY); print(r->kind == K_SET ? "set" : r->kind == K_CMD ? "cmd" : r->kind == K_TOOL ? "tool" : "scn", ix, y + 3, r->kind == K_CMD ? CLR_ORANGE : r->kind == K_SCEN ? CLR_PINK : r->kind == K_TOOL ? CLR_GREEN : CLR_INDIGO); ix += r->kind == K_TOOL ? 18 : 14; font(FONT_SMALL); }
             print(r->label, ix, y + 2, on ? CLR_WHITE : CLR_LIGHT_GREY);
             if (qlen || variant == V_A) {   // where it lives, faint, on the right (search shows no tree)
                 const char *p = r->path; if (*p == '@') p++;
-                font(FONT_TINY); int w = text_width(p); if (r->kind != K_SET && !(r->kind == K_CMD && CMD[r->idx].vtype && r->val < 0) && w < 120) print(p, PALX + PALW - (r->kind == K_CMD ? 40 : 6) - w, y + 3, CLR_DARK_GREY);
+                font(FONT_TINY); int w = text_width(p); if (r->kind != K_SET && r->kind != K_TOOL && !(r->kind == K_CMD && CMD[r->idx].vtype && r->val < 0) && w < 120) print(p, PALX + PALW - (r->kind == K_CMD ? 40 : 6) - w, y + 3, CLR_DARK_GREY);
             }
             if (r->kind == K_SET) {
                 int bx = PALX + 170; const SetDef *S = &SET[r->idx];
@@ -870,6 +981,16 @@ static void draw_palette(void) {
                     font(FONT_TINY); print(fabs(setv[r->idx]) >= 10 ? str("%.0f", setv[r->idx]) : str("%.2f", setv[r->idx]), bx + 53, y + 3, CLR_WHITE);
                 } else { rectfill(bx, y + 2, 16, 7, setv[r->idx] > 0.5f ? CLR_MEDIUM_GREEN : CLR_DARKER_GREY); font(FONT_TINY); print(setv[r->idx] > 0.5f ? "on" : "off", bx + 2, y + 3, CLR_WHITE); }
                 font(FONT_SMALL); print(is_pinned(r->idx) ? "x" : "+", PALX + PALW - 9, y + 2, is_pinned(r->idx) ? CLR_ORANGE : CLR_DARK_GREY);
+            }
+            if (r->kind == K_TOOL) {   // its option (chooser), its hotkey (the palette teaches it), an arm box, the pin
+                const ToolDef *T = &TOOL[r->idx]; int bx = PALX + 148;
+                if (T->nopt && r->val < 0) { font(FONT_TINY); print(str("< %s >", T->opt[toolv[r->idx]]), bx, y + 3, CLR_WHITE); }
+                font(FONT_TINY); print(str("key %c", T->key), PALX + PALW - 60, y + 3, CLR_DARK_GREY);
+                int rx = PALX + PALW - 36;
+                rectfill(rx, y + 1, 22, 8, on ? CLR_DARK_GREEN : CLR_BROWNISH_BLACK);
+                print("arm", rx + 4, y + 3, on ? CLR_WHITE : CLR_GREEN);
+                bool pinned = find_pin(K_TOOL, r->idx, r->val >= 0 ? r->val : T->nopt ? toolv[r->idx] : -1) >= 0;
+                font(FONT_SMALL); print(pinned ? "x" : "+", PALX + PALW - 9, y + 2, pinned ? CLR_ORANGE : CLR_DARK_GREY);
             }
             if (r->kind == K_CMD) {   // the argument's control (generated from its spec), a run box, the pin
                 const CmdDef *C = &CMD[r->idx]; int bx = PALX + 148;
@@ -899,10 +1020,13 @@ static void draw_palette(void) {
         if (r->kind == K_HELD || r->kind == K_BINIT) h = r->kind == K_HELD ? "Enter: take it off" : "Enter: take it out";
         if (r->kind == K_CMD) { const CmdDef *C = &CMD[r->idx];
             snprintf(b, sizeof b, "%s%s", C->help, C->arg != TG_NONE && ctx == TG_NONE ? (C->arg == TG_PERSON ? " | then click a person" : C->arg == TG_BIN ? " | then click a bin" : " | then click a place") : ""); h = b; }
+        if (r->kind == K_TOOL) h = TOOL[r->idx].help;
         if (r->kind == K_HEAD) h = r->open ? "Enter / Left: fold" : "Enter / Right: open";
         if (h) print(h, PALX + 4, hy, CLR_LIGHT_YELLOW);
     } else print(qlen ? "nothing matches" : "", PALX + 4, hy, CLR_DARK_GREY);
-    if (nrows && rows[psel].kind == K_CMD) print(CMD[rows[psel].idx].vtype && rows[psel].val < 0 ? "Left/Right or drag: how much | Enter: run | +: pin it as your own button" : "Enter: run | +: pin it as your own button", PALX + 4, hy + 8, CLR_LIGHT_GREY);
+    if (nrows && rows[psel].kind == K_TOOL) { const ToolDef *T = &TOOL[rows[psel].idx];
+        print(T->nopt ? str("Enter or key %c: arm it | Left/Right: %s | +: pin as a button", T->key, T->optname) : str("Enter or key %c: arm it | +: pin as a button", T->key), PALX + 4, hy + 8, CLR_LIGHT_GREY); }
+    else if (nrows && rows[psel].kind == K_CMD) print(CMD[rows[psel].idx].vtype && rows[psel].val < 0 ? "Left/Right or drag: how much | Enter: run | +: pin it as your own button" : "Enter: run | +: pin it as your own button", PALX + 4, hy + 8, CLR_LIGHT_GREY);
     else print(str("%d items | %d settings | %d commands | %d scenarios, every row generated", NITEM, NSET, NCMD, NSCEN), PALX + 4, hy + 8, CLR_DARK_GREY);
     font(FONT_NORMAL);
 }
@@ -945,6 +1069,14 @@ static void draw_bars(void) {
     // pins (B, C keep them; A pins too, as nk-dev)
     for (int k = 0; k < npins; k++) {
         int y = TOPH + 2 + k * 9, s = pins[k].idx;
+        if (pins[k].kind == K_TOOL) {   // a tool pinned with its option: a toolbar button you made
+            bool h = point_in_box(mx, my, SCREEN_W - 96, y, 88, 9), armed = brush == BR_TOOL && brushi == s && (pins[k].val < 0 || toolv[s] == pins[k].val);
+            rectfill(SCREEN_W - 96, y, 96, 9, CLR_DARKER_BLUE);
+            rectfill(SCREEN_W - 95, y + 1, 86, 7, armed ? CLR_DARK_GREEN : h ? CLR_DARK_BLUE : CLR_BROWNISH_BLACK); rect(SCREEN_W - 95, y + 1, 86, 7, CLR_GREEN);
+            char lb[48]; font(FONT_TINY); print(str("%s  %c", ent_label(K_TOOL, s, pins[k].val, lb, sizeof lb), TOOL[s].key), SCREEN_W - 92, y + 2, armed || h ? CLR_WHITE : CLR_GREEN);
+            print("x", SCREEN_W - 6, y + 2, CLR_DARK_GREY);
+            continue;
+        }
         if (pins[k].kind == K_CMD) {   // a command pinned with its argument: your own button
             bool h = point_in_box(mx, my, SCREEN_W - 96, y, 88, 9);
             rectfill(SCREEN_W - 96, y, 96, 9, CLR_DARKER_BLUE);
@@ -965,6 +1097,10 @@ static void draw_bars(void) {
     if (msgt > 0) print(msg, 3, SCREEN_H - 6, CLR_GREEN);
     else if (tip) print(tip, 3, SCREEN_H - 6, CLR_LIGHT_YELLOW);
     else if (brush == BR_ITEM) print(str("brush: %s | click the ground or a person | right-click: put it away", ITEM[brushi].name), 3, SCREEN_H - 6, CLR_ORANGE);
+    else if (brush == BR_TOOL) { const ToolDef *T = &TOOL[brushi];
+        const char *how = T->kind == TK_AREA ? "drag: build its outline" : T->kind == TK_FILL ? (brushi >= TL_CHOP ? "drag: mark an area" : "drag: fill an area") : T->kind == TK_PAINT ? "hold: paint" : "click: place";
+        print(T->nopt ? str("%s %s (%c) | %s | right-drag: erase | 1-%d, R or wheel: %s | right-click: put away", T->name, T->opt[toolv[brushi]], T->key, how, T->nopt, T->optname)
+                      : str("%s (%c) | %s | right-drag: erase | right-click or %c: put away", T->name, T->key, how, T->key), 3, SCREEN_H - 6, CLR_GREEN); }
     else if (brush == BR_CMD) { char v[12], lb[48]; const char *nm = CMD[brushi].vtype ? ent_label(K_CMD, brushi, cmdv[brushi], lb, sizeof lb) : CMD[brushi].name; (void)v;
         print(str("%s: click %s%s | right-click: cancel", nm, CMD[brushi].arg == TG_PERSON ? "a person" : CMD[brushi].arg == TG_BIN ? "a bin" : "a place", CMD[brushi].vtype == VA_INT ? " | wheel: how much" : ""), 3, SCREEN_H - 6, CLR_ORANGE); }
     font(FONT_NORMAL);
@@ -979,6 +1115,11 @@ void draw(void) {
     draw_tasks();
     draw_palette();
     if (!pal_open && brush == BR_ITEM && on_map()) { item_glyph(brushi, mouse_x() + 4, mouse_y() + 4, 7); cursor_draw(CUR_ARROW); }
+    else if (!pal_open && brush == BR_TOOL && on_map()) {   // the tool and its option ride on the cursor
+        const ToolDef *T = &TOOL[brushi]; font(FONT_SMALL);
+        print_outline(T->nopt ? T->opt[toolv[brushi]] : T->name, mouse_x() + 6, mouse_y() + 4, tdrag && tbtn ? CLR_RED : CLR_GREEN, CLR_BROWNISH_BLACK);
+        font(FONT_NORMAL); cursor_draw_tint(CUR_CROSS, CLR_WHITE);
+    }
     else if (!pal_open && brush == BR_CMD && on_map()) {   // the argument rides on the cursor
         if (CMD[brushi].vtype == VA_INT) { font(FONT_SMALL); print_outline(str("%s%d", brushi == CMD_LIGHT ? "r" : "x", cmdv[brushi]), mouse_x() + 5, mouse_y() + 4, CLR_ORANGE, CLR_BROWNISH_BLACK); font(FONT_NORMAL); }
         cursor_draw_tint(CUR_CROSS, CLR_ORANGE);

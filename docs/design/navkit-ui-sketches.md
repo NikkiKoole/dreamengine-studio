@@ -253,6 +253,15 @@ Briefed by navkit-3a (2026-11-24). Not played yet; these are what building it sh
   (an int range, a list of choices) generates the control on the row, the last value is remembered (Recent
   shows "spawn movers 5"), and pinning keeps the value: a pinned setting is a slider, a pinned command a
   button you made yourself. A command brush carries its number on the cursor ("x5"); the wheel changes it.
+- Tools as rows (2026-11-24): a tool table in NavKit's action-registry shape (path Draw/Build, hotkey,
+  gesture, options as arguments). A row ARMS the tool like an item brush, but it stays armed: left-drag
+  builds (an outline for walls, a filled area for floors and ground, a click for doors and furniture, hold
+  to paint plants), right-drag erases, a plain right-click or the tool's key again puts it away. The option
+  (material, recipe, terrain) rides on the cursor and changes with 1-n, R or the wheel, as in NavKit. The row
+  shows the hotkey, so the palette teaches it. A tool pinned with its option ("furniture bed") is a toolbar
+  button the developer made; a player's per-game toolbar would be a curated set of the same rows. Work tools
+  (chop, mine) mark designations that a fake crew works off, which keeps "instant draw" and "ask for work"
+  visibly apart.
 - Context alone can't reach everything: "rain" belongs to no object, so in C it still needs `/`.
 - The person card opens on the side away from its person (it first swallowed the click meant for her).
 - Typed text doesn't reach headless script runs (`text_input` reads real key characters), so under

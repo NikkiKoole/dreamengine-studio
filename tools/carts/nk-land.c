@@ -1,7 +1,7 @@
 /* de:meta
 {
   "slug": "nk-land",
-  "title": "NavKit land generator: a stolp farm, a polder, a pig farm, a slaughterhouse, volkstuinen",
+  "title": "NavKit land generator: a stolp farm, a polder, a pig farm, a slaughterhouse, volkstuinen, kassen",
   "status": "active",
   "created": "2026-11-24",
   "kind": ["probe"],
@@ -10,8 +10,8 @@
   "lineage": "The land half of the nk-build bench (runtime/nkbuild/bench.h, shared): farms, polders, gardens and nature in navkit's own cells, its fields real navkit farm cells. Design in docs/design/nk-land.md.",
   "description": {
     "summary": "Rules grow the Dutch countryside cell for cell in navkit's world format (first: a stolp farm with its polder land), and checks judge it as navkit and a farmer would.",
-    "detail": "A STOLP FARM (a Noord-Holland stolpboerderij, a dairy farm still working in 1999) is one square under a pyramid roof: the dwelling at the front, the cows in their stable down one side with their troughs at the feeding fence, the milk room with the bulk tank, the vierkant in the middle holding the hay from the floor to the ridge, the deel with the big doors for the hay wagons. Round it the farmyard inside its own ditch, a dam and a gate to the dike road, the garden fenced off, trees on the weather side; behind it the land, parcels between ditches along a farm track, pastures with troughs and arable fields tilled and sown with navkit's own crops (wheat, flax, lentils) on navkit's farmable soil (clay or peat). Ditches are navkit water deep enough to stop a walker or a cow. The seed picks the soil, the season (the herd in the stable or out on the pasture), which parcels are arable and what they grow. Farm norms check the fields by navkit's own IsFarmableSoil, the farmer's walk to every parcel, a hay wagon from every parcel to the deel, the herd let out reaching a pasture with a trough and never an arable field, the garden, the house or the road, a standing for every cow, a winter's hay in the vierkant, and the milk tanker to the milk room's door. A POLDER lies below the water and is kept dry: the boezem behind the dike, the gemaal built into the dike pumping the polder water up into it, a poldermolen on the crown, and inside long strips between sloten that run into the tocht, the main drain to the gemaal, under the farm tracks in culverts, with a kwelsloot along the foot of the dike; polder norms check the dike keeps the two waters apart, every ditch drains to the gemaal, the gemaal lets out into the boezem, no field is more than 10 m from a ditch, the fields are farmable, every farmer and the keeper get in, and the molenbiotoop keeps the wind free round the mill. A PIG FARM as Brabant builds them is a closed world behind a fence: three long sheds of pens on slatted floors over the manure pit, an air scrubber at the head of each, the central corridor, the loading bay the pigs leave by and nothing comes back through, the feed silos filled over the fence, the cadaver bin standing in it; people come in only through the hygiene lock (the dirty changing room, the shower, the clean one). The seed picks a closed farm, a sow farm or a finishing farm. Pig farm norms check that nobody reaches the pigs without the shower, that every pen can be driven to the bay and the pig truck reaches it from outside, the cadaver bin filled from inside and emptied from outside, the silos filled from outside, the Varkensbesluit's floor a pig, slats and a manure outlet the truck reaches, and every shed's air through a scrubber. A SLAUGHTERHOUSE takes the pigs the other way, west to east and one way only: the livestock truck in its own fenced yard, the lairage pens with water and a welfare camera each, the race to stunning, then the hook rail through the scald hall, through a hatch in the wall between dirty and clean, past the vet's stand in the evisceration hall, winding through the chiller, to the cutting hall (or none) and dispatch with its dock in the second yard; two crews, each with its own changing room and boot-and-hand wash. Slaughterhouse norms check the rail is one line through the stages in order, the dirty crew never walks into the clean side without washing, every carcass passes the vet, each truck reaches its door and the two yards meet only on the road, the lairage has water, a way to stunning and room for two truckloads, the meat reaches dispatch through cold rooms only, and a camera watches every room with live pigs. VOLKSTUINEN are many small owners behind one fence: one gate from the parking on the members' key, a main path and cross paths, gardens of 11 x 13 m between low fences, each its own member's behind its own gate, each with a shed at the back, beds of navkit's crops, berry bushes and a bench; standpipes along the paths, the clubhouse with its bar and toilets, the manure heap the truck tips onto in spring. Volkstuin norms check every member gets into his own garden and nobody else's, a standpipe within 15 m of every gate, at most one shed a garden and none over 12 m2, no bed in a shed, half of every garden cultivated on farmable soil, every member to the clubhouse's toilet and tap, and the manure truck to the heap. The same bench as nk-build: TAB for navkit's verdict, its rooms, reach, access and the night; V ages the farm (vacant, broken into, squatted, anti-kraak).",
-    "controls": "click a kind in the top bar (or B) · SPACE new seed · -= the stolp's size, the polder's strips, the pig farm's kind, the slaughterhouse's cutting hall, the gardens a row · Q / E level · TAB view · V vacancy · L legend · wheel / Z X zoom · right-drag pan"
+    "detail": "A STOLP FARM (a Noord-Holland stolpboerderij, a dairy farm still working in 1999) is one square under a pyramid roof: the dwelling at the front, the cows in their stable down one side with their troughs at the feeding fence, the milk room with the bulk tank, the vierkant in the middle holding the hay from the floor to the ridge, the deel with the big doors for the hay wagons. Round it the farmyard inside its own ditch, a dam and a gate to the dike road, the garden fenced off, trees on the weather side; behind it the land, parcels between ditches along a farm track, pastures with troughs and arable fields tilled and sown with navkit's own crops (wheat, flax, lentils) on navkit's farmable soil (clay or peat). Ditches are navkit water deep enough to stop a walker or a cow. The seed picks the soil, the season (the herd in the stable or out on the pasture), which parcels are arable and what they grow. Farm norms check the fields by navkit's own IsFarmableSoil, the farmer's walk to every parcel, a hay wagon from every parcel to the deel, the herd let out reaching a pasture with a trough and never an arable field, the garden, the house or the road, a standing for every cow, a winter's hay in the vierkant, and the milk tanker to the milk room's door. A POLDER lies below the water and is kept dry: the boezem behind the dike, the gemaal built into the dike pumping the polder water up into it, a poldermolen on the crown, and inside long strips between sloten that run into the tocht, the main drain to the gemaal, under the farm tracks in culverts, with a kwelsloot along the foot of the dike; polder norms check the dike keeps the two waters apart, every ditch drains to the gemaal, the gemaal lets out into the boezem, no field is more than 10 m from a ditch, the fields are farmable, every farmer and the keeper get in, and the molenbiotoop keeps the wind free round the mill. A PIG FARM as Brabant builds them is a closed world behind a fence: three long sheds of pens on slatted floors over the manure pit, an air scrubber at the head of each, the central corridor, the loading bay the pigs leave by and nothing comes back through, the feed silos filled over the fence, the cadaver bin standing in it; people come in only through the hygiene lock (the dirty changing room, the shower, the clean one). The seed picks a closed farm, a sow farm or a finishing farm. Pig farm norms check that nobody reaches the pigs without the shower, that every pen can be driven to the bay and the pig truck reaches it from outside, the cadaver bin filled from inside and emptied from outside, the silos filled from outside, the Varkensbesluit's floor a pig, slats and a manure outlet the truck reaches, and every shed's air through a scrubber. A SLAUGHTERHOUSE takes the pigs the other way, west to east and one way only: the livestock truck in its own fenced yard, the lairage pens with water and a welfare camera each, the race to stunning, then the hook rail through the scald hall, through a hatch in the wall between dirty and clean, past the vet's stand in the evisceration hall, winding through the chiller, to the cutting hall (or none) and dispatch with its dock in the second yard; two crews, each with its own changing room and boot-and-hand wash. Slaughterhouse norms check the rail is one line through the stages in order, the dirty crew never walks into the clean side without washing, every carcass passes the vet, each truck reaches its door and the two yards meet only on the road, the lairage has water, a way to stunning and room for two truckloads, the meat reaches dispatch through cold rooms only, and a camera watches every room with live pigs. VOLKSTUINEN are many small owners behind one fence: one gate from the parking on the members' key, a main path and cross paths, gardens of 11 x 13 m between low fences, each its own member's behind its own gate, each with a shed at the back, beds of navkit's crops, berry bushes and a bench; standpipes along the paths, the clubhouse with its bar and toilets, the manure heap the truck tips onto in spring. Volkstuin norms check every member gets into his own garden and nobody else's, a standpipe within 15 m of every gate, at most one shed a garden and none over 12 m2, no bed in a shed, half of every garden cultivated on farmable soil, every member to the clubhouse's toilet and tap, and the manure truck to the heap. KASSEN are a Westland tomato grower's glasshouse: glass walls and a glass roof, the middle path across it, rows of hanging gutters with a pipe rail between every two (the heating pipes the picking trolleys run on), the boiler house feeding a header along the middle path, grow lamps and blackout screens in winter, the hygiene room that is the crew's only way in, the packing hall the trolleys come into, the cold store and the auction truck's dock, the rainwater basin, and sometimes a house for eight seasonal pickers (judged as any home). Glasshouse norms check every gutter is under glass, every gutter has a rail to the middle path and the trolleys reach the packing hall, every rail is joined to the boiler, a lit glasshouse has every screen drawn, the basin holds 500 m3 a hectare of glass, the cold store reaches the dock and the truck reaches it, and nobody gets into the glass without the hygiene room. The same bench as nk-build: TAB for navkit's verdict, its rooms, reach, access and the night; V ages the farm (vacant, broken into, squatted, anti-kraak).",
+    "controls": "click a kind in the top bar (or B) · SPACE new seed · -= the stolp's size, the polder's strips, the pig farm's kind, the slaughterhouse's cutting hall, the gardens a row, the glasshouse lit or not · Q / E level · TAB view · V vacancy · L legend · wheel / Z X zoom · right-drag pan"
   }
 }
 de:meta */
@@ -34,6 +34,7 @@ de:meta */
 #include "nkbuild/pigfarm.h"
 #include "nkbuild/slaughter.h"
 #include "nkbuild/volk.h"
+#include "nkbuild/kassen.h"
 
 // nk-land — the land generator bench: the countryside in navkit's own cells. The bench itself (the map, the
 // views, the verdict panel, the legend, the sweep) is runtime/nkbuild/bench.h, shared with nk-build.
@@ -43,10 +44,11 @@ static PolderLot pdlot = { 4, 1 };
 static PigLot pglot = { -1, 1 };
 static SlLot sllot = { -1, 1 };
 static VtLot vtlot = { 8, 1 };
-#define NKINDS 5
-static const char *KIND_NAME[NKINDS] = { "STOLP FARM", "POLDER", "PIG FARM", "SLAUGHTERHOUSE", "VOLKSTUINEN" };
-static const int BAR_ORDER[NKINDS] = { 0, 1, 2, 3, 4 };
-static int bkind = 0;   // 0 = stolp farm, 1 = polder, 2 = pig farm, 3 = slaughterhouse, 4 = volkstuinen
+static KsLot kslot = { -1, 1 };
+#define NKINDS 6
+static const char *KIND_NAME[NKINDS] = { "STOLP FARM", "POLDER", "PIG FARM", "SLAUGHTERHOUSE", "VOLKSTUINEN", "KASSEN" };
+static const int BAR_ORDER[NKINDS] = { 0, 1, 2, 3, 4, 5 };
+static int bkind = 0;   // 0 = stolp farm, 1 = polder, 2 = pig farm, 3 = slaughterhouse, 4 = volkstuinen, 5 = kassen
 // the bench's hooks (nkbuild/bench.h)
 #define BN_KHR_AXIS (-1)
 #define BN_FLATS 0
@@ -60,27 +62,30 @@ static NbPolderScore poldS;
 static NbPigScore pigS;
 static NbSlaughterScore slS;
 static NbVolkScore vtS;
+static NbKassenScore ksS;
 static void rebuild(void) {
     nb_gen_reset();
-    if (bkind == 4) volk_build(&pf, &vtlot); else if (bkind == 3) slaughter_build(&pf, &sllot); else if (bkind == 2) pigfarm_build(&pf, &pglot); else if (bkind == 1) polder_build(&pf, &pdlot); else stolp_build(&pf, &stlot);
+    if (bkind == 5) kassen_build(&pf, &kslot); else if (bkind == 4) volk_build(&pf, &vtlot); else if (bkind == 3) slaughter_build(&pf, &sllot); else if (bkind == 2) pigfarm_build(&pf, &pglot); else if (bkind == 1) polder_build(&pf, &pdlot); else stolp_build(&pf, &stlot);
     bn_score();
     farmS = nb_farm(&pf);
     poldS = nb_polder(&pf);
     pigS = nb_pigs(&pf);
     slS = nb_slaughter(&pf);
     vtS = nb_volk(&pf);
+    ksS = nb_kassen(&pf);
 }
 static void sweep(void) {
     float t0 = now();
-    static Prefab tmp; StolpLot sl = stlot; PolderLot pl = pdlot; PigLot gl = pglot; SlLot ll = sllot; VtLot vl = vtlot; seedsTried = 40; seedsBuggy = 0; seedsWorst = 0;
+    static Prefab tmp; StolpLot sl = stlot; PolderLot pl = pdlot; PigLot gl = pglot; SlLot ll = sllot; VtLot vl = vtlot; KsLot kl = kslot; seedsTried = 40; seedsBuggy = 0; seedsWorst = 0;
     for (int s = 1; s <= seedsTried; s++) {
-        if (bkind == 4) { vl.seed = 1000 + s; volk_build(&tmp, &vl); } else if (bkind == 3) { ll.seed = 1000 + s; slaughter_build(&tmp, &ll); } else if (bkind == 2) { gl.seed = 1000 + s; pigfarm_build(&tmp, &gl); } else if (bkind == 1) { pl.seed = 1000 + s; polder_build(&tmp, &pl); } else { sl.seed = 1000 + s; stolp_build(&tmp, &sl); }
+        if (bkind == 5) { kl.seed = 1000 + s; kassen_build(&tmp, &kl); } else if (bkind == 4) { vl.seed = 1000 + s; volk_build(&tmp, &vl); } else if (bkind == 3) { ll.seed = 1000 + s; slaughter_build(&tmp, &ll); } else if (bkind == 2) { gl.seed = 1000 + s; pigfarm_build(&tmp, &gl); } else if (bkind == 1) { pl.seed = 1000 + s; polder_build(&tmp, &pl); } else { sl.seed = 1000 + s; stolp_build(&tmp, &sl); }
         int fail = bn_fails(&tmp);
         NbFarmScore fs = nb_farm(&tmp); for (int c = 0; c < FM_COUNT; c++) fail |= fs.can[c] < fs.need[c];
         NbPolderScore ps = nb_polder(&tmp); for (int c = 0; c < PD_COUNT; c++) fail |= ps.can[c] < ps.need[c];
         NbPigScore gs = nb_pigs(&tmp); for (int c = 0; c < PG_COUNT; c++) fail |= gs.can[c] < gs.need[c];
         NbSlaughterScore ls = nb_slaughter(&tmp); for (int c = 0; c < SL_COUNT; c++) fail |= ls.can[c] < ls.need[c];
         NbVolkScore vs = nb_volk(&tmp); for (int c = 0; c < VT_COUNT; c++) fail |= vs.can[c] < vs.need[c];
+        NbKassenScore ks = nb_kassen(&tmp); for (int c = 0; c < KS_COUNT; c++) fail |= ks.can[c] < ks.need[c];
         if (fail) { seedsBuggy++; if (!seedsWorst) seedsWorst = 1000 + s; }
         if (now() - t0 > 0.15f) { seedsTried = s; break; }
     }
@@ -111,6 +116,11 @@ static int cart_norm_lines(int x, int y) {
     if (vtS.complexes) {
         int hx = x; hx = print("volkstuin norms:", hx, y, CLR_WHITE) + 4;
         for (int c = 0; c < VT_COUNT; c++) { if (hx > 330) { y += 7; hx = x + 8; } hx = print(vt_name(c), hx, y, vtS.can[c] == vtS.need[c] ? CLR_MEDIUM_GREEN : CLR_ORANGE) + 5; }
+        y += 7;
+    }
+    if (ksS.growers) {
+        int hx = x; hx = print("glasshouse norms:", hx, y, CLR_WHITE) + 4;
+        for (int c = 0; c < KS_COUNT; c++) { if (!ksS.need[c]) continue; if (hx > 330) { y += 7; hx = x + 8; } hx = print(ks_name(c), hx, y, ksS.can[c] == ksS.need[c] ? CLR_MEDIUM_GREEN : CLR_ORANGE) + 5; }
         y += 7;
     }
     return y;
@@ -145,6 +155,9 @@ void update(void) {
         if (keyp(KEY_SPACE)) { vtlot.seed++; changed = 1; }
         if (keyp('-') && vtlot.cols > 6) { vtlot.cols--; lotChanged = 1; }
         if (keyp('=') && vtlot.cols < 8) { vtlot.cols++; lotChanged = 1; }
+    } else if (bkind == 5) {
+        if (keyp(KEY_SPACE)) { kslot.seed++; changed = 1; }
+        if (keyp('-') || keyp('=')) { kslot.lit = kslot.lit < 0 ? 1 : kslot.lit == 1 ? 0 : -1; lotChanged = 1; }
     }
 #ifdef DE_TRACE
     for (int c = 0; c < FM_COUNT; c++) if (farmS.need[c]) watch(fm_name(c), "%d/%d", farmS.can[c], farmS.need[c]);
@@ -152,6 +165,7 @@ void update(void) {
     for (int c = 0; c < PG_COUNT; c++) if (pigS.need[c]) watch(pg_name(c), "%d/%d", pigS.can[c], pigS.need[c]);
     for (int c = 0; c < SL_COUNT; c++) if (slS.need[c]) watch(sl_name(c), "%d/%d", slS.can[c], slS.need[c]);
     for (int c = 0; c < VT_COUNT; c++) if (vtS.need[c]) watch(vt_name(c), "%d/%d", vtS.can[c], vtS.need[c]);
+    for (int c = 0; c < KS_COUNT; c++) if (ksS.need[c]) watch(ks_name(c), "%d/%d", ksS.can[c], ksS.need[c]);
 #endif
     bn_update_common(changed, lotChanged);
 }
@@ -208,6 +222,17 @@ static void cart_lot_panel(int x, int y) {
         print("a key for each garden", x, y, CLR_LIGHT_GREY); y += 7;
         y = SCREEN_H - 23;
         print("-= gardens SPC seed", x, y, CLR_DARK_GREY); y += 7;
+        print("Q/E level TAB view", x, y, CLR_DARK_GREY);
+    } else if (bkind == 5) {
+        print("KASSEN", x, y, CLR_ORANGE); y += 9;
+        print(str("%s, seed %u", kslot.lit < 0 ? "any season" : kslot.lit ? "lit" : "unlit", kslot.seed), x, y, CLR_WHITE); y += 9;
+        print(ks_lit ? "lit: screens drawn" : "unlit (summer)", x, y, CLR_LIGHT_GREY); y += 7;
+        print(str("%d m of gutter", ksS.gutters), x, y, CLR_LIGHT_GREY); y += 7;
+        print(str("%d m2 glass", ksS.glassM2), x, y, CLR_LIGHT_GREY); y += 7;
+        print(str("basin %d m3", ksS.basinM3), x, y, CLR_LIGHT_GREY); y += 7;
+        print(ks_house ? "pickers live here" : "pickers in town", x, y, CLR_LIGHT_GREY); y += 7;
+        y = SCREEN_H - 23;
+        print("-= lit SPC seed", x, y, CLR_DARK_GREY); y += 7;
         print("Q/E level TAB view", x, y, CLR_DARK_GREY);
     }
 }

@@ -1,7 +1,7 @@
 # nk-land: the countryside, stamped in navkit's own cells
 
 STATUS: BUILDING (2026-11-24). The land half of the nk-build catalogue, in its own cart (`tools/carts/nk-land.c`).
-Five kinds: the **stolp farm**, the **polder**, the **pig farm**, the **slaughterhouse** and the **volkstuinen**. 200 of each clean; every norm proven able to fail.
+Six kinds: the **stolp farm**, the **polder**, the **pig farm**, the **slaughterhouse**, the **volkstuinen** and the **kassen**. 200 of each clean; every norm proven able to fail.
 
 The city cart ([nk-building-generator.md](nk-building-generator.md)) filled its top bar at 36 kinds. The
 countryside gets a cart of its own on the same bench: `runtime/nkbuild/bench.h` holds the map and its views
@@ -231,10 +231,54 @@ Proven able to fail (`neg39`), each alone:
 The bench learned a word here: an owner with no household and no business (a garden's member, a polder's
 farmer) used to read "of the ?" in the hover line; it is now a "holder".
 
+## The kassen (`runtime/nkbuild/kassen.h`, norms `nb_kassen`)
+
+A Westland tomato grower, now. One Venlo GLASSHOUSE (`RK_GLASSHOUSE`), 74 x 59 m, glass walls and a glass roof
+(the roof is the z 1 floor over it). The MIDDLE PATH across it, and either side the crop: rows of hanging
+GUTTERS (`GROW_GUTTER`, the plants), and between every two rows a PIPE RAIL, the heating pipes the picking
+trolleys run on (a floor material, `PIPE_RAIL`: 1,800 things would have been too many), each running out onto the
+middle path. The BOILER HOUSE (`RK_BOILER`: a `CHP_BOILER`, its `HEAT_BUFFER` outside) feeds a header of
+`HEAT_PIPE` along both edges of the middle path, which feeds every rail. Lit in winter: `GROW_LAMP`s over the
+rails, and the screens drawn over all the glass at night (`SCREENED_GLASS`). West of the glass the grower's block:
+the office, the canteen, the toilets, the changing room and the HYGIENE room (hand wash, boot bath) that is the
+crew's only way in; the PACKING HALL (`RK_PACKING`) the trolleys come into from the middle path, through a door no
+person uses; the COLD STORE and its dock for the auction's truck. East: the RAINWATER BASIN. The seed picks lit or
+not (`-`/`=` too), the basin's size, and whether the grower houses eight seasonal pickers on the nursery. Their
+house is judged as any home is: cook, cold, wash, wc, a bed each, a seat each at the table. Its first version
+seated four of the eight.
+
+**Glasshouse norms** (`nb_kassen`):
+- GLASS: every gutter is under glass.
+- TROLLEY: every gutter has a pipe rail beside it that runs out onto the middle path (a trolley runs along its
+  rail, not across), and the trolley (2 x 2) gets from the middle path into the packing hall.
+- HEAT: every pipe rail is joined to a boiler by the heating pipes.
+- SCREENS: a lit glasshouse has its screens drawn over all its glass, roof and walls, at night (the Dutch rule
+  for lit glasshouses keeps the light in). Only asked of a lit one.
+- BASIN: a rainwater basin of 500 m3 a hectare of glass (our rule, after what the Westland asks of its growers;
+  navkit's water is one level deep, so the basin is counted 3 m deep).
+- DOCK: a pallet (2 x 2) gets from the packing hall into the cold store, and the auction's truck (3 x 3) from the
+  road to the cold store's dock.
+- HYGIENE: nobody gets from outside into the glass without passing the hygiene room.
+
+Proven able to fail (`neg40`), each alone unless said:
+- a bay roofed with iron (glass)
+- a rail cut short of the middle path (trolley, and heat: the rail is the heating pipe)
+- the trolleys' door bricked up (trolley)
+- the heating pipe cut at the boiler house (heat: all 1,820 m)
+- a roof screen left open (screens)
+- most of the basin filled in (basin)
+- the dock bricked up (dock)
+- the cold store walled off from packing (dock)
+- a door from the packing hall into the glass (hygiene)
+
+200 nurseries clean.
+
+The wishlist's list of proposed materials was written out by hand and had already missed the pig farm's slatted
+floor; it now loops over every proposed material up to `NKP_MAT_END`.
+
 ## Next
 
-In this cart, proposed in order: greenhouses (the Westland, next); the PARK and the CAMPING moved over from the
-city cart; an orchard, a kinderboerderij, a dairy farm with a
+In this cart, proposed in order: the PARK and the CAMPING moved over from the city cart; an orchard, a kinderboerderij, a dairy farm with a
 milking parlour and cubicle shed, woods, heath and dunes, a nature reserve with a bird hide, a salt marsh on
 navkit's tides. Readings that fit the land: a season reading (frost, flooding, what grows when), a grazing
 reading (where animals can go, what keeps them in), a public-access reading (where a walker may go and where

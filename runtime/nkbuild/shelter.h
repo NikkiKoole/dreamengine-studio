@@ -119,12 +119,12 @@ static void shelter_build(Prefab *p, const ShelterLot *L) {
     gal_place(p, rg, kit, z, x1 - 5, Y(5), x1, Y(9), NB_WS, NK_WS_COUNTER, PL_WALL, 0, 0);
     gal_place(p, rg, kit, z, x1 - 5, Y(5), x1, Y(9), NB_WS, NK_WS_COUNTER, PL_WALL, 0, 0);
     gal_place(p, rg, kit, z, x1 - 5, Y(5), x1, Y(9), NB_FURN, NK_FURN_TAP, PL_WALL, 0, 0);
-    gal_place(p, rg, kit, z, x1 - 5, Y(5), x1, Y(9), NB_FURN, NKP_FURN_FRIDGE, PL_WALL, 0, 0);
+    gal_place(p, rg, kit, z, x1 - 5, Y(5), x1, Y(9), NB_FURN, NK_FURN_FRIDGE, PL_WALL, 0, 0);
     for (int k = 0; k < (seats > 50 ? 3 : 2); k++) gal_place(p, rg, gwc, z, x1 - 5, Y(11), x1, Y(lineY - 1), NB_FURN, NK_FURN_TOILET, PL_WALL, 0, 0);   // the cafe rule: 2, a 3rd past 50 seats
-    gal_place(p, rg, gwc, z, x1 - 5, Y(11), x1, Y(lineY - 1), NB_FURN, NKP_FURN_SINK, PL_WALL, 0, 0);
+    gal_place(p, rg, gwc, z, x1 - 5, Y(11), x1, Y(lineY - 1), NB_FURN, NK_FURN_SINK, PL_WALL, 0, 0);
     row_table(p, rg, staff, z, x0 + 3, Y(0), cx - 2, Y(3), 2);
-    pf_thing(p, NB_FURN, NK_FURN_TOILET, cx + 1, Y(0), z); pf_thing(p, NB_FURN, NKP_FURN_SINK, cx + 1, Y(2), z);
-    gal_place(p, rg, office, z, x1 - 5, Y(lineY + 1), x1, Y(D - 1), NB_FURN, NKP_FURN_DESK, PL_WALL, 0, 0);
+    pf_thing(p, NB_FURN, NK_FURN_TOILET, cx + 1, Y(0), z); pf_thing(p, NB_FURN, NK_FURN_SINK, cx + 1, Y(2), z);
+    gal_place(p, rg, office, z, x1 - 5, Y(lineY + 1), x1, Y(D - 1), NB_FURN, NK_FURN_DESK, PL_WALL, 0, 0);
     gal_place(p, rg, office, z, x1 - 5, Y(lineY + 1), x1, Y(D - 1), NB_FURN, NK_FURN_CHAIR, PL_ANY, 0, 0);
     if (p->npile < NB_MAXPILE) p->pile[p->npile++] = (NbPile){ cx + 4, Y(0), z, 2, 2 };
 
@@ -175,7 +175,7 @@ static void shelter_build(Prefab *p, const ShelterLot *L) {
         int need = (shl_beds[who] + 9) / 10; if (need < 1) need = 1;
         for (int k = 0; k < need; k++) gal_place(p, rg, san, z, sa, Y(0), sb, Y(3), NB_FURN, NK_FURN_TOILET, PL_WALL, 0, 0);
         for (int k = 0; k < need; k++) gal_place(p, rg, san, z, sa, Y(0), sb, Y(3), NB_FURN, NKP_FURN_SHOWER, PL_WALL, 0, 0);
-        gal_place(p, rg, san, z, sa, Y(0), sb, Y(3), NB_FURN, NKP_FURN_SINK, PL_WALL, 0, 0);
+        gal_place(p, rg, san, z, sa, Y(0), sb, Y(3), NB_FURN, NK_FURN_SINK, PL_WALL, 0, 0);
     }
     // roof
     for (int y = yB; y <= yF; y++) for (int x = x0 - 1; x <= x1 + 1; x++) { NbCell *c = pf_at(p, x, y, 2); c->flags |= NB_FLOOR; c->floorMat = mCon; }

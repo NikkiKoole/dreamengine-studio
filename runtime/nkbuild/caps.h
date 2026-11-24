@@ -6,8 +6,9 @@
 // by what its people can do there, not by what its rooms are called.
 //
 // Three layers, all named so the wishlist can say which is which:
-//   BUILT    nb_capflags(): navkit's real per-cell bits today (CAP_PREP_SURFACE, CAP_WATER_SOURCE),
-//            exactly as furniture.c / workshops.c write them.
+//   BUILT    nb_capflags(): navkit's real per-cell bits today (CAP_PREP_SURFACE ... CAP_SELLING, 16 bits
+//            since navkit 2e16c42e), exactly as furniture.c / workshops.c write them. nb_cap_built()
+//            says which station-model capability a bit stands for: those are off the wishlist.
 //   PLANNED  NK_CAP_* from the spec (heat, flat surface, seating, sleeping...), with levels.
 //   PROPOSED NKP_CAP_* what 1999 needs that the spec lacks (cold storage, washing, toilet, selling,
 //            display). Plus one field the spec lacks: PLACES (a double bed sleeps 2, a sofa seats 3).
@@ -36,7 +37,31 @@ static const char *nb_cap_name(int c) {
 static int nb_capflags(int kind, int type) {
     if (kind == NB_ANIMAL) return 0;
     if (kind == NB_WS) return type == NK_WS_COUNTER ? NK_CAPF_PREP_SURFACE : 0;
-    return type == NK_FURN_TABLE ? NK_CAPF_PREP_SURFACE : type == NK_FURN_TAP ? NK_CAPF_WATER_SOURCE : 0;
+    switch (type) {
+        case NK_FURN_LEAF_PILE: case NK_FURN_GRASS_PILE: case NK_FURN_PLANK_BED: case NK_FURN_DOUBLE_BED: return NK_CAPF_SLEEPING;
+        case NK_FURN_CHAIR: case NK_FURN_SOFA: return NK_CAPF_SEATING;
+        case NK_FURN_TOILET: return NK_CAPF_TOILET;
+        case NK_FURN_TABLE: return NK_CAPF_PREP_SURFACE | NK_CAPF_FLAT_SURFACE;
+        case NK_FURN_TAP: return NK_CAPF_WATER_SOURCE;
+        case NK_FURN_HEAT_GRATE: case NK_FURN_FIRE_BARREL: return NK_CAPF_HEAT;
+        case NK_FURN_SINK: return NK_CAPF_WASHING | NK_CAPF_WATER_SOURCE;
+        case NK_FURN_FRIDGE: return NK_CAPF_COLD_STORAGE;
+        case NK_FURN_DESK: return NK_CAPF_FLAT_SURFACE;
+        case NK_FURN_SHELF: return NK_CAPF_DISPLAY;
+        case NK_FURN_TILL: return NK_CAPF_SELLING;
+    }
+    return 0;
+}
+// the built bit a station-model capability is in navkit's code as (0: planned or proposed only)
+static int nb_cap_built(int cap) {
+    switch (cap) {
+        case NK_CAP_HEAT_SOURCE: return NK_CAPF_HEAT;          case NK_CAP_WATER_SOURCE: return NK_CAPF_WATER_SOURCE;
+        case NK_CAP_FLAT_SURFACE: return NK_CAPF_FLAT_SURFACE; case NK_CAP_SEATING: return NK_CAPF_SEATING;
+        case NK_CAP_SLEEPING: return NK_CAPF_SLEEPING;         case NKP_CAP_COLD_STORAGE: return NK_CAPF_COLD_STORAGE;
+        case NKP_CAP_WASHING: return NK_CAPF_WASHING;          case NKP_CAP_TOILET: return NK_CAPF_TOILET;
+        case NKP_CAP_DISPLAY: return NK_CAPF_DISPLAY;          case NKP_CAP_SELLING: return NK_CAPF_SELLING;
+    }
+    return 0;
 }
 
 // what a def provides in the station model (levels from the spec's table; 1999 things at level 2)
@@ -58,18 +83,18 @@ static int nb_caps(int kind, int type, NbCap *o) {
     } else switch (type) {
         case NK_FURN_LEAF_PILE: case NK_FURN_GRASS_PILE: C(NK_CAP_SLEEPING, 1, 1); break;
         case NK_FURN_PLANK_BED: C(NK_CAP_SLEEPING, 2, 1); break;
-        case NKP_FURN_DOUBLE_BED: C(NK_CAP_SLEEPING, 2, 2); break;
+        case NK_FURN_DOUBLE_BED: C(NK_CAP_SLEEPING, 2, 2); break;
         case NK_FURN_CHAIR: C(NK_CAP_SEATING, 2, 1); break;
-        case NKP_FURN_SOFA: C(NK_CAP_SEATING, 2, 3); break;
+        case NK_FURN_SOFA: C(NK_CAP_SEATING, 2, 3); break;
         case NK_FURN_TABLE: C(NK_CAP_FLAT_SURFACE, 1, 1); break;
-        case NKP_FURN_DESK: C(NK_CAP_FLAT_SURFACE, 1, 1); break;
+        case NK_FURN_DESK: C(NK_CAP_FLAT_SURFACE, 1, 1); break;
         case NK_FURN_TAP: C(NK_CAP_WATER_SOURCE, 2, 1); break;
-        case NKP_FURN_SINK: C(NK_CAP_WATER_SOURCE, 2, 1); C(NKP_CAP_WASHING, 1, 1); break;
+        case NK_FURN_SINK: C(NK_CAP_WATER_SOURCE, 2, 1); C(NKP_CAP_WASHING, 1, 1); break;
         case NKP_FURN_BATH: C(NKP_CAP_WASHING, 2, 1); break;
         case NK_FURN_TOILET: C(NKP_CAP_TOILET, 2, 1); break;
-        case NKP_FURN_FRIDGE: C(NKP_CAP_COLD_STORAGE, 2, 1); break;
-        case NKP_FURN_TILL: C(NKP_CAP_SELLING, 2, 1); break;          // one customer at a time: a queue
-        case NKP_FURN_SHELF: C(NKP_CAP_DISPLAY, 2, 1); break;
+        case NK_FURN_FRIDGE: C(NKP_CAP_COLD_STORAGE, 2, 1); break;
+        case NK_FURN_TILL: C(NKP_CAP_SELLING, 2, 1); break;          // one customer at a time: a queue
+        case NK_FURN_SHELF: C(NKP_CAP_DISPLAY, 2, 1); break;
         case NKP_FURN_CRATE: C(NKP_CAP_DISPLAY, 1, 1); break;
         case NKP_FURN_OVEN: C(NK_CAP_HEAT_SOURCE, 3, 1); break;       // a baker's oven: heat 3, like a kiln
         case NKP_FURN_FRYER: C(NK_CAP_HEAT_SOURCE, 2, 1); break;
@@ -200,7 +225,7 @@ static NbHomeScore nb_homes(const Prefab *p) {
 static void nb_wish_caps(const Prefab *p) {
     for (int i = 0; i < p->nthing; i++) {
         NbCap c[4]; int n = nb_caps(p->thing[i].kind, p->thing[i].type, c);
-        for (int k = 0; k < n; k++) nb_wish_add(NK_IS_PROPOSED(c[k].cap) ? "cap" : "cap planned", nb_cap_name(c[k].cap));
+        for (int k = 0; k < n; k++) if (!nb_cap_built(c[k].cap)) nb_wish_add(NK_IS_PROPOSED(c[k].cap) ? "cap" : "cap planned", nb_cap_name(c[k].cap));
     }
 }
 #endif

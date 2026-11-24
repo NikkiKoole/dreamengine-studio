@@ -76,12 +76,12 @@ static void kassen_build(Prefab *p, const KsLot *L) {
       pf_door(p, 5, 12, 0, 0, 0); pf_door(p, 15, 12, 0, 0, 0); pf_door(p, 5, 15, 0, 0, 0); pf_door(p, 11, 15, 0, 0, 0);
       pf_door(p, 16, 20, 0, 0, 0); pf_door(p, X0, 20, 0, 0, 0);                     // changing, the wash, the glass
       gal_window(p, 2, 8, 0); gal_window(p, 6, 4, 0); gal_window(p, 16, 4, 0);
-      pf_thing(p, NB_FURN, NKP_FURN_DESK, 3, 5, 0); pf_thing(p, NB_FURN, NK_FURN_CHAIR, 4, 5, 0);
-      pf_thing(p, NB_FURN, NK_FURN_TAP, 22, 5, 0); pf_thing(p, NB_FURN, NKP_FURN_FRIDGE, 22, 6, 0);
+      pf_thing(p, NB_FURN, NK_FURN_DESK, 3, 5, 0); pf_thing(p, NB_FURN, NK_FURN_CHAIR, 4, 5, 0);
+      pf_thing(p, NB_FURN, NK_FURN_TAP, 22, 5, 0); pf_thing(p, NB_FURN, NK_FURN_FRIDGE, 22, 6, 0);
       row_table(p, rg, ca, 0, 10, 6, 21, 11, 12);
-      pf_thing(p, NB_FURN, NK_FURN_TOILET, 3, 16, 0); pf_thing(p, NB_FURN, NK_FURN_TOILET, 3, 19, 0); pf_thing(p, NB_FURN, NKP_FURN_SINK, 6, 23, 0);
+      pf_thing(p, NB_FURN, NK_FURN_TOILET, 3, 16, 0); pf_thing(p, NB_FURN, NK_FURN_TOILET, 3, 19, 0); pf_thing(p, NB_FURN, NK_FURN_SINK, 6, 23, 0);
       for (int y = 16; y <= 23; y++) pf_thing(p, NB_FURN, NKP_FURN_LOCKER, 8, y, 0);
-      pf_thing(p, NB_FURN, NKP_FURN_SINK, 22, 16, 0); pf_thing(p, NB_FURN, NKP_FURN_SINK, 22, 23, 0);   // the hand wash (the boot bath at the door)
+      pf_thing(p, NB_FURN, NK_FURN_SINK, 22, 16, 0); pf_thing(p, NB_FURN, NK_FURN_SINK, 22, 23, 0);   // the hand wash (the boot bath at the door)
       for (int y = 4; y <= 24; y++) for (int x = 2; x <= X0; x++) { NbCell *c = pf_at(p, x, y, 1); c->flags |= NB_FLOOR; c->floorMat = NK_MAT_IRON; } }
     // ---- the packing hall (the trolleys' door: no person uses it), the cold store, the dock ----
     { int pk = pf_room(p, RK_PACKING, u, 0), cs = pf_room(p, RK_COLD, u, 0);

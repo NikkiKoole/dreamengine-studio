@@ -23,7 +23,7 @@ enum { VC_IN_USE, VC_VACANT, VC_BROKEN, VC_SQUAT, VC_ANTIKRAAK, VC_COUNT };
 static const char *vc_name(int v) { static const char *n[] = { "in use", "vacant", "broken into", "squatted", "anti-kraak" }; return v >= 0 && v < VC_COUNT ? n[v] : "?"; }
 static int vc_stage, vc_fx = -1, vc_fy = -1, vc_unit, vc_room, vc_boarded;   // (the cart's panel, the tests)
 
-static int vc_fixture(int type) { return type == NK_FURN_TOILET || type == NKP_FURN_SINK || type == NKP_FURN_BATH || type == NKP_FURN_SHOWER || type == NK_FURN_TAP ||
+static int vc_fixture(int type) { return type == NK_FURN_TOILET || type == NK_FURN_SINK || type == NKP_FURN_BATH || type == NKP_FURN_SHOWER || type == NK_FURN_TAP ||
                                          (nb_blocking(NB_FURN, type) && type != NKP_FURN_CAR && type != NKP_FURN_TENT && type != NKP_FURN_CRATE); }   // (a counter, a shelf: built in; they can split a room from the next)
 static int vc_outside(const Prefab *p, int x, int y, int z) {   // open air: off the plan, or ground no room claims, or an open-air room
     if (!pf_in(p, x, y, z)) return 1;
@@ -150,7 +150,7 @@ static NbSquatScore nb_squat(const Prefab *p) {
     s.squats = 1; for (int c = 0; c < SQ_COUNT; c++) s.need[c] = 1;
     int r = vc_room, u = vc_unit;
     for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; if (p->c[t->z][t->y][t->x].room != r) continue;
-        if (t->type == NKP_FURN_MATTRESS || t->type == NK_FURN_PLANK_BED || t->type == NKP_FURN_DOUBLE_BED) s.can[SQ_BED] = 1;
+        if (t->type == NKP_FURN_MATTRESS || t->type == NK_FURN_PLANK_BED || t->type == NK_FURN_DOUBLE_BED) s.can[SQ_BED] = 1;
         if (t->type == NK_FURN_TABLE) s.can[SQ_TABLE] = 1; if (t->type == NK_FURN_CHAIR) s.can[SQ_CHAIR] = 1; }
     s.can[SQ_LOCK] = vc_fx >= 0 && p->c[0][vc_fy][vc_fx].lock == u;
     memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d); nb_hour = 23; nb_walk(p, u, WALK_ALL_EDGES); nb_hour = -1;

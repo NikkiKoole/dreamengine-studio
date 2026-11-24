@@ -43,7 +43,7 @@ static int sc_class(Prefab *p, int u, int z, int a, int b, int yw, int dir, int 
         pf_thing(p, NB_FURN, NK_FURN_TABLE, x, SC_R(2), z); pf_thing(p, NB_FURN, NK_FURN_TABLE, x, SC_R(5), z);
         for (int d = 1; d <= 6; d += (d == 1 || d == 4) ? 2 : 1) if (d != 2 && d != 5) pf_thing(p, NB_FURN, NK_FURN_CHAIR, x, SC_R(d), z);
     }
-    pf_thing(p, NB_FURN, NKP_FURN_DESK, b, SC_R(4), z);   // the teacher's (a chair by a desk would read as a guest seat at no table)
+    pf_thing(p, NB_FURN, NK_FURN_DESK, b, SC_R(4), z);   // the teacher's (a chair by a desk would read as a guest seat at no table)
     if (nursery) { pf_door(p, b, SC_R(0), z, u, 1); pf_at(p, b, SC_R(0), z)->flags |= NB_ESCAPE; sc_hours(p, b, SC_R(0), z, 8, 16); sc_nurseries++; sc_kleuters += 24; }
     else { sc_classes++; sc_pupils += 28; }
     return r;
@@ -93,7 +93,7 @@ static void school_build(Prefab *p, const SchoolLot *L) {
                 pf_door(p, kA[k] + 9, yN + 6, 0, 0, 0); pf_door(p, kA[k] + 12, yN + 6, 0, 0, 0);
                 pf_thing(p, NB_FURN, NK_FURN_TOILET, t0, yN + 1, 0); pf_thing(p, NB_FURN, NK_FURN_TOILET, t0, yN + 2, 0);
                 pf_thing(p, NB_FURN, NK_FURN_TOILET, t0, yN + 3, 0); pf_thing(p, NB_FURN, NK_FURN_TOILET, t0 + 1, yN + 1, 0);
-                pf_thing(p, NB_FURN, NKP_FURN_SINK, t0 + 1, yN + 3, 0); sc_toilets += 4;
+                pf_thing(p, NB_FURN, NK_FURN_SINK, t0 + 1, yN + 3, 0); sc_toilets += 4;
             }
             sc_fill(p, hall, 0, px0, yN + 1, px1, yN + 8, NK_MAT_CONCRETE);   // the passage, open to the corridor
             pf_wall(p, px1 + 1, yN + 1, 0, mB); for (int d = 1; d <= 7; d++) pf_wall(p, px1 + 1, yN + d, 0, mB);
@@ -140,21 +140,21 @@ static void school_build(Prefab *p, const SchoolLot *L) {
                 pf_door(p, dx, ySo, z, lock, 0);
                 if (kk != RK_STAIR && kk != RK_WC && kk != RK_STORAGE) for (int xx = a_; xx <= b_; xx++) gal_window(p, xx, yS, z);
                 if (kk == RK_STAIR) pf_stair(p, a_, ySo + 1, 0, z, F - 1, r);
-                else if (kk == RK_OFFICE) { pf_thing(p, NB_FURN, NKP_FURN_DESK, a_ + 1, yS - 2, z); pf_thing(p, NB_FURN, NK_FURN_CHAIR, a_ + 1, yS - 3, z); pf_thing(p, NB_FURN, NKP_FURN_SHELF, b_, ySo + 1, z); }
+                else if (kk == RK_OFFICE) { pf_thing(p, NB_FURN, NK_FURN_DESK, a_ + 1, yS - 2, z); pf_thing(p, NB_FURN, NK_FURN_CHAIR, a_ + 1, yS - 3, z); pf_thing(p, NB_FURN, NK_FURN_SHELF, b_, ySo + 1, z); }
                 else if (kk == RK_STAFF) {   // a seat at the table for every teacher, the coffee corner
                     int t = (sc_teachers + 1) / 2;
                     for (int j = 0; j < t; j++) { int tx = a_ + 1 + j; pf_thing(p, NB_FURN, NK_FURN_TABLE, tx, ySo + 4, z); pf_thing(p, NB_FURN, NK_FURN_CHAIR, tx, ySo + 3, z); pf_thing(p, NB_FURN, NK_FURN_CHAIR, tx, ySo + 5, z); }
-                    pf_thing(p, NB_WS, NK_WS_COUNTER, b_, yS - 1, z); pf_thing(p, NB_FURN, NK_FURN_TAP, b_ - 1, yS - 1, z); pf_thing(p, NB_FURN, NKP_FURN_FRIDGE, a_, yS - 1, z);
+                    pf_thing(p, NB_WS, NK_WS_COUNTER, b_, yS - 1, z); pf_thing(p, NB_FURN, NK_FURN_TAP, b_ - 1, yS - 1, z); pf_thing(p, NB_FURN, NK_FURN_FRIDGE, a_, yS - 1, z);
                 }
-                else if (k == -RK_WC) { pf_thing(p, NB_FURN, NK_FURN_TOILET, a_, yS - 1, z); pf_thing(p, NB_FURN, NKP_FURN_SINK, b_, yS - 1, z); }
+                else if (k == -RK_WC) { pf_thing(p, NB_FURN, NK_FURN_TOILET, a_, yS - 1, z); pf_thing(p, NB_FURN, NK_FURN_SINK, b_, yS - 1, z); }
                 else if (kk == RK_WC) {      // the pupils' toilets: a row along the back wall, two sinks
                     for (int xx = a_; xx <= b_; xx++) { pf_thing(p, NB_FURN, NK_FURN_TOILET, xx, yS - 1, z); sc_toilets++; }
-                    pf_thing(p, NB_FURN, NKP_FURN_SINK, a_, ySo + 3, z); if (b_ > a_) pf_thing(p, NB_FURN, NKP_FURN_SINK, b_, ySo + 3, z);
+                    pf_thing(p, NB_FURN, NK_FURN_SINK, a_, ySo + 3, z); if (b_ > a_) pf_thing(p, NB_FURN, NK_FURN_SINK, b_, ySo + 3, z);
                 }
                 else if (kk == RK_STORAGE) { if (p->npile < NB_MAXPILE) p->pile[p->npile++] = (NbPile){ a_, yS - 2, z, b_ - a_ + 1, 1 }; }
                 else if (kk == RK_GYM) { pf_thing(p, NB_FURN, NKP_FURN_BENCH, a_, yS - 1, z); pf_thing(p, NB_FURN, NKP_FURN_BENCH, b_, yS - 1, z); }
                 else if (kk == RK_LIBRARY) {
-                    for (int xx = a_; xx <= b_; xx++) if (xx != dx) pf_thing(p, NB_FURN, NKP_FURN_SHELF, xx, ySo + 1, z);
+                    for (int xx = a_; xx <= b_; xx++) if (xx != dx) pf_thing(p, NB_FURN, NK_FURN_SHELF, xx, ySo + 1, z);
                     for (int j = 0; j + 1 < (b_ - a_) / 2 && j < 4; j++) { int tx = a_ + 1 + j * 2; pf_thing(p, NB_FURN, NK_FURN_TABLE, tx, yS - 3, z); pf_thing(p, NB_FURN, NK_FURN_CHAIR, tx, yS - 2, z); pf_thing(p, NB_FURN, NK_FURN_CHAIR, tx, yS - 4, z); }
                 }
             }
@@ -173,7 +173,7 @@ static void school_build(Prefab *p, const SchoolLot *L) {
           sc_fill(p, cr, 0, a, yN + 14, b, yS - 1, NK_MAT_CONCRETE);
           pf_door(p, a + 3, yN + 13, 0, 0, 0);
           pf_thing(p, NB_FURN, NKP_FURN_SHOWER, a, yS - 1, 0); pf_thing(p, NB_FURN, NKP_FURN_SHOWER, a + 1, yS - 1, 0);
-          pf_thing(p, NB_FURN, NK_FURN_TOILET, b, yS - 1, 0); pf_thing(p, NB_FURN, NKP_FURN_SINK, b, yS - 3, 0);
+          pf_thing(p, NB_FURN, NK_FURN_TOILET, b, yS - 1, 0); pf_thing(p, NB_FURN, NK_FURN_SINK, b, yS - 3, 0);
           pf_thing(p, NB_FURN, NKP_FURN_BENCH, a, yN + 15, 0); pf_thing(p, NB_FURN, NKP_FURN_BENCH, a + 1, yN + 15, 0);
       }
       gal_vwall(p, gx0 + 7, yN + 14, yS - 1, 0, mB);

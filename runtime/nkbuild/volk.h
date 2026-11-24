@@ -64,7 +64,7 @@ static void volk_build(Prefab *p, const VtLot *L) {
         pf_door(p, dx, dy, 0, u, 0);
         gal_window(p, left ? sx1 : sx0, sy0 + 1 + ih / 2, 0);
         pf_thing(p, NB_FURN, NK_FURN_CHAIR, sx0 + 1, back[r] ? sy1 - 1 : sy0 + 1, 0);
-        pf_thing(p, NB_FURN, NKP_FURN_SHELF, sx1 - 1, back[r] ? sy1 - 1 : sy0 + 1, 0);
+        pf_thing(p, NB_FURN, NK_FURN_SHELF, sx1 - 1, back[r] ? sy1 - 1 : sy0 + 1, 0);
         for (int y = sy0; y <= sy1; y++) for (int x = sx0; x <= sx1; x++) { NbCell *q = pf_at(p, x, y, 1); q->flags |= NB_FLOOR; q->floorMat = mW; }
         // the path from the gate to the shed, the terrace at its door, the bench
         int ty = back[r] ? sy0 - 1 : sy1 + 1;   // the terrace in front of the shed's door
@@ -102,10 +102,10 @@ static void volk_build(Prefab *p, const VtLot *L) {
       pf_door(p, 14, 58, 0, NB_BLDKEY + g, 0); pf_door(p, 6, 61, 0, 0, 0); pf_door(p, 11, 61, 0, 0, 0);
       gal_window(p, 14, 56, 0); gal_window(p, 6, 55, 0); gal_window(p, 10, 55, 0);
       for (int x = 4; x <= 7; x++) pf_thing(p, NB_FURN, NKP_FURN_BAR_COUNTER, x, 56, 0);
-      pf_thing(p, NB_FURN, NK_FURN_TAP, 4, 57, 0); pf_thing(p, NB_FURN, NKP_FURN_FRIDGE, 4, 58, 0);
+      pf_thing(p, NB_FURN, NK_FURN_TAP, 4, 57, 0); pf_thing(p, NB_FURN, NK_FURN_FRIDGE, 4, 58, 0);
       row_table(p, rg, kt, 0, 8, 57, 13, 60, 6);
-      pf_thing(p, NB_FURN, NK_FURN_TOILET, 4, 65, 0); pf_thing(p, NB_FURN, NKP_FURN_SINK, 7, 65, 0);
-      for (int x = 9; x <= 13; x++) pf_thing(p, NB_FURN, NKP_FURN_SHELF, x, 65, 0);
+      pf_thing(p, NB_FURN, NK_FURN_TOILET, 4, 65, 0); pf_thing(p, NB_FURN, NK_FURN_SINK, 7, 65, 0);
+      for (int x = 9; x <= 13; x++) pf_thing(p, NB_FURN, NK_FURN_SHELF, x, 65, 0);
       for (int y = 55; y <= 66; y++) for (int x = 3; x <= 14; x++) { NbCell *q = pf_at(p, x, y, 1); q->flags |= NB_FLOOR; q->floorMat = NK_MAT_SLATE; } }
     // ---- the manure heap, by the main path where the truck can tip it ----
     vt_heap = p->npile;
@@ -176,7 +176,7 @@ static NbVolkScore nb_volk(const Prefab *p) {
           if (p->room[r].cells > 12) big++;
           int u = p->room[r].unit; if (u > 0 && u < 512 && ++sheds[u] == 2) two++; }
       for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; int r = p->c[t->z][t->y][t->x].room; if (!r || p->room[r].kind != RK_GARDENSHED || t->kind != NB_FURN) continue;
-          if (t->type == NK_FURN_PLANK_BED || t->type == NKP_FURN_DOUBLE_BED || t->type == NKP_FURN_MATTRESS || t->type == NK_FURN_LEAF_PILE || t->type == NK_FURN_GRASS_PILE) beds++; }
+          if (t->type == NK_FURN_PLANK_BED || t->type == NK_FURN_DOUBLE_BED || t->type == NKP_FURN_MATTRESS || t->type == NK_FURN_LEAF_PILE || t->type == NK_FURN_GRASS_PILE) beds++; }
       s.can[VT_SHEDS] = !big && !two; s.can[VT_NIGHTS] = !beds;
       if (big) { snprintf(m, sizeof m, "%d sheds over 12 m2", big); nb_note(NF_NORM, m); }
       if (two) { snprintf(m, sizeof m, "%d gardens with two sheds", two); nb_note(NF_NORM, m); }

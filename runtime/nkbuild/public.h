@@ -158,7 +158,7 @@ static void public_build(Prefab *p, const PubLot *L) {
               for (int x = d; x <= d + 1; x++) { pf_door(p, x, Z0 + rd, 0, NB_BLDKEY + 8, 1); if (p->nhours < 64) p->hours[p->nhours++] = (NbHours){ (int8_t)x, (int8_t)(Z0 + rd), 0, 9, 18 }; }
               if (hostile) for (int x = d; x <= d + 1; x++) { pf_door(p, x, Z0, 0, NB_BLDKEY + 8, 1); if (p->nhours < 64) p->hours[p->nhours++] = (NbHours){ (int8_t)x, (int8_t)Z0, 0, 9, 18 }; }   // the night grille
           } else for (int x = d; x <= d + 1; x++) { pf_door(p, x, Z0, 0, NB_BLDKEY + 8, 1); if (p->nhours < 64) p->hours[p->nhours++] = (NbHours){ (int8_t)x, (int8_t)Z0, 0, 9, 18 }; }
-          pf_thing(p, NB_FURN, NKP_FURN_SHELF, a, Z1 - 1, 0); pf_thing(p, NB_FURN, NKP_FURN_SHELF, b, Z1 - 1, 0); pf_thing(p, NB_FURN, NKP_FURN_TILL, d, Z0 + rd + 3, 0);
+          pf_thing(p, NB_FURN, NK_FURN_SHELF, a, Z1 - 1, 0); pf_thing(p, NB_FURN, NK_FURN_SHELF, b, Z1 - 1, 0); pf_thing(p, NB_FURN, NK_FURN_TILL, d, Z0 + rd + 3, 0);
       }
       for (int y = Z0; y <= Z1; y++) for (int x = x0; x <= x1; x++) { NbCell *c = pf_at(p, x, y, 1); c->flags |= NB_FLOOR; c->floorMat = mC; } }
     // ---- the railway dike and the tunneltje ----

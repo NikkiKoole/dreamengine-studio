@@ -90,13 +90,13 @@ static void market_build(Prefab *p, const MarketLot *L) {
         if (r == staff) { row_table(p, rg, staff, z, a, yB + 1, b, yB + 4, 4);
             gal_place(p, rg, staff, z, a, yB + 1, b, yB + 4, NB_WS, NK_WS_COUNTER, PL_WALL, 0, 0);
             gal_place(p, rg, staff, z, a, yB + 1, b, yB + 4, NB_FURN, NK_FURN_TAP, PL_WALL, 0, 0);
-            gal_place(p, rg, staff, z, a, yB + 1, b, yB + 4, NB_FURN, NKP_FURN_FRIDGE, PL_WALL, 0, 0); }
+            gal_place(p, rg, staff, z, a, yB + 1, b, yB + 4, NB_FURN, NK_FURN_FRIDGE, PL_WALL, 0, 0); }
         else if (r == wc) { gal_place(p, rg, wc, z, a, yB + 1, b, yB + 4, NB_FURN, NK_FURN_TOILET, PL_WALL, 0, 0);
-            gal_place(p, rg, wc, z, a, yB + 1, b, yB + 4, NB_FURN, NKP_FURN_SINK, PL_WALL, 0, 0); }
-        else { gal_place(p, rg, office, z, a, yB + 1, b, yB + 4, NB_FURN, NKP_FURN_DESK, PL_WALL, 0, 0);
+            gal_place(p, rg, wc, z, a, yB + 1, b, yB + 4, NB_FURN, NK_FURN_SINK, PL_WALL, 0, 0); }
+        else { gal_place(p, rg, office, z, a, yB + 1, b, yB + 4, NB_FURN, NK_FURN_DESK, PL_WALL, 0, 0);
             gal_place(p, rg, office, z, a, yB + 1, b, yB + 4, NB_FURN, NK_FURN_CHAIR, PL_ANY, 0, 0); }
     }
-    for (int i = 0; i < 3; i++) gal_place(p, rg, cold, z, cx0, yB + 1, xb, yB + 4, NB_FURN, NKP_FURN_FRIDGE, PL_WALL, 0, 0);
+    for (int i = 0; i < 3; i++) gal_place(p, rg, cold, z, cx0, yB + 1, xb, yB + 4, NB_FURN, NK_FURN_FRIDGE, PL_WALL, 0, 0);
     if (p->npile < NB_MAXPILE) p->pile[p->npile++] = (NbPile){ cx0 + 1, yB + 2, z, 2, 2 };
     for (int x = sx; x + 1 < cx0 - 1; x += 3)
         if ((x + 1 < ld || x > ld + 1) && p->npile < NB_MAXPILE) p->pile[p->npile++] = (NbPile){ x, yB + 1, z, 2, 2 };
@@ -108,8 +108,8 @@ static void market_build(Prefab *p, const MarketLot *L) {
     market_gondolas = 0;
     if (gy1 >= gy0 + 2) {
         for (int y = gy0; y <= gy1; y++) {
-            pf_thing(p, NB_FURN, produceFar ? NKP_FURN_CRATE : NKP_FURN_SHELF, xa, y, z);   // the far side
-            pf_thing(p, NB_FURN, produceFar ? NKP_FURN_SHELF : NKP_FURN_CRATE, xb, y, z);   // the entrance side
+            pf_thing(p, NB_FURN, produceFar ? NKP_FURN_CRATE : NK_FURN_SHELF, xa, y, z);   // the far side
+            pf_thing(p, NB_FURN, produceFar ? NK_FURN_SHELF : NKP_FURN_CRATE, xb, y, z);   // the entrance side
         }
         if (p->npile + 2 < NB_MAXPILE) { p->pile[p->npile++] = (NbPile){ xa, gy0, z, 1, gy1 - gy0 + 1 };
                                           p->pile[p->npile++] = (NbPile){ xb, gy0, z, 1, gy1 - gy0 + 1 }; }
@@ -119,7 +119,7 @@ static void market_build(Prefab *p, const MarketLot *L) {
             int aisle = aisleW + (extra > 0 ? 1 : 0); if (extra > 0) extra--;
             x += aisle;
             if (g == k) break;
-            for (int y = gy0; y <= gy1; y++) { pf_thing(p, NB_FURN, NKP_FURN_SHELF, x, y, z); pf_thing(p, NB_FURN, NKP_FURN_SHELF, x + 1, y, z); }
+            for (int y = gy0; y <= gy1; y++) { pf_thing(p, NB_FURN, NK_FURN_SHELF, x, y, z); pf_thing(p, NB_FURN, NK_FURN_SHELF, x + 1, y, z); }
             if (p->npile < NB_MAXPILE) p->pile[p->npile++] = (NbPile){ x, gy0, z, 2, gy1 - gy0 + 1 };
             market_gondolas++;
             x += 2;

@@ -33,7 +33,7 @@ static void mr_kindergarten(Prefab *p, NbRng *rg, int kx0, int ky0) {
     for (int y = ky0 + 4; y < y1; y++) for (int x = kx0 + 1; x <= kx0 + 5; x++) pf_floor(p, x, y, 0, NK_MAT_OAK, kit);
     gal_vwall(p, kx0 + 6, ky0 + 3, y1, 0, mB); pf_door(p, kx0 + 3, ky0 + 3, 0, u, 0);
     pf_thing(p, NB_WS, NK_WS_STOVE, kx0 + 1, ky0 + 4, 0); pf_thing(p, NB_WS, NK_WS_COUNTER, kx0 + 2, ky0 + 4, 0);
-    pf_thing(p, NB_FURN, NKP_FURN_SINK, kx0 + 5, ky0 + 4, 0); pf_thing(p, NB_FURN, NKP_FURN_FRIDGE, kx0 + 5, ky0 + 5, 0);
+    pf_thing(p, NB_FURN, NK_FURN_SINK, kx0 + 5, ky0 + 4, 0); pf_thing(p, NB_FURN, NK_FURN_FRIDGE, kx0 + 5, ky0 + 5, 0);
     for (int g = 0; g < 2; g++) {
         int a = g ? kx0 + 15 : kx0 + 7, b = g ? x1 - 1 : kx0 + 13;
         int gr = pf_room(p, RK_NURSERY, u, 0);
@@ -43,7 +43,7 @@ static void mr_kindergarten(Prefab *p, NbRng *rg, int kx0, int ky0) {
         gal_windows(p, a, b, y1, 0, 2);
         gal_door(p, a + 3, y1, 0);                 // out to the play yard (after the windows: a window must not take its place)
         row_table(p, rg, gr, 0, a, ky0 + 4, b, y1 - 1, 4); row_table(p, rg, gr, 0, a, ky0 + 4, b, y1 - 1, 4);
-        pf_thing(p, NB_FURN, NK_FURN_TOILET, b, ky0 + 4, 0); pf_thing(p, NB_FURN, NKP_FURN_SINK, b, ky0 + 5, 0);
+        pf_thing(p, NB_FURN, NK_FURN_TOILET, b, ky0 + 4, 0); pf_thing(p, NB_FURN, NK_FURN_SINK, b, ky0 + 5, 0);
         for (int k = 0; k < 3; k++) gal_place(p, rg, gr, 0, a, ky0 + 4, b, y1 - 1, NB_FURN, NKP_FURN_MATTRESS, PL_WALL, 0, 0);
     }
     // the play yard: fenced, reached only through the group rooms
@@ -67,9 +67,9 @@ static void mr_gastronom(Prefab *p, NbRng *rg, int gx0, int gy0) {
     pf_door(p, x1 - 3, gy0, 0, u, 0);              // the back door, on the courtyard: deliveries
     int dx = (gx0 + x1) / 2; pf_door(p, dx, y1, 0, u, 1); if (p->nhours < 64) p->hours[p->nhours++] = (NbHours){ dx, y1, 0, 8, 20 };
     for (int x = gx0 + 1; x < x1; x += 3) if (x != dx) gal_window(p, x, y1, 0);
-    for (int x = gx0 + 2; x <= x1 - 2; x++) pf_thing(p, NB_FURN, NKP_FURN_SHELF, x, gy0 + 6, 0);   // the shelves behind the counter
-    pf_thing(p, NB_WS, NK_WS_COUNTER, gx0 + 4, gy0 + 8, 0); pf_thing(p, NB_FURN, NKP_FURN_TILL, gx0 + 5, gy0 + 8, 0);
-    pf_thing(p, NB_FURN, NK_FURN_TOILET, gx0 + 1, gy0 + 1, 0); pf_thing(p, NB_FURN, NKP_FURN_SINK, gx0 + 1, gy0 + 2, 0);
+    for (int x = gx0 + 2; x <= x1 - 2; x++) pf_thing(p, NB_FURN, NK_FURN_SHELF, x, gy0 + 6, 0);   // the shelves behind the counter
+    pf_thing(p, NB_WS, NK_WS_COUNTER, gx0 + 4, gy0 + 8, 0); pf_thing(p, NB_FURN, NK_FURN_TILL, gx0 + 5, gy0 + 8, 0);
+    pf_thing(p, NB_FURN, NK_FURN_TOILET, gx0 + 1, gy0 + 1, 0); pf_thing(p, NB_FURN, NK_FURN_SINK, gx0 + 1, gy0 + 2, 0);
     row_table(p, rg, stock, 0, gx0 + 3, gy0 + 1, gx0 + 7, gy0 + 4, 2);
     if (p->npile < NB_MAXPILE) p->pile[p->npile++] = (NbPile){ gx0 + 9, gy0 + 1, 0, 4, 3 };
     for (int y = gy0; y <= y1; y++) for (int x = gx0; x <= x1; x++) { NbCell *c = pf_at(p, x, y, 1); c->flags |= NB_FLOOR; c->floorMat = NK_MAT_CONCRETE; }

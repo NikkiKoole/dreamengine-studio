@@ -111,7 +111,7 @@ static void cs_range(Prefab *p, NbRng *rg, int u, int side, int t0, int t1, int 
             cs_thing(p, side, mid - 1, D / 2, NB_FURN, NK_FURN_CHAIR); cs_thing(p, side, mid + 1, D / 2, NB_FURN, NK_FURN_CHAIR);
             cs_thing(p, side, a, 0, NB_FURN, NKP_FURN_WARDROBE);
         } else if (k == RK_BEDROOM) {
-            if (b - a >= 5) { cs_thing(p, side, a + 1, 0, NB_FURN, NKP_FURN_DOUBLE_BED); *beds += 2; cs_thing(p, side, b, 0, NB_FURN, NKP_FURN_WARDROBE); }
+            if (b - a >= 5) { cs_thing(p, side, a + 1, 0, NB_FURN, NK_FURN_DOUBLE_BED); *beds += 2; cs_thing(p, side, b, 0, NB_FURN, NKP_FURN_WARDROBE); }
             else { cs_thing(p, side, a + 1, 0, NB_FURN, NK_FURN_PLANK_BED); *beds += 1; cs_thing(p, side, b, 0, NB_FURN, NK_FURN_CHAIR); }
         } else if (k == RK_DORM) {
             for (int tt = a; tt <= b; tt++) for (int d = 0; d <= 2; d += 2) { if (d == 2 && (tt == a || tt == b)) continue; cs_thing(p, side, tt, d, NB_FURN, NK_FURN_PLANK_BED); *beds += 1; }
@@ -238,7 +238,7 @@ static void castle_build(Prefab *p, const CastleLot *L) {
             pf_thing(p, NB_FURN, NKP_FURN_WELL, kx1 - 1, ky1 - 1, 0);
             if (p->npile < NB_MAXPILE) { p->pile[p->npile] = (NbPile){ kx0 + 3, ky0 + 1, 0, K - 5, 3, 4 }; memcpy(p->pile[p->npile].item, (int8_t[]){ NK_ITEM_WHEAT, NK_ITEM_FLOUR, NK_ITEM_DRIED_BERRIES, NK_ITEM_DRIED_ROOT }, 4); p->npile++; }
             for (int x = kx0 + 3; x <= kx1 - 3; x++) { pf_thing(p, NB_FURN, NK_FURN_TABLE, x, ky0 + 4, 1); pf_thing(p, NB_FURN, NK_FURN_CHAIR, x, ky0 + 3, 1); pf_thing(p, NB_FURN, NK_FURN_CHAIR, x, ky0 + 5, 1); }
-            pf_thing(p, NB_FURN, NKP_FURN_DOUBLE_BED, kx1 - 2, ky0 + 1, 2); pf_thing(p, NB_FURN, NK_FURN_PLANK_BED, kx0 + 3, ky1 - 1, 2); castle_beds += 3;
+            pf_thing(p, NB_FURN, NK_FURN_DOUBLE_BED, kx1 - 2, ky0 + 1, 2); pf_thing(p, NB_FURN, NK_FURN_PLANK_BED, kx0 + 3, ky1 - 1, 2); castle_beds += 3;
             pf_thing(p, NB_FURN, NKP_FURN_WARDROBE, kx1 - 1, ky1 - 1, 2);
         }
     }

@@ -26,7 +26,7 @@ typedef struct { int rooms, workers, can[NC_COUNT], need[NC_COUNT]; } NbNormScor
 
 static int nb_station_places(const NbThing *t) {
     if (t->kind != NB_FURN) return 0;
-    return t->type == NKP_FURN_SEWING_MACHINE ? 1 : t->type == NKP_FURN_CUTTING_TABLE ? 2 : t->type == NKP_FURN_IRON ? 1 : t->type == NKP_FURN_DESK ? 1 : 0;
+    return t->type == NKP_FURN_SEWING_MACHINE ? 1 : t->type == NKP_FURN_CUTTING_TABLE ? 2 : t->type == NKP_FURN_IRON ? 1 : t->type == NK_FURN_DESK ? 1 : 0;
 }
 // is this door an exit to the outside (one side is open ground outside the building)?
 static int nb_is_exit(const Prefab *p, int x, int y, int z) {
@@ -255,7 +255,7 @@ static NbCampScore nb_camp(const Prefab *p) {
     // the site's facilities
     for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; int r = p->c[0][t->y][t->x].room;
         if (!r || p->room[r].kind != RK_SANITARY) continue;
-        if (t->type == NK_FURN_TOILET) s.toilets++; else if (t->type == NKP_FURN_SHOWER) s.showers++; else if (t->type == NKP_FURN_SINK) s.sinks++; }
+        if (t->type == NK_FURN_TOILET) s.toilets++; else if (t->type == NKP_FURN_SHOWER) s.showers++; else if (t->type == NK_FURN_SINK) s.sinks++; }
     // distances: water taps, power posts, the sanitary blocks
     static int16_t dWater[NB_H][NB_W], dPower[NB_H][NB_W], dSan[NB_H][NB_W];
     memset(seed, 0, sizeof seed);
@@ -563,7 +563,7 @@ static NbPrisonScore nb_prison(const Prefab *p) {
         int bed = 0, wc = 0, sink = 0, win = 0;
         int z = p->room[r].z;
         for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; if (p->c[t->z][t->y][t->x].room != r) continue;
-            bed |= t->type == NK_FURN_PLANK_BED; wc |= t->type == NK_FURN_TOILET; sink |= t->type == NKP_FURN_SINK; }
+            bed |= t->type == NK_FURN_PLANK_BED; wc |= t->type == NK_FURN_TOILET; sink |= t->type == NK_FURN_SINK; }
         for (int y = 1; y < p->h - 1 && !win; y++) for (int x = 1; x < p->w - 1 && !win; x++) {
             if (p->c[z][y][x].cell != NK_CELL_WINDOW || p->c[z][y][x].wallMat != NK_MAT_GLASS) continue;
             static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
@@ -955,7 +955,7 @@ static NbCastleScore nb_castle(const Prefab *p) {
             if (nb_walked[z][y][x] && q && (p->room[q].kind == RK_YARD || p->room[q].kind == RK_WALLWALK)) out = 1; }
         for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; if (!nb_walk_reaches_thing(t)) continue;
             if (t->type == NKP_FURN_WELL && t->kind == NB_FURN) kwell = 1;
-            if (t->kind == NB_FURN && (t->type == NK_FURN_PLANK_BED || t->type == NKP_FURN_DOUBLE_BED)) kbed = 1; }
+            if (t->kind == NB_FURN && (t->type == NK_FURN_PLANK_BED || t->type == NK_FURN_DOUBLE_BED)) kbed = 1; }
         for (int i = 0; i < p->npile; i++) if (nb_walked[p->pile[i].z][p->pile[i].y][p->pile[i].x]) kstore = 1;
         int ok = doors == 1 && !out && kwell && kstore && kbed;
         if (doors != 1) { snprintf(m, sizeof m, "the keep has %d doors (one, a storey up)", doors); nb_note(NF_NORM, m); }
@@ -1424,7 +1424,7 @@ static NbOfficeScore nb_office(const Prefab *p) {
     int desks = 0;
     for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i];
         if (t->kind == NB_FURN && t->type == NKP_FURN_PORTER_DESK) for (int d = 0; d < 4; d++) { int x = t->x + dx[d], y = t->y + dy[d]; if (pf_in(p, x, y, t->z)) nb_avoid[t->z][y][x] = 1; }
-        int r = p->c[t->z][t->y][t->x].room; if (r && p->room[r].kind == RK_BUREAU && t->kind == NB_FURN && t->type == NKP_FURN_DESK) desks++; }
+        int r = p->c[t->z][t->y][t->x].room; if (r && p->room[r].kind == RK_BUREAU && t->kind == NB_FURN && t->type == NK_FURN_DESK) desks++; }
     s.desks = desks;
     nb_hour = 12; nb_walk(p, 0, WALK_NO_PAY);
     int up = 0; for (int z = 1; z < p->d && !up; z++) for (int y = 0; y < p->h && !up; y++) for (int x = 0; x < p->w && !up; x++) if (nb_walked[z][y][x]) up = 1;
@@ -1487,7 +1487,7 @@ static NbOfficeScore nb_office(const Prefab *p) {
     for (int r = 1; r < p->nroom; r++) {
         if (p->room[r].kind != RK_BUREAU || !p->room[r].cells) continue;
         int u = p->room[r].unit, n = 0, good = 0, z = p->room[r].z;
-        for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; if (t->z == z && t->kind == NB_FURN && t->type == NKP_FURN_DESK && p->c[t->z][t->y][t->x].room == r) n++; }
+        for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; if (t->z == z && t->kind == NB_FURN && t->type == NK_FURN_DESK && p->c[t->z][t->y][t->x].room == r) n++; }
         if (n < 10) continue;
         for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
             if (p->c[z][y][x].cell != NK_CELL_DOOR || !nb_door_of(p, r, x, y, z)) continue;
@@ -1517,7 +1517,7 @@ static NbOfficeScore nb_office(const Prefab *p) {
     int dark = 0;
     for (int i = 0; i < p->nthing; i++) {
         const NbThing *t = &p->thing[i]; int r = p->c[t->z][t->y][t->x].room;
-        if (t->kind != NB_FURN || t->type != NKP_FURN_DESK || !r || p->room[r].kind != RK_BUREAU) continue;
+        if (t->kind != NB_FURN || t->type != NK_FURN_DESK || !r || p->room[r].kind != RK_BUREAU) continue;
         int lit = 0;
         for (int y = t->y - 6; y <= t->y + 6 && !lit; y++) for (int x = t->x - 6; x <= t->x + 6 && !lit; x++) {
             if (!pf_in(p, x, y, t->z) || (x - t->x) * (x - t->x) + (y - t->y) * (y - t->y) > 36) continue;
@@ -1533,7 +1533,7 @@ static NbOfficeScore nb_office(const Prefab *p) {
     for (int z = 0; z < p->d; z++) {
         int dz = 0, wc = 0, sink = 0;
         for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; if (t->z != z) continue; int r = p->c[t->z][t->y][t->x].room; if (!r) continue;
-            if (p->room[r].kind == RK_BUREAU && t->kind == NB_FURN && t->type == NKP_FURN_DESK) dz++;
+            if (p->room[r].kind == RK_BUREAU && t->kind == NB_FURN && t->type == NK_FURN_DESK) dz++;
             if (p->room[r].unit == 0 && p->room[r].grp && !p->room[r].pub) { if (nb_has_cap(t, NKP_CAP_TOILET)) wc++; if (nb_has_cap(t, NKP_CAP_WASHING)) sink = 1; } }
         if (!dz) continue;
         int need = (dz + 14) / 15;
@@ -1594,7 +1594,7 @@ static NbSchoolScore nb_school(const Prefab *p) {
     for (int i = 0; i < p->nthing; i++) {
         const NbThing *t = &p->thing[i]; int r = p->c[t->z][t->y][t->x].room; if (!r) continue;
         int k = p->room[r].kind;
-        if ((k == RK_CLASSROOM || k == RK_NURSERY) && t->kind == NB_FURN && t->type == NKP_FURN_DESK) desk[r] = 1;
+        if ((k == RK_CLASSROOM || k == RK_NURSERY) && t->kind == NB_FURN && t->type == NK_FURN_DESK) desk[r] = 1;
         if ((k == RK_CLASSROOM || k == RK_NURSERY) && sn_at_table(p, t)) {
             seats[r]++;
             int lit = 0;
@@ -1946,7 +1946,7 @@ static NbHospScore nb_hospital(const Prefab *p) {
             if (k == RK_WC && nb_has_cap(t, NKP_CAP_TOILET)) wc++;
             if (k == RK_BATH && t->kind == NB_FURN && (t->type == NKP_FURN_BATH || t->type == NKP_FURN_SHOWER)) bath = 1;
             if (k == RK_SLUICE && nb_has_cap(t, NKP_CAP_WASHING)) sluice = 1;
-            if (k == RK_OFFICE && t->kind == NB_FURN && t->type == NKP_FURN_DESK) station = r;
+            if (k == RK_OFFICE && t->kind == NB_FURN && t->type == NK_FURN_DESK) station = r;
             if (k == RK_KITCHEN && nb_has_cap(t, NK_CAP_WATER_SOURCE)) pantry = 1; }
         int need = (wb + 5) / 6;
         if (wc < need || !bath || !sluice || !station || !pantry) { wardBad++;
@@ -1957,7 +1957,7 @@ static NbHospScore nb_hospital(const Prefab *p) {
             for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) dist[y][x] = -1;
             for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) if (p->c[z][y][x].cell == NK_CELL_DOOR && nb_door_of(p, c, x, y, z)) {   // from every station's door on this corridor (a long wing has two units)
                 int st = 0; for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d]; int q = pf_in(p, nx, ny, z) ? p->c[z][ny][nx].room : 0;
-                    if (q && p->room[q].kind == RK_OFFICE) for (int i = 0; i < p->nthing; i++) if (p->thing[i].z == z && p->thing[i].type == NKP_FURN_DESK && p->c[z][p->thing[i].y][p->thing[i].x].room == q) st = 1; }
+                    if (q && p->room[q].kind == RK_OFFICE) for (int i = 0; i < p->nthing; i++) if (p->thing[i].z == z && p->thing[i].type == NK_FURN_DESK && p->c[z][p->thing[i].y][p->thing[i].x].room == q) st = 1; }
                 if (st) { dist[y][x] = 0; qx[n] = x; qy[n++] = y; } }
             while (h < n) { int x = qx[h], y = qy[h++];
                 for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d]; if (!pf_in(p, nx, ny, z) || dist[ny][nx] >= 0) continue;
@@ -2364,7 +2364,7 @@ static NbVillaScore nb_villa(const Prefab *p) {
       s.can[VN_BELL] = bell; if (!bell) nb_note(NF_NORM, "a caller can't get to the front door"); }
     // EN-SUITE
     { int ok = 0, master = 0;
-      for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; int r = p->c[t->z][t->y][t->x].room; if (r && p->room[r].unit == u && p->room[r].kind == RK_BEDROOM && t->kind == NB_FURN && t->type == NKP_FURN_DOUBLE_BED) master = r; }
+      for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; int r = p->c[t->z][t->y][t->x].room; if (r && p->room[r].unit == u && p->room[r].kind == RK_BEDROOM && t->kind == NB_FURN && t->type == NK_FURN_DOUBLE_BED) master = r; }
       if (master) { int z = p->room[master].z;
           for (int y = 0; y < p->h && !ok; y++) for (int x = 0; x < p->w && !ok; x++) { if (p->c[z][y][x].cell != NK_CELL_DOOR || !nb_door_of(p, master, x, y, z)) continue;
               for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d]; if (!pf_in(p, nx, ny, z)) continue; int b = p->c[z][ny][nx].room; if (!b || p->room[b].kind != RK_BATH) continue;
@@ -2637,7 +2637,7 @@ static NbBarScore nb_bar(const Prefab *p) {
     // SMOKING: there, no bar in it, nobody passes through it
     { int ok = smoke != 0;
       if (smoke) { for (int i = 0; i < p->nthing; i++) { const NbThing *t = &p->thing[i]; if (p->c[t->z][t->y][t->x].room != smoke) continue;
-              if (t->type == NKP_FURN_BEER_TAP || t->type == NKP_FURN_CHECKOUT || t->type == NKP_FURN_TILL) ok = 0; }
+              if (t->type == NKP_FURN_BEER_TAP || t->type == NKP_FURN_CHECKOUT || t->type == NK_FURN_TILL) ok = 0; }
           memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d);
           for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) if (p->c[0][y][x].room == smoke) nb_avoid[0][y][x] = 1;
           nb_walk(p, 0, WALK_NO_PAY);

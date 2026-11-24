@@ -78,7 +78,7 @@ static void unite_build(Prefab *p, const UniteLot *L) {
     if (zs < 0) zs = z++;
     int top = z;
     uni_zStreet = zs; uni_zRoof = top; uni_flats = 0; uni_shops = 0;
-    pf_clear(p, W, H, top + 1);
+    pf_clear(p, W, H, top + 2);   // + the roof over the top storey
     gal_nunits = 0; gal_misfit = 0; memset(gal_misfit_by, 0, sizeof gal_misfit_by);
     p->upDeliver = 1;
     int xL = 2, xR = W - 3, cc = W / 2 - 2 + coff;   // the slab's end walls; the central core cc..cc+3
@@ -182,7 +182,7 @@ static void unite_build(Prefab *p, const UniteLot *L) {
                     uni_rect(p, zs, a, R(1), bb, R(6), sr); pf_door(p, a + 2, R(7), zs, G1, 0);
                     row_table(p, rg, sr, zs, a, R(1), bb, R(5), 4);
                     gal_place(p, rg, sr, zs, a, R(1), bb, R(6), NB_FURN, NK_FURN_TOILET, PL_WALL, 0, 0);
-                    gal_place(p, rg, sr, zs, a, R(1), bb, R(6), NB_FURN, NKP_FURN_SINK, PL_WALL, 0, 0);
+                    gal_place(p, rg, sr, zs, a, R(1), bb, R(6), NB_FURN, NK_FURN_SINK, PL_WALL, 0, 0);
                     gal_windows(p, a, bb, yB, zs, 1);
                     continue;
                 }
@@ -195,10 +195,10 @@ static void unite_build(Prefab *p, const UniteLot *L) {
                 for (int x = a; x <= bb; x++) if (x != a + 2) gal_window(p, x, fy, zs);
                 pf_door(p, a + 2, fy, zs, u, 1); if (p->nhours < 64) p->hours[p->nhours++] = (NbHours){ a + 2, fy, zs, 9, 18 };
                 gal_windows(p, a, bb, side ? yF : yB, zs, 2);
-                int goods = p->unitShop[u] - 1 == SHOP_GREENGROCER ? NKP_FURN_CRATE : NKP_FURN_SHELF;
+                int goods = p->unitShop[u] - 1 == SHOP_GREENGROCER ? NKP_FURN_CRATE : NK_FURN_SHELF;
                 for (int y = f0; y <= f1; y++) if (y != (side ? f0 : f1)) { pf_thing(p, NB_FURN, goods, a, y, zs); pf_thing(p, NB_FURN, goods, bb, y, zs); }
                 int ty = side ? f0 + 1 : f1 - 1;
-                pf_thing(p, NB_WS, NK_WS_COUNTER, bb - 1, side ? f1 : f0, zs); pf_thing(p, NB_FURN, NKP_FURN_TILL, bb - 1, ty, zs);
+                pf_thing(p, NB_WS, NK_WS_COUNTER, bb - 1, side ? f1 : f0, zs); pf_thing(p, NB_FURN, NK_FURN_TILL, bb - 1, ty, zs);
                 if (p->npile < NB_MAXPILE) p->pile[p->npile++] = (NbPile){ a + 2, s0, zs, bb - a - 1 > 1 ? bb - a - 1 : 1, 2 };
             }
         }
@@ -233,7 +233,7 @@ static void unite_build(Prefab *p, const UniteLot *L) {
             for (int x = n0 + 2; x < n1; x += 3) gal_window(p, x, R(7), top);
             row_table(p, rg, nr, top, n0 + 1, R(1), n1 - 1, R(6), 4);
             gal_place(p, rg, nr, top, n0 + 1, R(1), n1 - 1, R(6), NB_FURN, NK_FURN_TOILET, PL_WALL, 0, 0);
-            gal_place(p, rg, nr, top, n0 + 1, R(1), n1 - 1, R(6), NB_FURN, NKP_FURN_SINK, PL_WALL, 0, 0);
+            gal_place(p, rg, nr, top, n0 + 1, R(1), n1 - 1, R(6), NB_FURN, NK_FURN_SINK, PL_WALL, 0, 0);
             for (int k = 0; k < 3; k++) gal_place(p, rg, nr, top, n0 + 1, R(1), n1 - 1, R(6), NB_FURN, NKP_FURN_MATTRESS, PL_WALL, 0, 0);
         }
     }
@@ -244,6 +244,7 @@ static void unite_build(Prefab *p, const UniteLot *L) {
     // the cores' and the roof's floors above the top (a lid over the cores)
 #undef R
     p->entX = cc + 1; p->entY = yF + 1;
+    pf_roof_indoor(p, NK_MAT_CONCRETE);
     pf_finish(p);
 }
 #endif

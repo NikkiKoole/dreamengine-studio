@@ -44,7 +44,7 @@ static void komm_family(Prefab *p, NbRng *rg, int z, int a, int y0, int b, int y
     komm_rect(p, z, a, y0, b, y1, r);
     pf_door(p, dx, dy, z, u, 0);
     int dbl = people >= 2, singles = people - (dbl ? 2 : 0);
-    gal_place(p, rg, r, z, a, y0, b, y1, NB_FURN, NKP_FURN_FRIDGE, PL_WALL, 0, 0);   // the small things first: the beds go round them
+    gal_place(p, rg, r, z, a, y0, b, y1, NB_FURN, NK_FURN_FRIDGE, PL_WALL, 0, 0);   // the small things first: the beds go round them
     row_table(p, rg, r, z, a, y0, b, y1, people);
     row_bedroom(p, rg, r, z, a, y0, b, y1, dbl, singles, 0);
 }
@@ -127,7 +127,7 @@ static void komm_build(Prefab *p, const KommLot *L) {
             komm_rect(p, z, kx0, bb0, kx0 + 1, bb0 + 2, w2);
             gal_vwall(p, kx0 + 2, bb0, bb0 + 3, z, mB); gal_hwall(p, kx0, kx0 + 1, bb0 + 3, z, mB);
             gal_door(p, kx0 + 2, bb0 + 1, z);
-            pf_thing(p, NB_FURN, NK_FURN_TOILET, kx0, bb0, z); pf_thing(p, NB_FURN, NKP_FURN_SINK, kx0 + 1, bb0, z);
+            pf_thing(p, NB_FURN, NK_FURN_TOILET, kx0, bb0, z); pf_thing(p, NB_FURN, NK_FURN_SINK, kx0 + 1, bb0, z);
             ka = kx0;   // (the kitchen keeps its full width below the closet)
         }
         (void)ka;
@@ -135,14 +135,14 @@ static void komm_build(Prefab *p, const KommLot *L) {
         // rows: bb0 the stove line | +1, +2 walkways | +3 the island of tables | +4 walkway (the back door) | bb1
         // tables along the corridor wall, the sink and the counter at its ends
         for (int x = kx0 + 3, k = 0; x <= kx1 && k < stoves; x++, k++) pf_thing(p, NB_WS, NK_WS_STOVE, x, bb0, z);
-        pf_thing(p, NB_FURN, NKP_FURN_SINK, kx1, bb1, z); pf_thing(p, NB_WS, NK_WS_COUNTER, kx1 - 1, bb1, z);
+        pf_thing(p, NB_FURN, NK_FURN_SINK, kx1, bb1, z); pf_thing(p, NB_WS, NK_WS_COUNTER, kx1 - 1, bb1, z);
         int placed = 0;
         for (int x = kx0; x <= kx1 - 2 && placed < tables; x++) if (x != kx0 + 2) { pf_thing(p, NB_FURN, NK_FURN_TABLE, x, bb1, z); placed++; }
         for (int x = kx0 + (ppl > 30 ? 3 : 1); x <= kx1 - 1 && placed < tables; x++) { pf_thing(p, NB_FURN, NK_FURN_TABLE, x, bb0 + 3, z); placed++; }
         if (placed < tables) { gal_misfit += tables - placed; gal_misfit_by[NB_FURN][NK_FURN_TABLE] += tables - placed; }
         gal_windows(p, kx0, kx1, yB, z, 2);
-        pf_thing(p, NB_FURN, NK_FURN_TOILET, x1 - 5, fb1, z); pf_thing(p, NB_FURN, NKP_FURN_SINK, x1 - 4, fb1, z);
-        pf_thing(p, NB_FURN, NKP_FURN_BATH, x1 - 2, fb0, z); pf_thing(p, NB_FURN, NKP_FURN_SINK, x1 - 1, fb1, z);
+        pf_thing(p, NB_FURN, NK_FURN_TOILET, x1 - 5, fb1, z); pf_thing(p, NB_FURN, NK_FURN_SINK, x1 - 4, fb1, z);
+        pf_thing(p, NB_FURN, NKP_FURN_BATH, x1 - 2, fb0, z); pf_thing(p, NB_FURN, NK_FURN_SINK, x1 - 1, fb1, z);
         gal_window(p, x1 - 5, yF, z); gal_window(p, x1 - 2, yF, z);
     }
     // the ground: the paradnaya's street door, the back stair's courtyard door

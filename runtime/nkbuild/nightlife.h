@@ -80,7 +80,7 @@ static void bar_build(Prefab *p, const BarLot *L) {
     for (int k = 0; k < nwc; k++) { int c0 = t0 + 3 * k, wc = nl_room(p, RK_WC, u, 0, 1);
         nl_fill(p, wc, c0, NL_K0, c0 + 1, 4, 0, mC); if (k < nwc - 1) gal_vwall(p, c0 + 2, NL_K0, 4, 0, mB);
         pf_door(p, c0, 5, 0, 0, 0); pf_thing(p, NB_FURN, NK_FURN_TOILET, c0 + 1, NL_K0, 0); }
-    for (int k = 0; k < (nwc + 1) / 2; k++) pf_thing(p, NB_FURN, NKP_FURN_SINK, t0 + 3 * k + 1, NL_K1, 0);
+    for (int k = 0; k < (nwc + 1) / 2; k++) pf_thing(p, NB_FURN, NK_FURN_SINK, t0 + 3 * k + 1, NL_K1, 0);
     pf_door(p, a + 2, NL_YB, 0, u, 0);                                        // the back door: the kegs come in here
     nl_door(p, a + 5, NL_YB, u, NB_ESCAPE);                                   // the fire exit to the alley
     pf_door(p, a, NL_W1, 0, u, 0);                                            // stock -> behind the bar
@@ -169,17 +169,17 @@ static void coffee_build(Prefab *p, const CoffeeLot *L) {
     // the staff's corner: a wc, a tap, the table where the books are kept
     { int sw = nl_room(p, RK_WC, u, 0, 0); for (int y = NL_K0; y <= NL_K0 + 1; y++) for (int x = a + 4; x <= a + 5; x++) pf_at(p, x, y, 0)->room = sw;
       pf_wall(p, a + 3, NL_K0, 0, mB); pf_wall(p, a + 3, NL_K0 + 1, 0, mB); gal_hwall(p, a + 3, a + 5, NL_K0 + 2, 0, mB); pf_door(p, a + 4, NL_K0 + 2, 0, 0, 0);
-      pf_thing(p, NB_FURN, NK_FURN_TOILET, a + 5, NL_K0, 0); pf_thing(p, NB_FURN, NKP_FURN_SINK, a + 4, NL_K0, 0);
+      pf_thing(p, NB_FURN, NK_FURN_TOILET, a + 5, NL_K0, 0); pf_thing(p, NB_FURN, NK_FURN_SINK, a + 4, NL_K0, 0);
       pf_thing(p, NB_FURN, NK_FURN_TABLE, a + 2, NL_K0, 0); pf_thing(p, NB_FURN, NK_FURN_CHAIR, a + 2, NL_K0 + 1, 0); pf_thing(p, NB_FURN, NK_FURN_TAP, a, NL_K0, 0); }
-    pf_thing(p, NB_FURN, NK_FURN_TOILET, a + 9, NL_K0, 0); pf_thing(p, NB_FURN, NKP_FURN_SINK, a + 7, NL_K1, 0);
-    pf_thing(p, NB_FURN, NK_FURN_TOILET, b, NL_K0, 0); pf_thing(p, NB_FURN, NKP_FURN_SINK, a + 11, NL_K1, 0);
+    pf_thing(p, NB_FURN, NK_FURN_TOILET, a + 9, NL_K0, 0); pf_thing(p, NB_FURN, NK_FURN_SINK, a + 7, NL_K1, 0);
+    pf_thing(p, NB_FURN, NK_FURN_TOILET, b, NL_K0, 0); pf_thing(p, NB_FURN, NK_FURN_SINK, a + 11, NL_K1, 0);
     // ---- the lounge: the counter (the menu, the scales) along the stock side, tables, soft drinks ----
     int lo = nl_room(p, RK_LOUNGE, u, 0, 1);
     nl_fill(p, lo, a, NL_R0, b, 13, 0, mW); nl_fill(p, lo, a, 14, fr, NL_R1, 0, mW);
     for (int y = NL_R0; y <= NL_R0 + 4; y++) pf_thing(p, NB_FURN, NKP_FURN_BAR_COUNTER, a + 1, y, 0);
     pf_thing(p, NB_FURN, NKP_FURN_CHECKOUT, a + 1, NL_R0 + 5, 0);              // the menu and the scales: where you buy
     pf_door(p, a, NL_R0 + 6, 0, u, 0); pf_wall(p, a + 1, NL_R0 + 6, 0, mB);  // the flap
-    pf_thing(p, NB_FURN, NKP_FURN_FRIDGE, b, NL_R0, 0);                         // soft drinks, no alcohol
+    pf_thing(p, NB_FURN, NK_FURN_FRIDGE, b, NL_R0, 0);                         // soft drinks, no alcohol
     for (int k = 0; k < 3; k++) row_table(p, rg, lo, 0, a + 3, NL_R0, fr, NL_R1, 4);
     // ---- the vestibule: the ID check ----
     gal_hwall(p, a, fr, NL_W2, 0, mB);

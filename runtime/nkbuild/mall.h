@@ -49,27 +49,27 @@ static void mall_shop(Prefab *p, NbRng *rg, int u, int z, int a, int b, int open
     if (food) {   // a snack stall: fryer + counter make the food, a till sells it
         pf_thing(p, NB_FURN, NKP_FURN_FRYER, a + 1, MALL_SH0 + 1, z);
         pf_thing(p, NB_WS, NK_WS_COUNTER, a + 2, MALL_SH0 + 1, z);
-        pf_thing(p, NB_FURN, NKP_FURN_FRIDGE, a, MALL_SH0 + 1, z);
+        pf_thing(p, NB_FURN, NK_FURN_FRIDGE, a, MALL_SH0 + 1, z);
         pf_thing(p, NB_WS, NK_WS_COUNTER, b - 1, MALL_SH0 + 2, z);
-        pf_thing(p, NB_FURN, NKP_FURN_TILL, b - 1, MALL_SH0 + 3, z);
+        pf_thing(p, NB_FURN, NK_FURN_TILL, b - 1, MALL_SH0 + 3, z);
         return;
     }
-    for (int y = MALL_SH0 + 1; y <= MALL_SH0 + 4; y++) { pf_thing(p, NB_FURN, NKP_FURN_SHELF, a, y, z); pf_thing(p, NB_FURN, NKP_FURN_SHELF, b, y, z); }
+    for (int y = MALL_SH0 + 1; y <= MALL_SH0 + 4; y++) { pf_thing(p, NB_FURN, NK_FURN_SHELF, a, y, z); pf_thing(p, NB_FURN, NK_FURN_SHELF, b, y, z); }
     if (dept) {
         // a stair inside: up from the ground floor's sales floor (ramp N at a+2, row 14; arrive row 13 above)
         if (!stair) ;   // a supermarket: one storey
         else if (z == 0) { pf_set(p, a + 2, MALL_SH0 + 4, 0, NK_CELL_RAMP_N, NK_MAT_CONCRETE); pf_at(p, a + 2, MALL_SH0 + 4, 0)->room = shop; }
         else { NbCell *c = pf_at(p, a + 2, MALL_SH0 + 4, z); c->flags &= ~NB_FLOOR; c->room = 0; }
         for (int x = a + 5; x + 1 <= b - 3; x += 4)            // gondolas, 2 m aisles
-            for (int y = MALL_SH0 + 1; y <= MALL_SH0 + 3; y++) { pf_thing(p, NB_FURN, NKP_FURN_SHELF, x, y, z); pf_thing(p, NB_FURN, NKP_FURN_SHELF, x + 1, y, z); }
-        pf_thing(p, NB_WS, NK_WS_COUNTER, b - 1, MALL_SH0 + 4, z); pf_thing(p, NB_FURN, NKP_FURN_TILL, b - 1, MALL_SH0 + 5, z);
-        pf_thing(p, NB_WS, NK_WS_COUNTER, a + 1, MALL_SH0 + 5, z); pf_thing(p, NB_FURN, NKP_FURN_TILL, a + 1, MALL_SH0 + 6, z);
+            for (int y = MALL_SH0 + 1; y <= MALL_SH0 + 3; y++) { pf_thing(p, NB_FURN, NK_FURN_SHELF, x, y, z); pf_thing(p, NB_FURN, NK_FURN_SHELF, x + 1, y, z); }
+        pf_thing(p, NB_WS, NK_WS_COUNTER, b - 1, MALL_SH0 + 4, z); pf_thing(p, NB_FURN, NK_FURN_TILL, b - 1, MALL_SH0 + 5, z);
+        pf_thing(p, NB_WS, NK_WS_COUNTER, a + 1, MALL_SH0 + 5, z); pf_thing(p, NB_FURN, NK_FURN_TILL, a + 1, MALL_SH0 + 6, z);
         return;
     }
     if (kind == SHOP_FASHION && b - a >= 6) for (int y = MALL_SH0 + 2; y <= MALL_SH0 + 3; y++) pf_thing(p, NB_FURN, NKP_FURN_CLOTHES_RACK, a + 3, y, z);
-    if ((kind == SHOP_BOOKS || kind == SHOP_DRUGSTORE) && b - a >= 7) for (int y = MALL_SH0 + 1; y <= MALL_SH0 + 3; y++) pf_thing(p, NB_FURN, NKP_FURN_SHELF, a + 3, y, z);
+    if ((kind == SHOP_BOOKS || kind == SHOP_DRUGSTORE) && b - a >= 7) for (int y = MALL_SH0 + 1; y <= MALL_SH0 + 3; y++) pf_thing(p, NB_FURN, NK_FURN_SHELF, a + 3, y, z);
     pf_thing(p, NB_WS, NK_WS_COUNTER, b - 1, MALL_SH0 + 2, z);
-    pf_thing(p, NB_FURN, NKP_FURN_TILL, b - 1, MALL_SH0 + 3, z);
+    pf_thing(p, NB_FURN, NK_FURN_TILL, b - 1, MALL_SH0 + 3, z);
 }
 // a fire stair x a..a+2 on one floor: doors to the arcade/gallery (shared key, panic bar) and to the
 // service corridor; on the ground floor a way out to the side street when it stands at the end
@@ -161,10 +161,10 @@ static void mall_build(Prefab *p, const MallLot *L) {
         gal_door(p, bx0 + 5, 9, 0); pf_door(p, bx0 + 1, MALL_YW, 0, G, 0); gal_door(p, bx0 + 3, MALL_YFR, 0);
         row_table(p, rg, staff, 0, bx0, MALL_ST0, bx0 + 4, 10, 4);
         gal_place(p, rg, staff, 0, bx0, MALL_ST0, bx0 + 4, 10, NB_FURN, NK_FURN_TAP, PL_WALL, 0, 0);
-        gal_place(p, rg, staff, 0, bx0, MALL_ST0, bx0 + 4, 10, NB_FURN, NKP_FURN_FRIDGE, PL_WALL, 0, 0);
-        pf_thing(p, NB_FURN, NK_FURN_TOILET, bx1, MALL_ST0, 0); pf_thing(p, NB_FURN, NKP_FURN_SINK, bx1, 10, 0);
+        gal_place(p, rg, staff, 0, bx0, MALL_ST0, bx0 + 4, 10, NB_FURN, NK_FURN_FRIDGE, PL_WALL, 0, 0);
+        pf_thing(p, NB_FURN, NK_FURN_TOILET, bx1, MALL_ST0, 0); pf_thing(p, NB_FURN, NK_FURN_SINK, bx1, 10, 0);
         for (int k = 0; k < 3; k++) pf_thing(p, NB_FURN, NK_FURN_TOILET, bx0 + 1 + k * 3, 12, 0);
-        pf_thing(p, NB_FURN, NKP_FURN_SINK, bx0, 15, 0); pf_thing(p, NB_FURN, NKP_FURN_SINK, bx1, 15, 0);
+        pf_thing(p, NB_FURN, NK_FURN_SINK, bx0, 15, 0); pf_thing(p, NB_FURN, NK_FURN_SINK, bx1, 15, 0);
         for (int x = bx0; x <= bx1; x++) if (x != bx0 + 3) gal_window(p, x, MALL_YFR, 0), pf_set(p, x, MALL_YFR, 0, NK_CELL_WALL, mBrick);
     }
     // two food stalls

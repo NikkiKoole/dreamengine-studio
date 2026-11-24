@@ -236,25 +236,27 @@ static int door_col(const NbCell *c) {
 }
 static int verdict_col(int v) { return v == NF_OK ? CLR_MEDIUM_GREEN : v == NF_GAP ? CLR_YELLOW : CLR_RED; }
 static int det_col(int id) {
-    static const int c[] = { CLR_PEACH, CLR_BLUE, CLR_LIME_GREEN, CLR_ORANGE, CLR_PINK, CLR_LIGHT_YELLOW, CLR_INDIGO, CLR_GREEN };
+    static const int c[] = { CLR_DARK_PEACH, CLR_MAUVE, CLR_BROWN, CLR_DARK_ORANGE, CLR_BLUE_GREEN, CLR_DARK_PURPLE, CLR_GREEN, CLR_DARK_BLUE };   // generic: none of the typed colours
     if (!id) return CLR_DARK_GREY;
     int t = nb_dets[id].type;
     return t == NT_GENERIC ? c[id % 8] : t == NT_BEDROOM ? CLR_PEACH : t == NT_KITCHEN ? CLR_ORANGE :
-           t == NT_DINING ? CLR_LIME_GREEN : t == NT_STORAGE ? CLR_INDIGO : t == NT_BARRACKS ? CLR_PINK : CLR_WHITE;
+           t == NT_DINING ? CLR_LIME_GREEN : t == NT_STORAGE ? CLR_INDIGO : t == NT_BARRACKS ? CLR_PINK :
+           t == NT_LIVING ? CLR_LIGHT_PEACH : t == NT_HALL ? CLR_LIGHT_GREY : t == NT_WC ? CLR_TRUE_BLUE : t == NT_BATHROOM ? CLR_BLUE :
+           t == NT_STAIRS ? CLR_MEDIUM_GREY : t == NT_LOBBY ? CLR_LIGHT_YELLOW : t == NT_OUTDOORS ? CLR_MEDIUM_GREEN : CLR_WHITE;
 }
 static char thing_glyph(const NbThing *t, int *col) {
     *col = CLR_DARK_BROWN;
     if (t->kind == NB_ANIMAL) { *col = CLR_BLACK; return t->type == NK_ANIMAL_GRAZER ? 'c' : 'p'; }   // a cow (a grazer), a predator
     if (t->kind == NB_WS) { *col = CLR_DARK_RED; return t->type == NK_WS_STOVE ? 'K' : t->type == NK_WS_COUNTER ? 'C' : 'W'; }
     switch (t->type) {
-    case NK_FURN_PLANK_BED: return 'b'; case NKP_FURN_DOUBLE_BED: return 'B'; case NK_FURN_CHAIR: return 'h';
+    case NK_FURN_PLANK_BED: return 'b'; case NK_FURN_DOUBLE_BED: return 'B'; case NK_FURN_CHAIR: return 'h';
     case NK_FURN_TABLE: return 'T'; case NK_FURN_TOILET: *col = CLR_TRUE_BLUE; return 'w';
-    case NK_FURN_TAP: *col = CLR_TRUE_BLUE; return 't'; case NKP_FURN_WARDROBE: return 'A'; case NKP_FURN_DESK: return 'd';
-    case NKP_FURN_SOFA: *col = CLR_DARK_PURPLE; return 'S'; case NKP_FURN_TV: *col = CLR_DARKER_BLUE; return 'v';
-    case NKP_FURN_BATH: *col = CLR_TRUE_BLUE; return 'U'; case NKP_FURN_SINK: *col = CLR_TRUE_BLUE; return 's';
-    case NKP_FURN_FRIDGE: *col = CLR_DARK_BLUE; return 'F'; case NKP_FURN_BIKE_RACK: *col = CLR_DARK_GREY; return '%';
+    case NK_FURN_TAP: *col = CLR_TRUE_BLUE; return 't'; case NKP_FURN_WARDROBE: return 'A'; case NK_FURN_DESK: return 'd';
+    case NK_FURN_SOFA: *col = CLR_DARK_PURPLE; return 'S'; case NKP_FURN_TV: *col = CLR_DARKER_BLUE; return 'v';
+    case NKP_FURN_BATH: *col = CLR_TRUE_BLUE; return 'U'; case NK_FURN_SINK: *col = CLR_TRUE_BLUE; return 's';
+    case NK_FURN_FRIDGE: *col = CLR_DARK_BLUE; return 'F'; case NKP_FURN_BIKE_RACK: *col = CLR_DARK_GREY; return '%';
     case NKP_FURN_MAILBOX: *col = CLR_DARK_GREY; return 'm';
-    case NKP_FURN_TILL: *col = CLR_DARK_GREEN; return '$'; case NKP_FURN_SHELF: *col = CLR_DARK_BROWN; return '=';
+    case NK_FURN_TILL: *col = CLR_DARK_GREEN; return '$'; case NK_FURN_SHELF: *col = CLR_DARK_BROWN; return '=';
     case NKP_FURN_CRATE: *col = CLR_DARK_GREEN; return 'x'; case NKP_FURN_OVEN: *col = CLR_DARK_RED; return 'O';
     case NKP_FURN_FRYER: *col = CLR_DARK_RED; return 'f';
     case NKP_FURN_CHECKOUT: *col = CLR_DARK_GREEN; return 'P'; case NKP_FURN_BELT: *col = CLR_DARK_GREY; return '-';
@@ -909,7 +911,15 @@ static void draw_legend(void) {
         lg_sw(CLR_ORANGE, -1, "KITCHEN");
         lg_sw(CLR_LIME_GREEN, -1, "DINING tbl+chair");
         lg_sw(CLR_INDIGO, -1, "STORAGE pile");
-        lg_sw(CLR_BLUE, CLR_GREEN, "GENERIC: own colour");
+        lg_sw(CLR_LIGHT_PEACH, -1, "LIVING sofa/seats");
+        lg_sw(CLR_TRUE_BLUE, -1, "WC toilet");
+        lg_sw(CLR_BLUE, -1, "BATHROOM sink");
+        lg_sw(CLR_LIGHT_GREY, -1, "HALL 2+ doors");
+        lg_sw(CLR_MEDIUM_GREY, -1, "STAIRS");
+        lg_sw(CLR_LIGHT_YELLOW, -1, "LOBBY front door");
+        lg_sw(CLR_MEDIUM_GREEN, -1, "OUTDOORS no roof");
+        lg_sw(CLR_WHITE, -1, "WORKSHOP");
+        lg_sw(CLR_MAUVE, CLR_BROWN, "GENERIC: own colour");
         lg_sw(CLR_DARK_GREY, -1, "not a room");
     } else if (overlay == 4) {
         lg_sec("ACCESS: WHO MAY");

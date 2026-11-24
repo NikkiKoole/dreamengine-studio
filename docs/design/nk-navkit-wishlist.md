@@ -39,17 +39,10 @@ A thing navkit has no FurnitureType for.
 
 | | building kinds | most in one build | used by |
 |---|---|---|---|
-| **SINK** | 44 of 46 | 82 (hospital) | all but castle, polder |
-| **FRIDGE** | 37 of 46 | 61 (microrayon) | galerijflat, street row, corner shops, cafe, supermarket, portiekflat, factory, night shelter, prison, koepel prison, shopping mall, L-shaped mall, brutalist slab, kommunalka, dom-kommuna, khrushchyovka, microrayon, office block, primary school, GP practice, hospital, park, night shop, restaurant, luxe restaurant, brownstones, villa, police station, bar, coffeeshop, public space, casino, stolp farm, pig farm, slaughterhouse, volkstuinen, kassen |
-| **DESK** | 29 of 46 | 392 (office block) | galerijflat, street row, corner shops, cafe, supermarket, portiekflat, factory, garment atelier, night shelter, prison, koepel prison, brutalist slab, khrushchyovka, microrayon, factory-kitchen, office block, primary school, GP practice, hospital, park, brownstones, villa, police station, public space, casino, polder, pig farm, slaughterhouse, kassen |
-| **SHELF** | 24 of 46 | 279 (office block) | galerijflat, street row, corner shops, supermarket, camping, station, shopping mall, L-shaped mall, brutalist slab, dom-kommuna, microrayon, office block, primary school, GP practice, hospital, night shop, restaurant, luxe restaurant, villa, police station, public space, polder, volkstuinen, anti-kraak office block |
 | **BATH** | 22 of 46 | 60 (microrayon) | galerijflat, street row, corner shops, cafe, portiekflat, brutalist slab, kommunalka, dom-kommuna, khrushchyovka, microrayon, hospital, park, night shop, brownstones, villa, bar, coffeeshop, public space, stolp farm, pig farm, kassen, squatted portiekflat |
 | **WARDROBE** | 21 of 46 | 104 (microrayon) | galerijflat, street row, corner shops, cafe, portiekflat, castle, brutalist slab, kommunalka, dom-kommuna, khrushchyovka, microrayon, park, night shop, brownstones, villa, bar, coffeeshop, public space, stolp farm, pig farm, kassen |
-| **DOUBLE_BED** | 21 of 46 | 52 (microrayon) | galerijflat, street row, corner shops, cafe, portiekflat, camping, castle, brutalist slab, kommunalka, dom-kommuna, khrushchyovka, microrayon, park, night shop, brownstones, villa, bar, coffeeshop, public space, stolp farm, pig farm |
 | **TV** | 20 of 46 | 60 (microrayon) | galerijflat, street row, corner shops, cafe, portiekflat, prison, brutalist slab, dom-kommuna, khrushchyovka, microrayon, hospital, park, night shop, brownstones, villa, bar, coffeeshop, public space, stolp farm, pig farm |
-| **SOFA** | 19 of 46 | 60 (microrayon) | galerijflat, street row, corner shops, cafe, portiekflat, brutalist slab, dom-kommuna, khrushchyovka, microrayon, hospital, park, night shop, brownstones, villa, bar, coffeeshop, public space, stolp farm, pig farm |
 | **BENCH** | 18 of 46 | 34 (volkstuinen) | koepel prison, station, shopping mall, L-shaped mall, castle, microrayon, office block, primary school, GP practice, hospital, park, brownstones, villa, police station, bar, club, public space, volkstuinen |
-| **TILL** | 16 of 46 | 27 (L-shaped mall) | galerijflat, street row, corner shops, cafe, camping, station, shopping mall, L-shaped mall, brutalist slab, microrayon, factory-kitchen, GP practice, park, restaurant, luxe restaurant, public space |
 | **LOCKER** | 11 of 46 | 66 (night shelter) | factory, night shelter, station, factory-kitchen, hospital, restaurant, luxe restaurant, police station, pig farm, slaughterhouse, kassen |
 | **BIKE_RACK** | 10 of 46 | 81 (station) | galerijflat, supermarket, station, shopping mall, L-shaped mall, primary school, GP practice, hospital, villa, police station |
 | **SHOWER** | 10 of 46 | 10 (dom-kommuna) | camping, night shelter, prison, koepel prison, dom-kommuna, primary school, hospital, police station, pig farm, slaughterhouse |
@@ -118,11 +111,6 @@ A station capability neither navkit's code nor its capability spec has.
 
 | | building kinds | most in one build | used by |
 |---|---|---|---|
-| **WASHING** | 44 of 46 | 123 (microrayon) | all but castle, polder |
-| **TOILET** | 44 of 46 | 73 (koepel prison) | all but castle, polder |
-| **COLD_STORAGE** | 37 of 46 | 61 (microrayon) | galerijflat, street row, corner shops, cafe, supermarket, portiekflat, factory, night shelter, prison, koepel prison, shopping mall, L-shaped mall, brutalist slab, kommunalka, dom-kommuna, khrushchyovka, microrayon, office block, primary school, GP practice, hospital, park, night shop, restaurant, luxe restaurant, brownstones, villa, police station, bar, coffeeshop, public space, casino, stolp farm, pig farm, slaughterhouse, volkstuinen, kassen |
-| **DISPLAY** | 30 of 46 | 333 (office block) | galerijflat, street row, corner shops, supermarket, garment atelier, camping, station, shopping mall, L-shaped mall, brutalist slab, dom-kommuna, microrayon, office block, primary school, GP practice, hospital, night shop, restaurant, luxe restaurant, villa, police station, club, public space, casino, polder, pig farm, slaughterhouse, volkstuinen, kassen, anti-kraak office block |
-| **SELLING** | 22 of 46 | 27 (L-shaped mall) | galerijflat, street row, corner shops, cafe, supermarket, camping, station, shopping mall, L-shaped mall, brutalist slab, microrayon, factory-kitchen, GP practice, park, night shop, restaurant, luxe restaurant, bar, club, coffeeshop, public space, casino |
 | **DRINKS** | 10 of 46 | 3 (corner shops) | street row, corner shops, cafe, night shelter, park, restaurant, luxe restaurant, bar, club, casino |
 | **SEWING** | 1 of 46 | 35 (garment atelier) | garment atelier |
 | **POWER** | 1 of 46 | 20 (camping) | camping |
@@ -132,13 +120,7 @@ A station capability neither navkit's code nor its capability spec has.
 
 In navkit's capability spec (docs/todo/architecture/capability-based-tasks.md), not yet in its code.
 
-| | building kinds | most in one build | used by |
-|---|---|---|---|
-| **seating** | 46 of 46 | 448 (factory-kitchen) | every kind |
-| **flat surface** | 46 of 46 | 421 (office block) | every kind |
-| **water** | 45 of 46 | 123 (microrayon) | all but polder |
-| **heat** | 31 of 46 | 61 (microrayon) | galerijflat, street row, corner shops, cafe, portiekflat, garment atelier, camping, night shelter, prison, koepel prison, shopping mall, L-shaped mall, brutalist slab, kommunalka, dom-kommuna, khrushchyovka, microrayon, park, night shop, restaurant, luxe restaurant, brownstones, villa, police station, bar, coffeeshop, public space, stolp farm, pig farm, kassen, squatted portiekflat |
-| **sleeping** | 30 of 46 | 137 (hospital) | galerijflat, street row, corner shops, cafe, portiekflat, garment atelier, camping, night shelter, prison, koepel prison, castle, brutalist slab, kommunalka, dom-kommuna, khrushchyovka, microrayon, hospital, park, night shop, brownstones, villa, police station, bar, coffeeshop, public space, stolp farm, pig farm, kassen, squatted portiekflat, anti-kraak office block |
+(none in use)
 
 ## Rooms navkit can't name
 
@@ -147,93 +129,25 @@ navkit's room detector has a handful of room types; these intended rooms come ou
 
 | room | building kinds | used by |
 |---|---|---|
-| hall | 34 of 46 | galerijflat, street row, corner shops, cafe, portiekflat, factory, garment atelier, night shelter, prison, koepel prison, brutalist slab, kommunalka, dom-kommuna, khrushchyovka, microrayon, factory-kitchen, office block, primary school, GP practice, hospital, park, night shop, brownstones, villa, police station, bar, club, public space, casino, pig farm, slaughterhouse, kassen, squatted portiekflat, anti-kraak office block |
-| wc | 32 of 46 | galerijflat, street row, corner shops, cafe, supermarket, portiekflat, factory, garment atelier, camping, night shelter, prison, koepel prison, station, shopping mall, L-shaped mall, kommunalka, factory-kitchen, office block, primary school, GP practice, hospital, park, restaurant, luxe restaurant, police station, bar, club, coffeeshop, public space, casino, squatted portiekflat, anti-kraak office block |
-| bathroom | 25 of 46 | galerijflat, street row, corner shops, cafe, portiekflat, night shelter, prison, koepel prison, brutalist slab, kommunalka, dom-kommuna, khrushchyovka, microrayon, hospital, park, night shop, brownstones, villa, bar, coffeeshop, public space, stolp farm, pig farm, kassen, squatted portiekflat |
-| stairs | 19 of 46 | galerijflat, night shelter, koepel prison, shopping mall, L-shaped mall, brutalist slab, kommunalka, dom-kommuna, khrushchyovka, microrayon, factory-kitchen, office block, primary school, hospital, police station, bar, coffeeshop, casino, anti-kraak office block |
-| lobby | 17 of 46 | galerijflat, portiekflat, night shelter, prison, koepel prison, brutalist slab, microrayon, office block, GP practice, hospital, luxe restaurant, police station, bar, club, coffeeshop, squatted portiekflat, anti-kraak office block |
-| toilet lobby | 15 of 46 | street row, corner shops, cafe, night shelter, shopping mall, L-shaped mall, factory-kitchen, park, restaurant, luxe restaurant, bar, club, casino, volkstuinen, kassen |
-| shop | 13 of 46 | galerijflat, street row, corner shops, supermarket, camping, station, shopping mall, L-shaped mall, brutalist slab, microrayon, GP practice, night shop, public space |
-| office | 12 of 46 | supermarket, factory, garment atelier, night shelter, factory-kitchen, primary school, GP practice, hospital, police station, slaughterhouse, kassen, anti-kraak office block |
-| changing room | 8 of 46 | factory, factory-kitchen, primary school, hospital, police station, pig farm, slaughterhouse, kassen |
-| cafe kitchen | 8 of 46 | street row, corner shops, cafe, night shelter, factory-kitchen, park, restaurant, luxe restaurant |
-| garden | 5 of 46 | street row, corner shops, cafe, park, public space |
-| service corridor | 5 of 46 | shopping mall, L-shaped mall, office block, luxe restaurant, anti-kraak office block |
-| balcony | 4 of 46 | galerijflat, portiekflat, brutalist slab, squatted portiekflat |
-| terrace | 4 of 46 | brutalist slab, dom-kommuna, office block, anti-kraak office block |
-| yard | 4 of 46 | prison, koepel prison, castle, police station |
-| cloakroom | 3 of 46 | luxe restaurant, club, casino |
-| control room | 3 of 46 | prison, koepel prison, casino |
-| gallery | 3 of 46 | galerijflat, office block, anti-kraak office block |
-| garage | 3 of 46 | villa, police station, public space |
-| hygiene lock | 3 of 46 | pig farm, slaughterhouse, kassen |
-| office floor | 3 of 46 | office block, police station, anti-kraak office block |
-| treatment room | 3 of 46 | GP practice, hospital, police station |
-| arcade | 2 of 46 | shopping mall, L-shaped mall |
-| consulting room | 2 of 46 | GP practice, hospital |
-| entrance hall | 2 of 46 | hospital, casino |
-| footbridge | 2 of 46 | station, dom-kommuna |
-| gym | 2 of 46 | dom-kommuna, primary school |
-| loading bay | 2 of 46 | pig farm, slaughterhouse |
-| pasture | 2 of 46 | stolp farm, polder |
-| path | 2 of 46 | stolp farm, polder |
-| sally port | 2 of 46 | prison, koepel prison |
+| changing room | 2 of 46 | factory, factory-kitchen |
+| cloakroom | 2 of 46 | luxe restaurant, casino |
+| office | 2 of 46 | factory-kitchen, anti-kraak office block |
 | showroom | 2 of 46 | office block, anti-kraak office block |
-| sports field | 2 of 46 | prison, koepel prison |
-| waiting room | 2 of 46 | GP practice, hospital |
-| arable field | 2 of 46 | stolp farm, polder |
-| stockroom | 2 of 46 | night shop, volkstuinen |
-| roof | 2 of 46 | galerijflat, castle |
+| shop | 2 of 46 | GP practice, public space |
 | air scrubber | 1 of 46 | pig farm |
-| bike shed | 1 of 46 | galerijflat |
-| boiler house | 1 of 46 | kassen |
-| cage | 1 of 46 | casino |
-| caravan | 1 of 46 | camping |
 | catwalk | 1 of 46 | casino |
-| cell corridor | 1 of 46 | police station |
-| chapel | 1 of 46 | castle |
-| chiller | 1 of 46 | slaughterhouse |
-| cold store | 1 of 46 | kassen |
-| custody desk | 1 of 46 | police station |
-| dispatch | 1 of 46 | slaughterhouse |
-| evisceration hall | 1 of 46 | slaughterhouse |
-| fire escape | 1 of 46 | brownstones |
-| gaming floor | 1 of 46 | casino |
-| garden shed | 1 of 46 | volkstuinen |
-| gate passage | 1 of 46 | castle |
-| glasshouse | 1 of 46 | kassen |
-| guard post | 1 of 46 | koepel prison |
-| lairage pen | 1 of 46 | slaughterhouse |
-| milk room | 1 of 46 | stolp farm |
+| garage | 1 of 46 | villa |
+| gym | 1 of 46 | primary school |
 | observation room | 1 of 46 | police station |
-| operating theatre | 1 of 46 | hospital |
-| packing hall | 1 of 46 | kassen |
-| patient room | 1 of 46 | hospital |
-| patient transfer | 1 of 46 | hospital |
-| pumping station | 1 of 46 | polder |
 | recovery | 1 of 46 | hospital |
-| sanitary block | 1 of 46 | camping |
-| scald hall | 1 of 46 | slaughterhouse |
-| sewing room | 1 of 46 | garment atelier |
-| shopping street | 1 of 46 | brutalist slab |
-| sluice room | 1 of 46 | hospital |
-| stable | 1 of 46 | stolp farm |
 | station hall | 1 of 46 | station |
-| stoop | 1 of 46 | brownstones |
-| study | 1 of 46 | villa |
-| stunning | 1 of 46 | slaughterhouse |
-| tower | 1 of 46 | castle |
-| wall walk | 1 of 46 | castle |
+| stockroom | 1 of 46 | volkstuinen |
 | weapons room | 1 of 46 | police station |
 | windmill | 1 of 46 | polder |
-| finishing pen | 1 of 46 | pig farm |
-| sow pen | 1 of 46 | pig farm |
-| weaner pen | 1 of 46 | pig farm |
+| gaming floor | 1 of 46 | casino |
 | bar room | 1 of 46 | bar |
-| cutting hall | 1 of 46 | slaughterhouse |
 | dance floor | 1 of 46 | club |
-| pavement | 1 of 46 | public space |
-| lounge | 1 of 46 | coffeeshop |
+| sewing room | 1 of 46 | garment atelier |
 
 ## Rooms navkit names wrong, and other gaps
 
@@ -241,73 +155,149 @@ The room detector's verdict differs from the room's intended kind, or a rule of 
 
 | gap | building kinds | used by |
 |---|---|---|
-| living = DINING: no LIVING type | 22 of 46 | galerijflat, street row, corner shops, cafe, portiekflat, camping, castle, brutalist slab, kommunalka, dom-kommuna, khrushchyovka, microrayon, park, night shop, brownstones, bar, coffeeshop, public space, pig farm, kassen, squatted portiekflat, anti-kraak office block |
-| kitchen = GENERIC: stove isn't cooking | 21 of 46 | galerijflat, street row, corner shops, cafe, portiekflat, prison, koepel prison, brutalist slab, kommunalka, dom-kommuna, khrushchyovka, microrayon, park, night shop, villa, bar, coffeeshop, public space, pig farm, kassen, squatted portiekflat |
-| bedroom = GENERIC: double bed isn't a bed | 21 of 46 | galerijflat, street row, corner shops, cafe, portiekflat, camping, castle, brutalist slab, dom-kommuna, khrushchyovka, microrayon, park, night shop, brownstones, villa, bar, coffeeshop, public space, stolp farm, pig farm, squatted portiekflat |
+| wc = BATHROOM | 22 of 46 | supermarket, factory, garment atelier, camping, night shelter, prison, koepel prison, station, shopping mall, L-shaped mall, kommunalka, factory-kitchen, office block, primary school, GP practice, hospital, restaurant, luxe restaurant, police station, coffeeshop, casino, anti-kraak office block |
 | stockroom = STORAGE | 17 of 46 | street row, corner shops, cafe, supermarket, garment atelier, camping, night shelter, shopping mall, L-shaped mall, brutalist slab, office block, park, night shop, restaurant, luxe restaurant, casino, anti-kraak office block |
-| staff room = DINING | 16 of 46 | supermarket, factory, night shelter, prison, koepel prison, shopping mall, L-shaped mall, brutalist slab, factory-kitchen, primary school, GP practice, hospital, police station, casino, slaughterhouse, kassen |
-| bedroom = BARRACKS | 12 of 46 | street row, cafe, brutalist slab, dom-kommuna, khrushchyovka, microrayon, brownstones, villa, public space, stolp farm, pig farm, kassen |
-| open-air garden = a room | 6 of 46 | street row, corner shops, cafe, park, public space, stolp farm |
-| stockroom = DINING | 6 of 46 | galerijflat, microrayon, GP practice, bar, club, coffeeshop |
+| hall = LOBBY | 17 of 46 | galerijflat, factory, prison, koepel prison, factory-kitchen, office block, primary school, GP practice, hospital, brownstones, villa, police station, casino, pig farm, slaughterhouse, kassen, anti-kraak office block |
+| bedroom = BARRACKS | 15 of 46 | street row, cafe, camping, castle, brutalist slab, dom-kommuna, khrushchyovka, microrayon, night shop, brownstones, villa, public space, stolp farm, pig farm, kassen |
+| toilet lobby = BATHROOM | 15 of 46 | street row, corner shops, cafe, night shelter, shopping mall, L-shaped mall, factory-kitchen, park, restaurant, luxe restaurant, bar, club, casino, volkstuinen, kassen |
+| stairs = LOBBY | 14 of 46 | galerijflat, shopping mall, L-shaped mall, brutalist slab, kommunalka, dom-kommuna, khrushchyovka, microrayon, factory-kitchen, office block, hospital, bar, coffeeshop, anti-kraak office block |
+| hall = STAIRS | 13 of 46 | street row, corner shops, cafe, garment atelier, brutalist slab, dom-kommuna, office block, park, night shop, brownstones, police station, public space, anti-kraak office block |
+| staff room = KITCHEN | 11 of 46 | supermarket, factory, shopping mall, L-shaped mall, primary school, GP practice, hospital, police station, casino, slaughterhouse, kassen |
+| shop = KITCHEN | 10 of 46 | galerijflat, street row, corner shops, camping, station, shopping mall, L-shaped mall, brutalist slab, microrayon, GP practice |
+| office = LIVING | 10 of 46 | supermarket, factory, garment atelier, night shelter, primary school, GP practice, hospital, police station, slaughterhouse, kassen |
+| stairs = GENERIC | 9 of 46 | koepel prison, kommunalka, dom-kommuna, factory-kitchen, primary school, hospital, bar, coffeeshop, casino |
+| cafe kitchen = KITCHEN | 7 of 46 | street row, corner shops, cafe, night shelter, park, restaurant, luxe restaurant |
+| living = KITCHEN | 5 of 46 | camping, kommunalka, dom-kommuna, brownstones, squatted portiekflat |
 | storage = GENERIC | 5 of 46 | koepel prison, GP practice, hospital, luxe restaurant, police station |
-| cafe = DINING | 5 of 46 | street row, corner shops, cafe, factory-kitchen, park |
-| open-air yard = a room | 5 of 46 | prison, koepel prison, castle, police station, stolp farm |
-| open-air balcony = a room | 4 of 46 | galerijflat, portiekflat, brutalist slab, squatted portiekflat |
-| nursery = DINING | 4 of 46 | brutalist slab, dom-kommuna, microrayon, primary school |
+| stairs = HALL | 5 of 46 | shopping mall, L-shaped mall, khrushchyovka, microrayon, police station |
+| cafe = KITCHEN | 5 of 46 | street row, corner shops, cafe, factory-kitchen, park |
+| open-air balcony = HALL | 4 of 46 | galerijflat, portiekflat, brutalist slab, squatted portiekflat |
+| lobby = STAIRS | 4 of 46 | galerijflat, portiekflat, brutalist slab, squatted portiekflat |
+| service corridor = STAIRS | 4 of 46 | shopping mall, L-shaped mall, office block, anti-kraak office block |
+| changing room = BATHROOM | 4 of 46 | primary school, hospital, pig farm, slaughterhouse |
 | office = DINING | 4 of 46 | camping, office block, police station, pig farm |
-| open-air terrace = a room | 4 of 46 | brutalist slab, dom-kommuna, office block, anti-kraak office block |
-| living = GENERIC: no LIVING type | 3 of 46 | villa, stolp farm, squatted portiekflat |
-| open-air gallery = a room | 3 of 46 | galerijflat, office block, anti-kraak office block |
-| kitchen = DINING: stove isn't cooking | 3 of 46 | hospital, brownstones, stolp farm |
-| living = BEDROOM: no LIVING type | 3 of 46 | kommunalka, khrushchyovka, microrayon |
-| open-air pasture = a room | 2 of 46 | stolp farm, polder |
-| open-air arable field = a room | 2 of 46 | stolp farm, polder |
-| day room = DINING | 2 of 46 | prison, hospital |
-| bakehouse = STORAGE | 2 of 46 | street row, corner shops |
-| shop = DINING | 2 of 46 | street row, corner shops |
-| shop = STORAGE | 2 of 46 | street row, corner shops |
+| service corridor = LOBBY | 4 of 46 | shopping mall, L-shaped mall, office block, anti-kraak office block |
+| dining hall = KITCHEN | 4 of 46 | office block, restaurant, luxe restaurant, anti-kraak office block |
+| staff room = DINING | 4 of 46 | night shelter, prison, koepel prison, factory-kitchen |
+| treatment room = BATHROOM | 3 of 46 | GP practice, hospital, police station |
+| open-air gallery = HALL | 3 of 46 | galerijflat, office block, anti-kraak office block |
+| open-air balcony = GENERIC | 3 of 46 | galerijflat, portiekflat, squatted portiekflat |
+| stockroom = BATHROOM | 3 of 46 | galerijflat, microrayon, GP practice |
+| nursery = BATHROOM | 3 of 46 | brutalist slab, dom-kommuna, microrayon |
+| changing room = HALL | 3 of 46 | police station, pig farm, kassen |
+| control room = LIVING | 3 of 46 | prison, koepel prison, casino |
+| stockroom = DINING | 3 of 46 | bar, club, coffeeshop |
+| living = DINING | 3 of 46 | castle, kassen, anti-kraak office block |
+| bathroom = WC | 2 of 46 | khrushchyovka, microrayon |
+| living = BEDROOM | 2 of 46 | khrushchyovka, microrayon |
+| office floor = LIVING | 2 of 46 | office block, police station |
+| showroom = HALL | 2 of 46 | office block, anti-kraak office block |
+| garage = LOBBY | 2 of 46 | police station, public space |
+| lobby = HALL | 2 of 46 | portiekflat, squatted portiekflat |
+| bathroom = GENERIC | 2 of 46 | prison, koepel prison |
+| bakehouse = KITCHEN | 2 of 46 | street row, corner shops |
+| hygiene lock = BATHROOM | 2 of 46 | slaughterhouse, kassen |
 | library = DINING | 2 of 46 | dom-kommuna, primary school |
-| open-air path = a room | 2 of 46 | stolp farm, polder |
+| showroom = LOBBY | 2 of 46 | office block, anti-kraak office block |
 | arcade = DINING | 2 of 46 | shopping mall, L-shaped mall |
+| arcade = STAIRS | 2 of 46 | shopping mall, L-shaped mall |
 | changing room = DINING | 2 of 46 | restaurant, luxe restaurant |
-| cold store = STORAGE | 2 of 46 | restaurant, luxe restaurant |
-| open-air sports field = a room | 2 of 46 | prison, koepel prison |
+| cold store = KITCHEN | 2 of 46 | restaurant, luxe restaurant |
+| loading bay = LOBBY | 2 of 46 | pig farm, slaughterhouse |
+| sally port = HALL | 2 of 46 | prison, koepel prison |
+| sally port = LOBBY | 2 of 46 | prison, koepel prison |
 | smoking room = DINING | 2 of 46 | bar, club |
 | visiting room = DINING | 2 of 46 | prison, koepel prison |
-| open-air roof = a room | 2 of 46 | galerijflat, castle |
+| waiting room = HALL | 2 of 46 | GP practice, hospital |
+| bedroom = GENERIC | 1 of 46 | squatted portiekflat |
+| office floor = HALL | 1 of 46 | anti-kraak office block |
 | finishing pen is one room with finishing pen over a railing | 1 of 46 | pig farm |
+| patient room = BATHROOM | 1 of 46 | hospital |
 | weaner pen is one room with weaner pen over a railing | 1 of 46 | pig farm |
-| living = BARRACKS: no LIVING type | 1 of 46 | kommunalka |
+| garden shed = LIVING | 1 of 46 | volkstuinen |
 | sow pen is one room with sow pen over a railing | 1 of 46 | pig farm |
+| consulting room = BATHROOM | 1 of 46 | hospital |
+| living = HALL | 1 of 46 | squatted portiekflat |
+| living = LOBBY | 1 of 46 | squatted portiekflat |
 | classroom = DINING | 1 of 46 | primary school |
-| open-air fire escape = a room | 1 of 46 | brownstones |
+| tower = STAIRS | 1 of 46 | castle |
+| caravan = KITCHEN | 1 of 46 | camping |
+| sluice room = BATHROOM | 1 of 46 | hospital |
 | lairage pen is one room with loading bay over a railing | 1 of 46 | slaughterhouse |
-| open-air stoop = a room | 1 of 46 | brownstones |
+| open-air fire escape = STAIRS | 1 of 46 | brownstones |
+| consulting room = LIVING | 1 of 46 | GP practice |
+| nursery = DINING | 1 of 46 | primary school |
+| operating theatre = BATHROOM | 1 of 46 | hospital |
+| day room = DINING | 1 of 46 | prison |
 | interview room = DINING | 1 of 46 | police station |
 | report room = DINING | 1 of 46 | police station |
+| shopping street = HALL | 1 of 46 | brutalist slab |
+| finishing pen = LOBBY | 1 of 46 | pig farm |
 | hall is one room with finishing pen over a railing | 1 of 46 | pig farm |
-| barn = STORAGE | 1 of 46 | stolp farm |
-| clubhouse = DINING | 1 of 46 | volkstuinen |
+| hall = GENERIC | 1 of 46 | brownstones |
+| bike shed = LOBBY | 1 of 46 | galerijflat |
+| boiler house = LOBBY | 1 of 46 | kassen |
+| cafe kitchen = STAIRS | 1 of 46 | factory-kitchen |
+| cage = LIVING | 1 of 46 | casino |
+| cell corridor = LOBBY | 1 of 46 | police station |
+| chapel = LOBBY | 1 of 46 | castle |
+| chiller = HALL | 1 of 46 | slaughterhouse |
+| cloakroom = LOBBY | 1 of 46 | club |
+| clubhouse = KITCHEN | 1 of 46 | volkstuinen |
+| cold store = LOBBY | 1 of 46 | kassen |
 | count room = DINING | 1 of 46 | casino |
-| dining hall = GENERIC | 1 of 46 | anti-kraak office block |
+| custody desk = LIVING | 1 of 46 | police station |
+| dispatch = LOBBY | 1 of 46 | slaughterhouse |
+| evisceration hall = HALL | 1 of 46 | slaughterhouse |
+| footbridge = HALL | 1 of 46 | dom-kommuna |
+| footbridge = STAIRS | 1 of 46 | station |
+| glasshouse = LOBBY | 1 of 46 | kassen |
+| guard post = LIVING | 1 of 46 | koepel prison |
 | guard room = DINING | 1 of 46 | castle |
+| gym = HALL | 1 of 46 | dom-kommuna |
+| gym = LOBBY | 1 of 46 | primary school |
 | hall is one room with loading bay over a railing | 1 of 46 | slaughterhouse |
 | hall is one room with weaner pen over a railing | 1 of 46 | pig farm |
-| laundry = STORAGE | 1 of 46 | dom-kommuna |
+| hygiene lock = HALL | 1 of 46 | pig farm |
+| laundry = BATHROOM | 1 of 46 | dom-kommuna |
+| milk room = BATHROOM | 1 of 46 | stolp farm |
 | office floor = DINING | 1 of 46 | police station |
-| open-air gate passage = a room | 1 of 46 | castle |
-| open-air wall walk = a room | 1 of 46 | castle |
+| packing hall = LOBBY | 1 of 46 | kassen |
+| patient transfer = HALL | 1 of 46 | hospital |
+| pumping station = LIVING | 1 of 46 | polder |
+| scald hall = HALL | 1 of 46 | slaughterhouse |
+| service corridor = GENERIC | 1 of 46 | luxe restaurant |
+| shop = HALL | 1 of 46 | night shop |
+| shop = LIVING | 1 of 46 | supermarket |
+| stable = LOBBY | 1 of 46 | stolp farm |
 | stable = STORAGE | 1 of 46 | castle |
-| ticket office = DINING | 1 of 46 | station |
+| staff room = BATHROOM | 1 of 46 | brutalist slab |
+| stockroom = KITCHEN | 1 of 46 | supermarket |
+| study = LIVING | 1 of 46 | villa |
+| stunning = LOBBY | 1 of 46 | slaughterhouse |
+| ticket office = BATHROOM | 1 of 46 | station |
+| tower = LOBBY | 1 of 46 | castle |
+| waiting room = LOBBY | 1 of 46 | hospital |
+| weaner pen = LOBBY | 1 of 46 | pig farm |
+| windmill = LIVING | 1 of 46 | polder |
+| windmill = STAIRS | 1 of 46 | polder |
 | work hall = KITCHEN | 1 of 46 | factory-kitchen |
-| lounge = DINING | 1 of 46 | coffeeshop |
+| lounge = KITCHEN | 1 of 46 | coffeeshop |
+| barn = STORAGE | 1 of 46 | stolp farm |
 | hall is one room with sow pen over a railing | 1 of 46 | pig farm |
+| sow pen = LOBBY | 1 of 46 | pig farm |
+| stockroom = STAIRS | 1 of 46 | night shop |
 | bar room = DINING | 1 of 46 | bar |
+| cutting hall = HALL | 1 of 46 | slaughterhouse |
 | cutting room = DINING | 1 of 46 | garment atelier |
 | cutting room = STORAGE | 1 of 46 | garment atelier |
 | dance floor = DINING | 1 of 46 | club |
+| sewing room = LIVING | 1 of 46 | garment atelier |
 | tower = STORAGE | 1 of 46 | castle |
-| open-air pavement = a room | 1 of 46 | public space |
+| barn is one room with yard over a railing | 1 of 46 | stolp farm |
+| gaming floor = LIVING | 1 of 46 | casino |
+| open-air pavement = HALL | 1 of 46 | public space |
+| lounge = HALL | 1 of 46 | coffeeshop |
 
 ## Proposed, but no building uses it
 

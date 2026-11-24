@@ -91,7 +91,7 @@ static void polder_build(Prefab *p, const PolderLot *L) {
     int gm = pf_room(p, RK_PUMPHOUSE, ws, 0);
     for (int y = 8; y <= 11; y++) for (int x = ga + 1; x <= gb - 1; x++) pf_floor(p, x, y, 0, mC, gm);
     pf_thing(p, NB_FURN, NKP_FURN_PUMP, tc + 1, 9, 0); pf_thing(p, NB_FURN, NKP_FURN_PUMP, tc + 2, 9, 0);
-    pf_thing(p, NB_FURN, NKP_FURN_DESK, gb - 1, 8, 0); pf_thing(p, NB_FURN, NK_FURN_CHAIR, gb - 1, 9, 0);   // the keeper's log
+    pf_thing(p, NB_FURN, NK_FURN_DESK, gb - 1, 8, 0); pf_thing(p, NB_FURN, NK_FURN_CHAIR, gb - 1, 9, 0);   // the keeper's log
     pf_door(p, tc - 1, 12, 0, ws, 0);                                      // the keeper's door, onto the tocht's bank
     for (int y = 13; y <= 14; y++) { NbCell *c = pf_at(p, tc - 1, y, 0); c->water = 0; pf_floor(p, tc - 1, y, 0, NK_MAT_GRAVEL, trW); pf_thing(p, NB_FURN, NKP_FURN_CULVERT, tc - 1, y, 0); }   // the bank in front of it, over the kwelsloot
     for (int y = 7; y <= 12; y++) for (int x = ga; x <= gb; x++) { NbCell *c = pf_at(p, x, y, 1); c->flags |= NB_FLOOR; c->floorMat = mC; }   // the dike's crown runs over its roof
@@ -113,7 +113,7 @@ static void polder_build(Prefab *p, const PolderLot *L) {
     pf_set(p, mx + 2, my + 2, 1, NK_CELL_LADDER_UP, NK_MAT_OAK); pf_set(p, mx + 2, my + 2, 2, NK_CELL_LADDER_BOTH, NK_MAT_OAK); pf_set(p, mx + 2, my + 2, 3, NK_CELL_LADDER_DOWN, NK_MAT_OAK);
     for (int y = my; y <= my + 5; y++) for (int x = mx; x <= mx + 5; x++) { NbCell *c = pf_at(p, x, y, 4); c->flags |= NB_FLOOR; c->floorMat = NK_MAT_OAK; }   // the cap
     pf_door(p, mx, my + 2, 1, ws, 0);                                      // the door, sideways onto the crown
-    pf_thing(p, NB_FURN, NKP_FURN_SHELF, mx + 3, my + 2, 1); pf_thing(p, NB_FURN, NK_FURN_CHAIR, mx + 3, my + 3, 2);
+    pf_thing(p, NB_FURN, NK_FURN_SHELF, mx + 3, my + 2, 1); pf_thing(p, NB_FURN, NK_FURN_CHAIR, mx + 3, my + 3, 2);
     // ---- knotwilgen (pollard willows) along the road ditch: never in the mill's wind ----
     pd_willows = 0;
     for (int x = 6; x < W - 6; x += 9) { int y = yR - 2;

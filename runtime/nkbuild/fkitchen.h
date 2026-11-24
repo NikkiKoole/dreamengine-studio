@@ -86,8 +86,8 @@ static void fk_build(Prefab *p, const FkLot *L) {
         for (int y = yS + 3; y < yF; y++) for (int x = a; x <= b; x++) pf_floor(p, x, y, 0, mC, r);
         gal_vwall(p, b + 1, yS + 2, yF, 0, mB); gal_door(p, a + 1, yS + 2, 0);
         if (rooms[i].kind == RK_CHANGING) for (int k = 0; k < 3; k++) gal_place(p, rg, r, 0, a, yS + 3, b, yF - 1, NB_FURN, NKP_FURN_LOCKER, PL_WALL, 0, 0);
-        if (rooms[i].kind == RK_WC) { pf_thing(p, NB_FURN, NK_FURN_TOILET, a, yF - 1, 0); pf_thing(p, NB_FURN, NKP_FURN_SINK, b, yF - 1, 0); }
-        if (rooms[i].kind == RK_OFFICE) { gal_place(p, rg, r, 0, a, yS + 3, b, yF - 1, NB_FURN, NKP_FURN_DESK, PL_WALL, 0, 0); gal_windows(p, a, b, yF, 0, 1); }
+        if (rooms[i].kind == RK_WC) { pf_thing(p, NB_FURN, NK_FURN_TOILET, a, yF - 1, 0); pf_thing(p, NB_FURN, NK_FURN_SINK, b, yF - 1, 0); }
+        if (rooms[i].kind == RK_OFFICE) { gal_place(p, rg, r, 0, a, yS + 3, b, yF - 1, NB_FURN, NK_FURN_DESK, PL_WALL, 0, 0); gal_windows(p, a, b, yF, 0, 1); }
         if (rooms[i].kind == RK_STAFF) { row_table(p, rg, r, 0, a, yS + 3, b, yF - 1, 4); gal_place(p, rg, r, 0, a, yS + 3, b, yF - 1, NB_FURN, NK_FURN_TAP, PL_WALL, 0, 0); gal_windows(p, a, b, yF, 0, 2); }
         rx = b + 2;
     }
@@ -114,13 +114,13 @@ static void fk_build(Prefab *p, const FkLot *L) {
     gal_hwall(p, lx - 3, xb, ly - 3, 1, mB); gal_vwall(p, lx - 3, ly - 3, ly + 1, 1, mB); gal_hwall(p, lx - 3, xb, ly + 1, 1, mB);
     pf_set(p, lx, ly, 1, NK_CELL_ELEVATOR, NK_MAT_IRON); pf_at(p, lx, ly, 1)->room = sv;
     pf_door(p, lx - 3, ly - 1, 1, u, 0);                                   // servery -> canteen: staff
-    pf_thing(p, NB_WS, NK_WS_COUNTER, lx - 4, ly - 2, 1); pf_thing(p, NB_FURN, NKP_FURN_TILL, lx - 4, ly, 1);   // the counter and the till, canteen side
+    pf_thing(p, NB_WS, NK_WS_COUNTER, lx - 4, ly - 2, 1); pf_thing(p, NB_FURN, NK_FURN_TILL, lx - 4, ly, 1);   // the counter and the till, canteen side
     // guest toilets: beside the stair
     int gwc = pf_room(p, RK_TOILETS, u, 1); p->room[gwc].pub = 1;
     for (int y = yS + 3; y < yF; y++) for (int x = xa + 4; x <= xa + 9; x++) pf_floor(p, x, y, 1, mC, gwc);
     gal_hwall(p, xa + 4, xa + 9, yS + 2, 1, mB); gal_vwall(p, xa + 10, yS + 2, yF, 1, mB); gal_door(p, xa + 6, yS + 2, 1);
     for (int k = 0; k < 3; k++) pf_thing(p, NB_FURN, NK_FURN_TOILET, xa + 4 + k * 2, yF - 1, 1);
-    pf_thing(p, NB_FURN, NKP_FURN_SINK, xa + 9, yS + 3, 1);
+    pf_thing(p, NB_FURN, NK_FURN_SINK, xa + 9, yS + 3, 1);
     // tables of four over the rest of the canteen
     for (int y = yB + 2; y <= yF - 3; y += 3) for (int x = xa + 2; x <= xb - 2; x += 4) {
         int ok = 1;

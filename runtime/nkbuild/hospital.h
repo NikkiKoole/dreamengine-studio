@@ -45,7 +45,7 @@ static int hs_patient(Prefab *p, int u, int z, int yw, int dir, int a, int b) {
     pf_thing(p, NB_FURN, NKP_FURN_HOSPITAL_BED, a, HS_R(2), z);
     if (beds >= 2) pf_thing(p, NB_FURN, NKP_FURN_HOSPITAL_BED, b, HS_R(2), z);
     if (beds >= 4) { pf_thing(p, NB_FURN, NKP_FURN_HOSPITAL_BED, a, HS_R(4), z); pf_thing(p, NB_FURN, NKP_FURN_HOSPITAL_BED, b, HS_R(4), z); }
-    pf_thing(p, NB_FURN, NKP_FURN_SINK, b, HS_R(w >= 6 ? 6 : 5), z);
+    pf_thing(p, NB_FURN, NK_FURN_SINK, b, HS_R(w >= 6 ? 6 : 5), z);
     hs_beds += beds;
     return beds;
 }
@@ -79,15 +79,15 @@ static void hs_ward(Prefab *p, NbRng *rg, int u, int z, int side, int nlim, int 
             if (!hs_take(p, side, &c, w, slim, z, yw, dir, &a, &b)) break;
             beds += hs_patient(p, u, z, yw, dir, a, b); }
         if (hs_take(p, side, &c, 3, slim, z, yw, dir, &a, &b)) { hs_slot(p, RK_SLUICE, u, z, yw, dir, a, b, 0, u, 0, 0);
-            pf_thing(p, NB_FURN, NKP_FURN_SINK, a, HS_R(1), z); pf_thing(p, NB_FURN, NKP_FURN_SHELF, b, HS_R(1), z); }
+            pf_thing(p, NB_FURN, NK_FURN_SINK, a, HS_R(1), z); pf_thing(p, NB_FURN, NK_FURN_SHELF, b, HS_R(1), z); }
         if (hs_take(p, side, &c, 4, slim, z, yw, dir, &a, &b)) { hs_slot(p, RK_BATH, u, z, yw, dir, a, b, 1, 0, 1, 0);
-            pf_thing(p, NB_FURN, NKP_FURN_BATH, a, HS_R(1), z); pf_thing(p, NB_FURN, NKP_FURN_SHOWER, b, HS_R(1), z); pf_thing(p, NB_FURN, NKP_FURN_SINK, b, HS_R(4), z); }
+            pf_thing(p, NB_FURN, NKP_FURN_BATH, a, HS_R(1), z); pf_thing(p, NB_FURN, NKP_FURN_SHOWER, b, HS_R(1), z); pf_thing(p, NB_FURN, NK_FURN_SINK, b, HS_R(4), z); }
         if (hs_take(p, side, &c, 4, slim, z, yw, dir, &a, &b)) { hs_slot(p, RK_OFFICE, u, z, yw, dir, a, b, 0, u, 0, 1);
-            pf_thing(p, NB_FURN, NKP_FURN_DESK, a + 1, HS_R(5), z); pf_thing(p, NB_FURN, NK_FURN_CHAIR, a + 1, HS_R(4), z); pf_thing(p, NB_FURN, NKP_FURN_SHELF, a, HS_R(1), z);
+            pf_thing(p, NB_FURN, NK_FURN_DESK, a + 1, HS_R(5), z); pf_thing(p, NB_FURN, NK_FURN_CHAIR, a + 1, HS_R(4), z); pf_thing(p, NB_FURN, NK_FURN_SHELF, a, HS_R(1), z);
             gal_window(p, side ? b : a, HS_R(7), z); }                                         // the nurses look out on the corridor
         if (hs_take(p, side, &c, 4, slim, z, yw, dir, &a, &b)) { hs_slot(p, RK_WC, u, z, yw, dir, a, b, 1, 0, 0, 0); if (nwc < 2) { wcA[nwc] = a; wcB[nwc++] = b; } }
         if (hs_take(p, side, &c, 4, slim, z, yw, dir, &a, &b)) { hs_slot(p, RK_KITCHEN, u, z, yw, dir, a, b, 0, u, 0, 1);
-            pf_thing(p, NB_WS, NK_WS_COUNTER, a, HS_R(1), z); pf_thing(p, NB_FURN, NK_FURN_TAP, a + 1, HS_R(1), z); pf_thing(p, NB_FURN, NKP_FURN_FRIDGE, b, HS_R(1), z);
+            pf_thing(p, NB_WS, NK_WS_COUNTER, a, HS_R(1), z); pf_thing(p, NB_FURN, NK_FURN_TAP, a + 1, HS_R(1), z); pf_thing(p, NB_FURN, NK_FURN_FRIDGE, b, HS_R(1), z);
             pf_thing(p, NB_FURN, NK_FURN_TABLE, a + 1, HS_R(4), z); pf_thing(p, NB_FURN, NK_FURN_CHAIR, a, HS_R(4), z); pf_thing(p, NB_FURN, NK_FURN_CHAIR, a + 2, HS_R(4), z); }
     }
     for (int i = 0; ; i = (i + 1) % 3) { int w = HS_PAT[pat][i]; if (!w) { i = -1; continue; }
@@ -105,7 +105,7 @@ static void hs_ward(Prefab *p, NbRng *rg, int u, int z, int side, int nlim, int 
     for (int k = 0; k < nwc; k++) { int need = ((beds + 5) / 6 + nwc - 1) / nwc, n = 0;
         for (int x = wcA[k]; x <= wcB[k] && n < need; x++, n++) pf_thing(p, NB_FURN, NK_FURN_TOILET, x, HS_R(1), z);
         for (int d = 2; d <= 5 && n < need; d++, n++) pf_thing(p, NB_FURN, NK_FURN_TOILET, wcB[k], HS_R(d), z);
-        pf_thing(p, NB_FURN, NKP_FURN_SINK, wcA[k], HS_R(5), z); }
+        pf_thing(p, NB_FURN, NK_FURN_SINK, wcA[k], HS_R(5), z); }
 }
 
 static void hosp_build(Prefab *p, const HospLot *L) {
@@ -162,7 +162,7 @@ static void hosp_build(Prefab *p, const HospLot *L) {
             for (int x = ca; x <= cb; x++) gal_window(p, x, yS, z);
             for (int k = 0; k < 2; k++) { int tx2 = ca + 2 + 6 * k, ty = yN + 15; pf_thing(p, NB_FURN, NK_FURN_TABLE, tx2, ty, z); pf_thing(p, NB_FURN, NK_FURN_TABLE, tx2 + 1, ty, z);
                 pf_thing(p, NB_FURN, NK_FURN_CHAIR, tx2, ty - 1, z); pf_thing(p, NB_FURN, NK_FURN_CHAIR, tx2 + 1, ty - 1, z); pf_thing(p, NB_FURN, NK_FURN_CHAIR, tx2, ty + 1, z); pf_thing(p, NB_FURN, NK_FURN_CHAIR, tx2 + 1, ty + 1, z); }
-            pf_thing(p, NB_FURN, NKP_FURN_SOFA, ca, yS - 1, z); pf_thing(p, NB_FURN, NKP_FURN_TV, cb, yS - 1, z);
+            pf_thing(p, NB_FURN, NK_FURN_SOFA, ca, yS - 1, z); pf_thing(p, NB_FURN, NKP_FURN_TV, cb, yS - 1, z);
         }
         // ---- the end stairs ----
         for (int s = 0; s < 2; s++) {
@@ -186,16 +186,16 @@ static void hosp_build(Prefab *p, const HospLot *L) {
                     pf_wall(p, tx - 1, y, z, mB); pf_wall(p, tx + 3, y, z, mB); }
                 hs_ddoor(p, tx - 1, yC0, z, 0, u, 0, 1); hs_ddoor(p, tx + 3, yC0, z, 0, u, 0, 1);
                 yw = yN; dir = 1; hs_slot(p, RK_OFFICE, u, z, yw, dir, cb + 2, tx - 5, 0, u, 0, 1);
-                pf_thing(p, NB_FURN, NKP_FURN_DESK, cb + 3, HS_R(3), z); pf_thing(p, NB_FURN, NK_FURN_CHAIR, cb + 3, HS_R(2), z);
+                pf_thing(p, NB_FURN, NK_FURN_DESK, cb + 3, HS_R(3), z); pf_thing(p, NB_FURN, NK_FURN_CHAIR, cb + 3, HS_R(2), z);
                 yw = yS; dir = -1; hs_slot(p, RK_STORAGE, u, z, yw, dir, cb + 2, tx - 5, 0, u, 0, 0);
-                for (int x = cb + 2; x <= tx - 5; x++) pf_thing(p, NB_FURN, NKP_FURN_SHELF, x, HS_R(1), z);
+                for (int x = cb + 2; x <= tx - 5; x++) pf_thing(p, NB_FURN, NK_FURN_SHELF, x, HS_R(1), z);
                 for (int k = 0; k < 2; k++) {    // the changing rooms: in from the outer corridor, out into the clean corridor
                     yw = k ? yS : yN; dir = k ? -1 : 1;
                     int r = hs_room(p, RK_CHANGING, u, z, 0);
                     for (int d = 1; d <= 6; d++) { for (int x = tx - 3; x <= tx + 4; x++) pf_floor(p, x, HS_R(d), z, mC, r); pf_wall(p, tx - 4, HS_R(d), z, mB); pf_wall(p, tx + 5, HS_R(d), z, mB); }
                     pf_door(p, tx - 2, HS_R(7), z, u, 0); pf_door(p, tx + 4, HS_R(7), z, u, 0);
                     pf_at(p, tx - 2, HS_R(7), z)->flags |= NB_ESCAPE; pf_at(p, tx + 4, HS_R(7), z)->flags |= NB_ESCAPE;
-                    pf_thing(p, NB_FURN, NKP_FURN_SHOWER, tx - 3, HS_R(1), z); pf_thing(p, NB_FURN, NK_FURN_TOILET, tx + 4, HS_R(1), z); pf_thing(p, NB_FURN, NKP_FURN_SINK, tx + 1, HS_R(1), z);
+                    pf_thing(p, NB_FURN, NKP_FURN_SHOWER, tx - 3, HS_R(1), z); pf_thing(p, NB_FURN, NK_FURN_TOILET, tx + 4, HS_R(1), z); pf_thing(p, NB_FURN, NK_FURN_SINK, tx + 1, HS_R(1), z);
                     for (int x = tx - 1; x <= tx + 2; x++) pf_thing(p, NB_FURN, NKP_FURN_LOCKER, x, HS_R(1), z);
                     pf_thing(p, NB_FURN, NKP_FURN_BENCH, tx, HS_R(4), z);
                 }
@@ -206,13 +206,13 @@ static void hosp_build(Prefab *p, const HospLot *L) {
                     int ta = c + 1, tb = i == nT - 1 ? x1 - 5 : ta + 6;
                     hs_slot(p, RK_THEATRE, u, z, yw, dir, ta, tb, 0, u, 1, 0);
                     if (i + 1 < nT) for (int d = 1; d <= 6; d++) pf_wall(p, tb + 1, HS_R(d), z, mB);
-                    pf_thing(p, NB_FURN, NKP_FURN_OP_TABLE, (ta + tb) / 2, HS_R(3), z); pf_thing(p, NB_FURN, NKP_FURN_SINK, ta, HS_R(6), z); pf_thing(p, NB_FURN, NKP_FURN_SHELF, tb, HS_R(1), z);
+                    pf_thing(p, NB_FURN, NKP_FURN_OP_TABLE, (ta + tb) / 2, HS_R(3), z); pf_thing(p, NB_FURN, NK_FURN_SINK, ta, HS_R(6), z); pf_thing(p, NB_FURN, NK_FURN_SHELF, tb, HS_R(1), z);
                     hs_theatres++; c = tb + 1;
                 }
                 yw = yS; dir = -1;
                 hs_slot(p, RK_RECOVERY, u, z, yw, dir, tx + 6, x1 - 1, 0, u, 1, 1);
                 for (int x = tx + 6; x <= x1 - 1; x += 2) pf_thing(p, NB_FURN, NKP_FURN_HOSPITAL_BED, x, HS_R(1), z);
-                pf_thing(p, NB_FURN, NKP_FURN_DESK, tx + 7, HS_R(5), z);
+                pf_thing(p, NB_FURN, NK_FURN_DESK, tx + 7, HS_R(5), z);
                 continue;
             }
             int hall = hs_room(p, RK_HALL, u, z, zz != HZ_SEH);
@@ -226,8 +226,8 @@ static void hosp_build(Prefab *p, const HospLot *L) {
                     yw = k ? yS : yN; dir = k ? -1 : 1; int lim = k ? slim : nlim; if (k) c = c0;
                     while (hs_take(p, s, &c, 4, lim, z, yw, dir, &a, &b)) {
                         hs_slot(p, RK_CONSULT, u, z, yw, dir, a, b, 1, 0, 0, 1);
-                        pf_thing(p, NB_FURN, NKP_FURN_DESK, a + 1, HS_R(3), z); pf_thing(p, NB_FURN, NK_FURN_CHAIR, a + 1, HS_R(2), z); pf_thing(p, NB_FURN, NK_FURN_CHAIR, a + 1, HS_R(4), z);
-                        pf_thing(p, NB_FURN, NKP_FURN_COUCH, b, HS_R(1), z); pf_thing(p, NB_FURN, NKP_FURN_SINK, b, HS_R(6), z);
+                        pf_thing(p, NB_FURN, NK_FURN_DESK, a + 1, HS_R(3), z); pf_thing(p, NB_FURN, NK_FURN_CHAIR, a + 1, HS_R(2), z); pf_thing(p, NB_FURN, NK_FURN_CHAIR, a + 1, HS_R(4), z);
+                        pf_thing(p, NB_FURN, NKP_FURN_COUCH, b, HS_R(1), z); pf_thing(p, NB_FURN, NK_FURN_SINK, b, HS_R(6), z);
                     }
                     hs_rest(p, u, s, c, lim, z, yw, dir);
                 }
@@ -245,15 +245,15 @@ static void hosp_build(Prefab *p, const HospLot *L) {
                 pf_thing(p, NB_FURN, NK_FURN_TABLE, a + 2, HS_R(3), z); pf_thing(p, NB_FURN, NK_FURN_CHAIR, a + 1, HS_R(3), z); pf_thing(p, NB_FURN, NK_FURN_CHAIR, a + 3, HS_R(3), z);
                 pf_thing(p, NB_FURN, NK_FURN_TAP, a, HS_R(1), z); pf_thing(p, NB_WS, NK_WS_COUNTER, a + 1, HS_R(1), z); }
             if (hs_take(p, s, &c, 2, slim, z, yw, dir, &a, &b)) { hs_slot(p, RK_WC, u, z, yw, dir, a, b, 0, u, 0, 0);
-                pf_thing(p, NB_FURN, NK_FURN_TOILET, a, HS_R(1), z); pf_thing(p, NB_FURN, NKP_FURN_SINK, b, HS_R(1), z); }
+                pf_thing(p, NB_FURN, NK_FURN_TOILET, a, HS_R(1), z); pf_thing(p, NB_FURN, NK_FURN_SINK, b, HS_R(1), z); }
             for (int k = 0; k < 2; k++) {
                 if (k) { yw = yN; dir = 1; c = c0; if (hs_take(p, s, &c, 8, nlim, z, yw, dir, &a, &b)) {   // the resuscitation room
                     hs_slot(p, RK_EXAM, u, z, yw, dir, a, b, 0, 0, 1, 1);
-                    pf_thing(p, NB_FURN, NKP_FURN_COUCH, a + 2, HS_R(2), z); pf_thing(p, NB_FURN, NKP_FURN_COUCH, b - 2, HS_R(2), z); pf_thing(p, NB_FURN, NKP_FURN_SINK, b, HS_R(6), z); } }
+                    pf_thing(p, NB_FURN, NKP_FURN_COUCH, a + 2, HS_R(2), z); pf_thing(p, NB_FURN, NKP_FURN_COUCH, b - 2, HS_R(2), z); pf_thing(p, NB_FURN, NK_FURN_SINK, b, HS_R(6), z); } }
                 int lim = k ? nlim : slim;
                 while (hs_take(p, s, &c, 5, lim, z, yw, dir, &a, &b)) {
                     hs_slot(p, RK_EXAM, u, z, yw, dir, a, b, 0, 0, 1, 1);
-                    pf_thing(p, NB_FURN, NKP_FURN_COUCH, a, HS_R(2), z); pf_thing(p, NB_FURN, NKP_FURN_COUCH, a, HS_R(3), z); pf_thing(p, NB_FURN, NKP_FURN_SINK, b, HS_R(6), z);
+                    pf_thing(p, NB_FURN, NKP_FURN_COUCH, a, HS_R(2), z); pf_thing(p, NB_FURN, NKP_FURN_COUCH, a, HS_R(3), z); pf_thing(p, NB_FURN, NK_FURN_SINK, b, HS_R(6), z);
                 }
                 hs_rest(p, u, s, c, lim, z, yw, dir);
             }

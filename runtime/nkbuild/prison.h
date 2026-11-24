@@ -45,9 +45,9 @@ static void prs_front(Prefab *p, NbRng *rg, int u, int cx, int o, int yP, int co
     gal_place(p, rg, kit, 0, cx - 14, (24 + o), cx - 3, (28 + o), NB_WS, NK_WS_STOVE, PL_WALL, 0, 0);
     gal_place(p, rg, kit, 0, cx - 14, (24 + o), cx - 3, (28 + o), NB_WS, NK_WS_COUNTER, PL_WALL, 0, 0);
     gal_place(p, rg, kit, 0, cx - 14, (24 + o), cx - 3, (28 + o), NB_FURN, NK_FURN_TAP, PL_WALL, 0, 0);
-    gal_place(p, rg, kit, 0, cx - 14, (24 + o), cx - 3, (28 + o), NB_FURN, NKP_FURN_FRIDGE, PL_WALL, 0, 0);
+    gal_place(p, rg, kit, 0, cx - 14, (24 + o), cx - 3, (28 + o), NB_FURN, NK_FURN_FRIDGE, PL_WALL, 0, 0);
     row_table(p, rg, staff, 0, cx + 3, (24 + o), cx + 11, (28 + o), 4);
-    pf_thing(p, NB_FURN, NK_FURN_TOILET, cx + 14, (24 + o), 0); pf_thing(p, NB_FURN, NKP_FURN_SINK, cx + 13, (24 + o), 0);
+    pf_thing(p, NB_FURN, NK_FURN_TOILET, cx + 14, (24 + o), 0); pf_thing(p, NB_FURN, NK_FURN_SINK, cx + 13, (24 + o), 0);
     // ---- the front corridor (row (30 + o)) and the gatehouse (rows 32..40, walls 31 and 41) ----
     int gx0 = cx - 12, gx1 = cx + 12;
     prs_rect(p, gx0, (30 + o), gx1, (30 + o), corr, mCon);
@@ -64,7 +64,7 @@ static void prs_front(Prefab *p, NbRng *rg, int u, int cx, int o, int yP, int co
     prs_rect(p, cx + 3, (32 + o), gx1, (40 + o), ctl, mCon);
     prs_door(p, cx + 2, (36 + o), u, 0);
     gal_window(p, gx1 - 3, yP, 0); gal_window(p, cx + 4, (31 + o), 0);
-    gal_place(p, rg, ctl, 0, cx + 3, (32 + o), gx1, (40 + o), NB_FURN, NKP_FURN_DESK, PL_WALL, 0, 0);
+    gal_place(p, rg, ctl, 0, cx + 3, (32 + o), gx1, (40 + o), NB_FURN, NK_FURN_DESK, PL_WALL, 0, 0);
     gal_place(p, rg, ctl, 0, cx + 3, (32 + o), gx1, (40 + o), NB_FURN, NK_FURN_CHAIR, PL_ANY, 0, 0);
     // the visitors (left): visiting room 32..34, wall (35 + o), visitor airlock 36..37, wall (38 + o), hall 39..40
     int vis = prs_room(p, RK_VISIT, u, WHO_ANY, 1), vsl = prs_room(p, RK_SLUIS, u, WHO_ANY, 1), vh = prs_room(p, RK_LOBBY, u, WHO_ANY, 1);
@@ -157,8 +157,8 @@ static void prison_build(Prefab *p, const PrisonLot *L) {
                 gal_window(p, c0 + 1, back, 0);
                 pf_thing(p, NB_FURN, NK_FURN_PLANK_BED, c0, back == 10 ? y0 : y1, 0);
                 pf_thing(p, NB_FURN, NK_FURN_TOILET, c1, back == 10 ? y0 : y1, 0);
-                pf_thing(p, NB_FURN, NKP_FURN_SINK, c1, y0 + 1, 0);
-                pf_thing(p, NB_FURN, NKP_FURN_DESK, c0, y0 + 1, 0);
+                pf_thing(p, NB_FURN, NK_FURN_SINK, c1, y0 + 1, 0);
+                pf_thing(p, NB_FURN, NK_FURN_DESK, c0, y0 + 1, 0);
                 (void)front;
                 prs_cells[who]++;
             }
@@ -181,6 +181,7 @@ static void prison_build(Prefab *p, const PrisonLot *L) {
     prs_front(p, rg, u, cx, 0, yP, corr, mCon, mBrick);
     p->entX = prs_entX; p->entY = yP + 1;
     if (mirror) gal_mirror_x(p);
+    pf_roof_indoor(p, NK_MAT_CONCRETE);
     pf_finish(p);
 }
 
@@ -279,7 +280,7 @@ static void koepel_build(Prefab *p, const PrisonLot *L) {
             } else if (b == KP_GALLERY) pf_floor(p, x, y, z, mCon, gal[z]);
             else if (b == KP_RAIL) pf_set(p, x, y, z, NK_CELL_RAILING, NK_MAT_IRON);
         }
-        if (post) { prs_door(p, cx, cy + 2, u, 0); pf_thing(p, NB_FURN, NKP_FURN_DESK, cx, cy, 0); pf_thing(p, NB_FURN, NK_FURN_CHAIR, cx - 1, cy, 0); }
+        if (post) { prs_door(p, cx, cy + 2, u, 0); pf_thing(p, NB_FURN, NK_FURN_DESK, cx, cy, 0); pf_thing(p, NB_FURN, NK_FURN_CHAIR, cx - 1, cy, 0); }
         // the stairs: east and west, a switchback in each
         pf_stair(p, cx + R - 4, cy - 2, 0, z, F - 1, special[-KO_STAIR_E]);
         pf_stair(p, cx - R + 2, cy - 2, 0, z, F - 1, special[-KO_STAIR_W]);
@@ -305,8 +306,8 @@ static void koepel_build(Prefab *p, const PrisonLot *L) {
             int wx, wy; if (kp_door_at(p, z, r, KP_OWALL, KP_OUT, -1, mid, &wx, &wy)) gal_window(p, wx, wy, z);
             gal_place(p, rg, r, z, x0, y0, x1, y1, NB_FURN, NK_FURN_PLANK_BED, PL_WALL, 0, 0);
             gal_place(p, rg, r, z, x0, y0, x1, y1, NB_FURN, NK_FURN_TOILET, PL_WALL, 0, 0);
-            gal_place(p, rg, r, z, x0, y0, x1, y1, NB_FURN, NKP_FURN_SINK, PL_WALL, 0, 0);
-            gal_place(p, rg, r, z, x0, y0, x1, y1, NB_FURN, NKP_FURN_DESK, PL_WALL, 0, 0);
+            gal_place(p, rg, r, z, x0, y0, x1, y1, NB_FURN, NK_FURN_SINK, PL_WALL, 0, 0);
+            gal_place(p, rg, r, z, x0, y0, x1, y1, NB_FURN, NK_FURN_DESK, PL_WALL, 0, 0);
             nCellsZ++; prs_cells[WHO_MEN]++;
         }
         if (showerR) { int x0 = W, y0 = H, x1 = 0, y1 = 0;
@@ -340,6 +341,7 @@ static void koepel_build(Prefab *p, const PrisonLot *L) {
     p->entX = prs_entX; p->entY = yP + 1;
     NB_GEN("%d storeys, %d cells (%d a ring), a dome of %d m, the visitors %s", F, kp_cells, N, 2 * R, mirror ? "right" : "left");
     if (mirror) gal_mirror_x(p);
+    pf_roof_indoor(p, NK_MAT_CONCRETE);
     pf_finish(p);
 }
 #endif

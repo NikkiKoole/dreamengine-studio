@@ -62,7 +62,7 @@ static void atelier_build(Prefab *p, const AtelierLot *L) {
     pf_door(p, x0 + 1, yF, z, u, 0); pf_door(p, x0 + 1, yB, z, u, 0);                        // front + back door: the boss's key
     if (!sweat) { pf_at(p, x0 + 1, yF, z)->flags |= NB_ESCAPE; pf_at(p, x0 + 1, yB, z)->flags |= NB_ESCAPE; }   // panic bars
     // furnish the ground floor
-    gal_place(p, rg, office, z, x0 + 4, Y(D - 3), x1, Y(D - 1), NB_FURN, NKP_FURN_DESK, PL_WALL, 0, 0);
+    gal_place(p, rg, office, z, x0 + 4, Y(D - 3), x1, Y(D - 1), NB_FURN, NK_FURN_DESK, PL_WALL, 0, 0);
     gal_place(p, rg, office, z, x0 + 4, Y(D - 3), x1, Y(D - 1), NB_FURN, NK_FURN_CHAIR, PL_ANY, 0, 0);
     int tables = sweat ? 3 : 2;
     for (int i = 0; i < tables; i++) gal_place(p, rg, cut, z, x0 + 1, Y(4), x1 - 1, Y(D - 5), NB_FURN, NKP_FURN_CUTTING_TABLE, PL_OPEN, 0, 0);
@@ -70,7 +70,7 @@ static void atelier_build(Prefab *p, const AtelierLot *L) {
     if (!sweat) row_table(p, rg, cut, z, x0, Y(4), x1, Y(D - 5), 4);                       // the lunch table
     if (p->npile < NB_MAXPILE) p->pile[p->npile++] = (NbPile){ x1 - 1, Y(D - 6), z, 2, 2, 1, { NK_ITEM_CLOTH } };
     if (p->npile < NB_MAXPILE) p->pile[p->npile++] = (NbPile){ x0 + 2, Y(0), z, 3, 2, 1, { NK_ITEM_GRASS_TUNIC } };
-    pf_thing(p, NB_FURN, NK_FURN_TOILET, x1, Y(0), z); pf_thing(p, NB_FURN, NKP_FURN_SINK, x1, Y(2), z);
+    pf_thing(p, NB_FURN, NK_FURN_TOILET, x1, Y(0), z); pf_thing(p, NB_FURN, NK_FURN_SINK, x1, Y(2), z);
     if (sweat) for (int i = 0; i < 3; i++) pf_thing(p, NB_FURN, NKP_FURN_MATTRESS, x0 + 5 + i, Y(1), z);   // they sleep here
 
     // ===== upstairs: the sewing room =====
@@ -83,7 +83,7 @@ static void atelier_build(Prefab *p, const AtelierLot *L) {
         int wc2 = pf_room(p, RK_WC, u, z);
         for (int ly = 0; ly <= 1; ly++) for (int x = x1 - 1; x <= x1; x++) pf_at(p, x, Y(ly), z)->room = wc2;
         gal_vwall(p, x1 - 2, Y(0), Y(1), z, mBrick); gal_hwall(p, x1 - 2, x1, Y(2), z, mBrick); gal_door(p, x1 - 1, Y(2), z);
-        pf_thing(p, NB_FURN, NK_FURN_TOILET, x1, Y(0), z); pf_thing(p, NB_FURN, NKP_FURN_SINK, x1 - 1, Y(0), z);
+        pf_thing(p, NB_FURN, NK_FURN_TOILET, x1, Y(0), z); pf_thing(p, NB_FURN, NK_FURN_SINK, x1 - 1, Y(0), z);
     }
     for (int x = x0 + 1; x <= x1; x += 2) WIN(x, yF, z);
     for (int x = x0 + 2; x <= x1 - 3; x += 2) WIN(x, yB, z);

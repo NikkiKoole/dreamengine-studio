@@ -69,21 +69,21 @@ static void row_table(Prefab *p, NbRng *rng, int r, int z, int a, int y0, int b,
 }
 static void row_kitchen(Prefab *p, NbRng *rng, int r, int z, int a, int y0, int b, int y1) {
     RPUT(r, a, y0, b, y1, NB_WS, NK_WS_STOVE, PL_WALL); RPUT(r, a, y0, b, y1, NB_WS, NK_WS_COUNTER, PL_WALL);
-    RPUT(r, a, y0, b, y1, NB_FURN, NK_FURN_TAP, PL_WALL); RPUT(r, a, y0, b, y1, NB_FURN, NKP_FURN_FRIDGE, PL_WALL);
+    RPUT(r, a, y0, b, y1, NB_FURN, NK_FURN_TAP, PL_WALL); RPUT(r, a, y0, b, y1, NB_FURN, NK_FURN_FRIDGE, PL_WALL);
 }
 static void row_bath(Prefab *p, NbRng *rng, int r, int z, int a, int y0, int b, int y1) {
-    RPUT(r, a, y0, b, y1, NB_FURN, NKP_FURN_BATH, PL_WALL); RPUT(r, a, y0, b, y1, NB_FURN, NKP_FURN_SINK, PL_WALL);
+    RPUT(r, a, y0, b, y1, NB_FURN, NKP_FURN_BATH, PL_WALL); RPUT(r, a, y0, b, y1, NB_FURN, NK_FURN_SINK, PL_WALL);
     RPUT(r, a, y0, b, y1, NB_FURN, NK_FURN_TOILET, PL_WALL);
 }
 static void row_bedroom(Prefab *p, NbRng *rng, int r, int z, int a, int y0, int b, int y1, int dbl, int singles, int desk) {
-    if (dbl) RPUT(r, a, y0, b, y1, NB_FURN, NKP_FURN_DOUBLE_BED, PL_WALL);
+    if (dbl) RPUT(r, a, y0, b, y1, NB_FURN, NK_FURN_DOUBLE_BED, PL_WALL);
     for (int i = 0; i < singles; i++) RPUT(r, a, y0, b, y1, NB_FURN, NK_FURN_PLANK_BED, PL_WALL);
     RPUT(r, a, y0, b, y1, NB_FURN, NKP_FURN_WARDROBE, PL_WALL);
-    if (desk) RPUT(r, a, y0, b, y1, NB_FURN, NKP_FURN_DESK, PL_WALL);
+    if (desk) RPUT(r, a, y0, b, y1, NB_FURN, NK_FURN_DESK, PL_WALL);
 }
 static void row_living(Prefab *p, NbRng *rng, int r, int z, int a, int y0, int b, int y1, int people) {
     row_table(p, rng, r, z, a, y0, b, y1, people);
-    RPUT(r, a, y0, b, y1, NB_FURN, NKP_FURN_SOFA, PL_WALL);
+    RPUT(r, a, y0, b, y1, NB_FURN, NK_FURN_SOFA, PL_WALL);
     RPUT(r, a, y0, b, y1, NB_FURN, NKP_FURN_TV, PL_WALL);
 }
 
@@ -102,7 +102,7 @@ static void row_cafe_ground(Prefab *p, NbRng *rng, RowLotInfo *L, int yB, int fr
     int xF = far, xBar = far + s, xSt = far + 2 * s;
     // the bar
     pf_thing(p, NB_WS, NK_WS_COUNTER, xBar, Y(7), z); pf_thing(p, NB_WS, NK_WS_COUNTER, xBar, Y(8), z);
-    pf_thing(p, NB_WS, NK_WS_COUNTER, xBar, Y(9), z); pf_thing(p, NB_FURN, NKP_FURN_TILL, xBar, Y(10), z);
+    pf_thing(p, NB_WS, NK_WS_COUNTER, xBar, Y(9), z); pf_thing(p, NB_FURN, NK_FURN_TILL, xBar, Y(10), z);
     pf_thing(p, NB_FURN, NKP_FURN_BEER_TAP, xF, Y(8), z);
     for (int ly = 7; ly <= 9; ly++) pf_thing(p, NB_FURN, NK_FURN_CHAIR, xSt, Y(ly), z);    // bar stools
     // back band: stock | wall | toilets (5) | wall | kitchen
@@ -124,10 +124,10 @@ static void row_cafe_ground(Prefab *p, NbRng *rng, RowLotInfo *L, int yB, int fr
     int ka = LX(10) < LX(x1 - x0) ? LX(10) : LX(x1 - x0), kb = LX(10) < LX(x1 - x0) ? LX(x1 - x0) : LX(10);
     RPUT(kit, ka, Y(0), kb, Y(4), NB_WS, NK_WS_STOVE, PL_WALL); RPUT(kit, ka, Y(0), kb, Y(4), NB_FURN, NKP_FURN_FRYER, PL_WALL);
     RPUT(kit, ka, Y(0), kb, Y(4), NB_WS, NK_WS_COUNTER, PL_WALL); RPUT(kit, ka, Y(0), kb, Y(4), NB_WS, NK_WS_COUNTER, PL_WALL);
-    RPUT(kit, ka, Y(0), kb, Y(4), NB_FURN, NK_FURN_TAP, PL_WALL); RPUT(kit, ka, Y(0), kb, Y(4), NB_FURN, NKP_FURN_FRIDGE, PL_WALL);
+    RPUT(kit, ka, Y(0), kb, Y(4), NB_FURN, NK_FURN_TAP, PL_WALL); RPUT(kit, ka, Y(0), kb, Y(4), NB_FURN, NK_FURN_FRIDGE, PL_WALL);
     int la = LX(4) < LX(8) ? LX(4) : LX(8), lb = LX(4) < LX(8) ? LX(8) : LX(4);
     pf_thing(p, NB_FURN, NK_FURN_TOILET, LX(4), Y(0), z); pf_thing(p, NB_FURN, NK_FURN_TOILET, LX(8), Y(0), z);
-    RPUT(lobby, la, Y(3), lb, Y(4), NB_FURN, NKP_FURN_SINK, PL_WALL); RPUT(lobby, la, Y(3), lb, Y(4), NB_FURN, NKP_FURN_SINK, PL_WALL);
+    RPUT(lobby, la, Y(3), lb, Y(4), NB_FURN, NK_FURN_SINK, PL_WALL); RPUT(lobby, la, Y(3), lb, Y(4), NB_FURN, NK_FURN_SINK, PL_WALL);
     if (p->npile < NB_MAXPILE) p->pile[p->npile++] = (NbPile){ LX(0) < LX(1) ? LX(0) : LX(1), Y(0), z, 2, 2 };
     // tables: as many as fit, 4 and 2 seats in turn, the room staying walkable from all its doors
     int ga = s < 0 ? fa : xSt + 1, gb = s < 0 ? xSt - 1 : fb;
@@ -220,19 +220,19 @@ static void row_lot(Prefab *p, NbRng *rng, RowLotInfo *L, int yB, int yF) {
             int till = e == L->x0 ? fa + 1 : fb - 1;
             for (int x = fa; x <= fb; x++) {
                 if (x == gap) continue;
-                if (x == till) pf_thing(p, NB_FURN, NKP_FURN_TILL, x, Y(7), z);
+                if (x == till) pf_thing(p, NB_FURN, NK_FURN_TILL, x, Y(7), z);
                 else pf_thing(p, NB_WS, NK_WS_COUNTER, x, Y(7), z);
             }
             int far = e == L->x0 ? fb : fa;   // goods along the far wall, where customers are
-            int goods = L->shop == SHOP_GREENGROCER ? NKP_FURN_CRATE : NKP_FURN_SHELF;
+            int goods = L->shop == SHOP_GREENGROCER ? NKP_FURN_CRATE : NK_FURN_SHELF;
             if (L->shop == SHOP_SNACKBAR) {
                 pf_thing(p, NB_FURN, NKP_FURN_FRYER, till, Y(6), z);
-                pf_thing(p, NB_FURN, NKP_FURN_SHELF, far, Y(10), z);                       // the menu / drinks
+                pf_thing(p, NB_FURN, NK_FURN_SHELF, far, Y(10), z);                       // the menu / drinks
                 if (p->npile < NB_MAXPILE) p->pile[p->npile++] = (NbPile){ far, Y(10), z, 1, 1 };
                 row_table(p, rng, front, z, fa, Y(8), fb, Y(10), 2);                       // a table for customers
             } else {
                 for (int ly = 8; ly <= 10; ly++) {
-                    int g = (L->shop == SHOP_GROCER && ly == 8) ? NKP_FURN_FRIDGE : goods;
+                    int g = (L->shop == SHOP_GROCER && ly == 8) ? NK_FURN_FRIDGE : goods;
                     pf_thing(p, NB_FURN, g, far, Y(ly), z);
                 }
                 if (p->npile < NB_MAXPILE) p->pile[p->npile++] = (NbPile){ far, Y(8), z, 1, 3 };

@@ -38,9 +38,18 @@ enum {
 // ---------- mirror: navkit src/entities/furniture.h FurnitureType ----------
 enum {
     NK_FURN_NONE, NK_FURN_LEAF_PILE, NK_FURN_GRASS_PILE, NK_FURN_PLANK_BED, NK_FURN_CHAIR,
-    NK_FURN_TOILET, NK_FURN_TABLE, NK_FURN_TAP,
+    NK_FURN_TOILET, NK_FURN_TABLE, NK_FURN_TAP, NK_FURN_HEAT_GRATE, NK_FURN_FIRE_BARREL,
+    NK_FURN_SINK, NK_FURN_DOUBLE_BED, NK_FURN_FRIDGE, NK_FURN_DESK, NK_FURN_SHELF, NK_FURN_SOFA, NK_FURN_TILL,   // navkit 2e16c42e
     NK_FURN_TYPE_COUNT
 };
+// ---------- mirror: navkit src/simulation/rooms.h RoomType (what its room detector calls a room; check.h) ----------
+enum { NT_GENERIC, NT_KITCHEN, NT_WORKSHOP, NT_BARRACKS, NT_BEDROOM, NT_DINING, NT_STORAGE,
+       NT_LIVING, NT_HALL, NT_WC, NT_BATHROOM, NT_STAIRS, NT_LOBBY, NT_OUTDOORS, NT_COUNT };
+static const char *nt_name(int t) {
+    static const char *n[] = { "GENERIC","KITCHEN","WORKSHOP","BARRACKS","BEDROOM","DINING","STORAGE",
+                               "LIVING","HALL","WC","BATHROOM","STAIRS","LOBBY","OUTDOORS" };
+    return (t >= 0 && t < NT_COUNT) ? n[t] : "?";
+}
 // ---------- mirror: navkit src/entities/workshops.h WorkshopType ----------
 enum {
     NK_WS_STONECUTTER, NK_WS_SAWMILL, NK_WS_KILN, NK_WS_CHARCOAL_PIT, NK_WS_HEARTH,
@@ -131,7 +140,9 @@ static int nk_is_fuel(int item) { return item == NK_ITEM_CHARCOAL || item == NK_
 enum { NK_BELT_N, NK_BELT_E, NK_BELT_S, NK_BELT_W, NK_BELT_UP, NK_BELT_DOWN };
 
 // ---------- mirror: navkit src/entities/furniture.h CapabilityFlag (BUILT: a bitmask per cell) ----------
-enum { NK_CAPF_NONE = 0, NK_CAPF_PREP_SURFACE = 1 << 0, NK_CAPF_WATER_SOURCE = 1 << 1 };
+enum { NK_CAPF_NONE = 0, NK_CAPF_PREP_SURFACE = 1 << 0, NK_CAPF_WATER_SOURCE = 1 << 1, NK_CAPF_HEAT = 1 << 2,
+       NK_CAPF_WASHING = 1 << 3, NK_CAPF_TOILET = 1 << 4, NK_CAPF_SEATING = 1 << 5, NK_CAPF_FLAT_SURFACE = 1 << 6,
+       NK_CAPF_SLEEPING = 1 << 7, NK_CAPF_COLD_STORAGE = 1 << 8, NK_CAPF_DISPLAY = 1 << 9, NK_CAPF_SELLING = 1 << 10 };
 // ---------- mirror: navkit docs/todo/architecture/capability-based-tasks.md CapabilityType ----------
 // PLANNED, not in navkit's code yet: the station model (a recipe asks "heat and a surface nearby?",
 // not "is there a kitchen workshop?"), with levels 0-3. Synced against the spec's code block.
@@ -156,9 +167,9 @@ enum { NKP_CELL_TURNSTILE = NK_PROPOSED };               // a one-way gate (way 
                                            // for every check except 'can you walk out without paying'
 enum { NKP_MAT_BOARDS = NK_PROPOSED, NKP_MAT_ONEWAY, NKP_MAT_SLATS, NKP_MAT_SCREENED, NKP_MAT_PIPERAIL, NKP_MAT_END };   // screened: a lit glasshouse's glass with its blackout screen drawn   // pipe rail: the heating pipes a glasshouse's trolleys run on   // slats: a pen's slatted floor over the manure pit   // one-way glass: seen through from its dark side only (dark.h)   // boards: a vacant building's windows nailed shut (squat.h)
 enum {
-    NKP_FURN_DOUBLE_BED = NK_PROPOSED, NKP_FURN_WARDROBE, NKP_FURN_DESK, NKP_FURN_SOFA, NKP_FURN_TV,
-    NKP_FURN_BATH, NKP_FURN_SINK, NKP_FURN_FRIDGE, NKP_FURN_BIKE_RACK, NKP_FURN_MAILBOX,
-    NKP_FURN_TILL, NKP_FURN_SHELF, NKP_FURN_CRATE, NKP_FURN_OVEN, NKP_FURN_FRYER,
+    NKP_FURN_WARDROBE = NK_PROPOSED, NKP_FURN_TV,
+    NKP_FURN_BATH, NKP_FURN_BIKE_RACK, NKP_FURN_MAILBOX,
+    NKP_FURN_CRATE, NKP_FURN_OVEN, NKP_FURN_FRYER,
     NKP_FURN_CHECKOUT, NKP_FURN_BELT, NKP_FURN_CHILLER, NKP_FURN_CART_BAY, NKP_FURN_BOTTLE_MACHINE,
     NKP_FURN_BEER_TAP, NKP_FURN_LOCKER,
     NKP_FURN_SEWING_MACHINE, NKP_FURN_CUTTING_TABLE, NKP_FURN_IRON, NKP_FURN_CLOTHES_RACK, NKP_FURN_MATTRESS,
@@ -196,9 +207,10 @@ static const char *nk_mat_name(int m) {
     return (m >= 0 && m < NK_MAT_COUNT) ? n[m] : "?";
 }
 static const char *nk_furn_name(int f) {
-    static const char *n[] = { "-","leaf pile","grass pile","plank bed","chair","toilet","table","tap" };
-    static const char *p[] = { "DOUBLE_BED","WARDROBE","DESK","SOFA","TV","BATH","SINK","FRIDGE",
-        "BIKE_RACK","MAILBOX","TILL","SHELF","CRATE","OVEN","FRYER","CHECKOUT","BELT","CHILLER","CART_BAY",
+    static const char *n[] = { "-","leaf pile","grass pile","plank bed","chair","toilet","table","tap","heat grate","fire barrel",
+        "sink","double bed","fridge","desk","shelf","sofa","till" };
+    static const char *p[] = { "WARDROBE","TV","BATH",
+        "BIKE_RACK","MAILBOX","CRATE","OVEN","FRYER","CHECKOUT","BELT","CHILLER","CART_BAY",
         "BOTTLE_MACHINE","BEER_TAP","LOCKER","SEWING_MACHINE","CUTTING_TABLE","IRON","CLOTHES_RACK","MATTRESS","TENT","CAR","CAMP_STOVE","SHOWER","POWER_POST","INTAKE_DESK","TEA_URN","TICKET_MACHINE","BENCH","BIN","DEPARTURES","WELL","ALTAR","TROUGH","PORTER_DESK","COUCH","HOSPITAL_BED","OP_TABLE","SPIRITS_CABINET","SAFE","DJ_BOOTH","BAR_COUNTER","STREET_LAMP","BENCH_ARMRESTS","BUS_STOP_SIGN","GAMING_TABLE","SLOT_MACHINE","OBSERVER_POST","MILK_TANK","PUMP","CULVERT","FEED_SILO","CADAVER_BIN","MANURE_OUTLET","HOOK_RAIL","STUNNER","SCALD_TANK","DEHAIRER","VET_STAND","WELFARE_CAMERA","GROW_GUTTER","HEAT_PIPE","GROW_LAMP","CHP_BOILER","HEAT_BUFFER" };
     if (f >= NK_PROPOSED && f < NKP_FURN_END) return p[f - NK_PROPOSED];
     return (f >= 0 && f < NK_FURN_TYPE_COUNT) ? n[f] : "?";
@@ -309,7 +321,7 @@ static const char *shop_name(int k) { static const char *n[] = { "grocer", "bake
 // them, not over them. Which proposed things block:
 static int nb_blocking(int kind, int type) {
     if (kind != NB_FURN) return 0;   // workshops: their tiles are walkable 'X' work tiles
-    return type == NKP_FURN_SHELF || type == NKP_FURN_CRATE || type == NKP_FURN_CHECKOUT || type == NKP_FURN_BELT ||
+    return type == NK_FURN_SHELF || type == NKP_FURN_CRATE || type == NKP_FURN_CHECKOUT || type == NKP_FURN_BELT ||
            type == NKP_FURN_CHILLER || type == NKP_FURN_CART_BAY || type == NKP_FURN_BOTTLE_MACHINE ||
            type == NKP_FURN_SEWING_MACHINE || type == NKP_FURN_CUTTING_TABLE || type == NKP_FURN_CLOTHES_RACK ||
            type == NKP_FURN_TENT || type == NKP_FURN_CAR || type == NKP_FURN_INTAKE_DESK ||
@@ -478,6 +490,27 @@ static void pf_blit(Prefab *d, const Prefab *s, int ox, int oy, int rot) {
 #undef BL_X
 #undef BL_Y
     pf_blit_umap = pf_blit_rmap = 0; pf_blit_goff = 0;
+}
+// a flat roof over every indoor room (and the walls round it) that has nothing above it yet. navkit
+// calls a room with less than half of it under cover OUTDOORS (rooms.c, 2e16c42e), so an indoor room
+// needs something over it. Outdoor kinds (yard, garden, pitch...) stay open. Needs a free level on top.
+static void pf_roof_indoor(Prefab *p, int mat) {
+    for (int z = p->d - 2; z >= 0; z--) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
+        int r = p->c[z][y][x].room;
+        if (!r || rk_outdoor(p->room[r].kind)) continue;
+        int open = 1;
+        for (int zz = z + 1; zz < p->d && open; zz++) { const NbCell *a = &p->c[zz][y][x]; open = a->cell == NK_CELL_AIR && !(a->flags & NB_FLOOR); }
+        if (!open) continue;
+        for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) {
+            int X = x + dx, Y = y + dy;
+            if (X < 0 || Y < 0 || X >= p->w || Y >= p->h) continue;
+            const NbCell *b = &p->c[z][Y][X];
+            if ((dx || dy) && (b->cell == NK_CELL_AIR || b->cell == NK_CELL_RAILING)) continue;   // the roof covers the room and its walls, no further
+            NbCell *a = &p->c[z + 1][Y][X];
+            if (a->cell != NK_CELL_AIR || a->room || (a->flags & NB_FLOOR)) continue;
+            a->flags |= NB_FLOOR; a->floorMat = mat;
+        }
+    }
 }
 // call when a generator is done: caches which cells hold blocking furniture (NB_BLOCKED)
 static void pf_finish(Prefab *p) {

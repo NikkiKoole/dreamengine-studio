@@ -2,8 +2,9 @@
 //
 // 1. nb_detect(): a FAITHFUL port of navkit src/simulation/rooms.c as it is today (flood fill per
 //    z bounded by blocking cells and doors, ClassifyRoom priority, dining set = table + chair on a
-//    side cell). It only knows navkit's own vocabulary, so a proposed SOFA or DOUBLE_BED is
-//    invisible to it, exactly as it would be in the game. Stamped into an open world: at z 0 the
+//    side cell; navkit 2e16c42e: outdoors, living, hall, wc, bathroom, stairs, lobby, doors counted
+//    after the level's flood). It only knows navkit's own vocabulary, so a proposed WARDROBE or BATH
+//    is invisible to it, exactly as it would be in the game. Stamped into an open world: at z 0 the
 //    world around the lot is ground (flood leaking out = outdoors), above z 0 it is open air.
 // 2. nb_reach(): which cells a mover can reach from the street entrance (walk, ramps, ladders,
 //    elevator shafts; navkit's movement rules).
@@ -15,12 +16,8 @@
 #include <stdio.h>
 #include "nav.h"
 
-enum { NT_GENERIC, NT_KITCHEN, NT_WORKSHOP, NT_BARRACKS, NT_BEDROOM, NT_DINING, NT_STORAGE, NT_COUNT };
-static const char *nt_name(int t) {
-    static const char *n[] = { "GENERIC","KITCHEN","WORKSHOP","BARRACKS","BEDROOM","DINING","STORAGE" };
-    return (t >= 0 && t < NT_COUNT) ? n[t] : "?";
-}
-typedef struct { int z, cells, type, beds, cook, craft, dining, pile, windows; } NbDet;
+typedef struct { int z, cells, type, beds, cook, craft, dining, pile, windows,
+                 furn, seats, toilets, washing, cold, sofas, vertical, roofed, doors, extDoors, outdoors; } NbDet;
 
 static uint16_t nb_det[NB_Z][NB_H][NB_W];
 #define NB_MAXDET 4096
@@ -28,8 +25,8 @@ static NbDet    nb_dets[NB_MAXDET]; static int nb_ndet;
 static uint8_t  nb_reachable[NB_Z][NB_H][NB_W];
 static int      nb_railWall;   // 1: railings stop the flood like walls (navkit before 271b2d5b), to tell a railing merge from a real leak
 
-static int nb_is_bed(int f)   { return f == NK_FURN_PLANK_BED || f == NK_FURN_LEAF_PILE || f == NK_FURN_GRASS_PILE; }
-static int nb_is_cook(int w)  { return w == NK_WS_CAMPFIRE || w == NK_WS_GROUND_FIRE || w == NK_WS_HEARTH; }
+static int nb_is_bed(int f)   { return f == NK_FURN_PLANK_BED || f == NK_FURN_LEAF_PILE || f == NK_FURN_GRASS_PILE || f == NK_FURN_DOUBLE_BED; }   // CAP_SLEEPING
+static int nb_is_cook(int w)  { return w == NK_WS_CAMPFIRE || w == NK_WS_GROUND_FIRE || w == NK_WS_HEARTH || w == NK_WS_STOVE || w == NK_WS_COUNTER; }
 static int nb_is_craft(int w) { return w == NK_WS_STONECUTTER || w == NK_WS_SAWMILL || w == NK_WS_CARPENTER ||
     w == NK_WS_KILN || w == NK_WS_CHARCOAL_PIT || w == NK_WS_BUTCHER || w == NK_WS_QUERN || w == NK_WS_LOOM ||
     w == NK_WS_TANNING_RACK || w == NK_WS_TAILOR || w == NK_WS_MUD_MIXER || w == NK_WS_ROPE_MAKER; }
@@ -43,6 +40,7 @@ static void nb_detect(const Prefab *p) {
         for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
             if (vis[y][x]) continue;
             int c = p->c[z][y][x].cell;
+            if (c == NK_CELL_RAILING && !nb_railWall) continue;   // no seed, and not marked: a room's flood takes it in
             if (nk_blocks(c) || c == NK_CELL_DOOR || !pf_walkable(p, x, y, z)) { vis[y][x] = 1; continue; }
             int head = 0, tail = 0, edge = 0;
             qx[tail] = x; qy[tail++] = y; vis[y][x] = 1;
@@ -65,17 +63,38 @@ static void nb_detect(const Prefab *p) {
             if (edge || nb_ndet >= NB_MAXDET) continue;
             int id = nb_ndet++;
             NbDet *r = &nb_dets[id]; memset(r, 0, sizeof *r); r->z = z; r->cells = tail;
-            for (int i = 0; i < tail; i++) nb_det[z][qy[i]][qx[i]] = id;
+            for (int i = 0; i < tail; i++) {
+                nb_det[z][qy[i]][qx[i]] = id;
+                int roofed = 0;   // IsExposedToSky: anything but air, or a floor, above (above the lot: open sky)
+                for (int zz = z + 1; zz < p->d && !roofed; zz++) { const NbCell *a = &p->c[zz][qy[i]][qx[i]]; roofed = a->cell != NK_CELL_AIR || (a->flags & NB_FLOOR); }
+                r->roofed += roofed;
+                int hc = p->c[z][qy[i]][qx[i]].cell;
+                if (nk_is_ladder(hc) || nk_is_ramp(hc) || hc == NK_CELL_ELEVATOR) r->vertical++;
+            }
+            r->outdoors = r->roofed * 2 < r->cells;
         }
     }
     // scan contents (furniture, workshops, stockpiles, windows), then classify like ClassifyRoom
     for (int i = 0; i < p->nthing; i++) {
         const NbThing *t = &p->thing[i];
-        int id = nb_det[t->z][t->y][t->x]; if (!id) continue;
+        int id = nb_det[t->z][t->y][t->x];
+        if (!id && (p->c[t->z][t->y][t->x].flags & NB_BLOCKED) && t->kind == NB_FURN && !NK_IS_PROPOSED(t->type)) {
+            // navkit's furniture never blocks (a shelf does here): in navkit its cell is part of the room beside it
+            static const int bx[] = { 1, -1, 0, 0 }, by[] = { 0, 0, 1, -1 };
+            for (int d = 0; d < 4 && !id; d++) if (pf_in(p, t->x + bx[d], t->y + by[d], t->z)) id = nb_det[t->z][t->y + by[d]][t->x + bx[d]];
+        }
+        if (!id) continue;
         NbDet *r = &nb_dets[id];
         if (t->kind == NB_ANIMAL) continue;   // (a spawn point: the herd isn't the room's furniture)
         if (t->kind == NB_WS) { if (nb_is_cook(t->type)) r->cook++; else if (nb_is_craft(t->type)) r->craft++; continue; }
+        if (NK_IS_PROPOSED(t->type)) continue;   // not in navkit's vocabulary: not there for it
+        r->furn++;
         if (nb_is_bed(t->type)) r->beds++;
+        if (t->type == NK_FURN_CHAIR || t->type == NK_FURN_SOFA) r->seats++;
+        if (t->type == NK_FURN_TOILET) r->toilets++;
+        if (t->type == NK_FURN_SINK) r->washing++;
+        if (t->type == NK_FURN_FRIDGE) r->cold++;
+        if (t->type == NK_FURN_SOFA) r->sofas++;
         if (t->type == NK_FURN_TABLE) {
             static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
             for (int d = 0; d < 4; d++) {
@@ -100,10 +119,32 @@ static void nb_detect(const Prefab *p) {
         for (int y = s->y; y < s->y + s->h; y++) for (int x = s->x; x < s->x + s->w; x++)
             if (pf_in(p, x, y, s->z) && nb_det[s->z][y][x]) nb_dets[nb_det[s->z][y][x]].pile++;
     }
-    for (int id = 1; id < nb_ndet; id++) {
+    // doors (rooms.c post-pass): each door counts once for every distinct room beside it; it leads
+    // outside if a side is off the map, walkable ground that's no room, or an outdoors room
+    for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
+        if (p->c[z][y][x].cell != NK_CELL_DOOR) continue;
+        int side[4], ns = 0, out = 0;
+        static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
+        for (int d = 0; d < 4; d++) {
+            int nx = x + dx[d], ny = y + dy[d];
+            if (!pf_in(p, nx, ny, z)) { if (pf_walkable(p, nx, ny, z)) out = 1; continue; }   // the world round the lot
+            int a = nb_det[z][ny][nx];
+            if (!a) { if (pf_walkable(p, nx, ny, z)) out = 1; continue; }
+            if (nb_dets[a].outdoors) out = 1;
+            int seen = 0; for (int k = 0; k < ns; k++) seen |= side[k] == a;
+            if (!seen) side[ns++] = a;
+        }
+        for (int k = 0; k < ns; k++) { nb_dets[side[k]].doors++; nb_dets[side[k]].extDoors += out; }
+    }
+    for (int id = 1; id < nb_ndet; id++) {   // ClassifyRoom, first match wins
         NbDet *r = &nb_dets[id];
-        r->type = r->cook ? NT_KITCHEN : r->craft ? NT_WORKSHOP : r->beds >= 2 ? NT_BARRACKS :
-                  r->beds == 1 ? NT_BEDROOM : r->dining ? NT_DINING : r->pile ? NT_STORAGE : NT_GENERIC;
+        int empty = !r->furn && !r->cook && !r->craft && !r->pile;
+        r->type = r->outdoors ? NT_OUTDOORS : (r->cook || r->cold) ? NT_KITCHEN : r->craft ? NT_WORKSHOP :
+                  r->beds >= 2 ? NT_BARRACKS : r->beds == 1 ? NT_BEDROOM :
+                  r->toilets && (!r->washing || r->cells <= 3) ? NT_WC : r->washing ? NT_BATHROOM :
+                  r->sofas ? NT_LIVING : r->dining ? NT_DINING : r->seats ? NT_LIVING : r->pile ? NT_STORAGE :
+                  empty && r->extDoors && r->cells >= 12 ? NT_LOBBY : empty && r->vertical ? NT_STAIRS :
+                  empty && r->doors >= 2 ? NT_HALL : NT_GENERIC;
     }
 }
 
@@ -169,8 +210,12 @@ typedef struct { int rooms, ok, gap, bug, unitsReach, unitsStairs, units; } NbSc
 
 // What navkit SHOULD call each of our room kinds, if its vocabulary could say it.
 static int rk_expect(int k) {
+    if (rk_outdoor(k)) return NT_OUTDOORS;
     switch (k) { case RK_BEDROOM: return NT_BEDROOM; case RK_KITCHEN: return NT_KITCHEN;
-                 case RK_LIVING: return NT_DINING; case RK_STORAGE: return NT_STORAGE; case RK_WORKHALL: return NT_WORKSHOP;
+                 case RK_LIVING: case RK_LOUNGE: case RK_DAYROOM: return NT_LIVING;
+                 case RK_BATH: case RK_SANITARY: return NT_BATHROOM; case RK_WC: return NT_WC;
+                 case RK_HALL: case RK_TOILETS: case RK_SERVICE: case RK_CELLBLOCK: return NT_HALL;
+                 case RK_LOBBY: case RK_FOYER: return NT_LOBBY; case RK_STAIR: return NT_STAIRS; case RK_STORAGE: return NT_STORAGE; case RK_WORKHALL: return NT_WORKSHOP;
                  case RK_DORM: return NT_BARRACKS; case RK_DINING: return NT_DINING; case RK_GREATHALL: return NT_DINING; case RK_CELL: return NT_BEDROOM; case RK_TICKETS: return NT_GENERIC;
                  default: return NT_GENERIC; }
 }
@@ -221,23 +266,21 @@ static NbScore nb_judge(Prefab *p) {
         J->ntype = J->det ? nb_dets[J->det].type : -1;
         if (!J->reach) { J->verdict = NF_BUG; snprintf(m, sizeof m, "%s unreachable", rk_name(R->kind)); nb_note(NF_BUG, m); }
         else if (rk_outdoor(R->kind)) {
-            if (J->det) { J->verdict = NF_GAP; snprintf(m, sizeof m, "open-air %s = a room", rk_name(R->kind)); nb_note(NF_GAP, m); }
-            else J->verdict = NF_OK;
+            if (J->det && J->ntype != NT_OUTDOORS) { J->verdict = NF_GAP; snprintf(m, sizeof m, "open-air %s = %s", rk_name(R->kind), nt_name(J->ntype)); nb_note(NF_GAP, m); }
+            else J->verdict = NF_OK;   // not a room, or a room navkit knows is outdoors
         }
         else if (merged && NB_RAILDET(r) && NB_RAILDET(r) != NB_RAILDET(merged)) {
             J->verdict = NF_GAP; snprintf(m, sizeof m, "%s is one room with %s over a railing", rk_name(R->kind), rk_name(p->room[merged].kind)); nb_note(NF_GAP, m); }
         else if (!J->det && NB_RAILDET(r)) J->verdict = NF_OK;   // fenced, not walled: outdoors, as a garden should be
         else if (merged) { J->verdict = NF_BUG; snprintf(m, sizeof m, "%s leaks into %s", rk_name(R->kind), rk_name(p->room[merged].kind)); nb_note(NF_BUG, m); }
         else if (!J->det) { J->verdict = NF_BUG; snprintf(m, sizeof m, "%s is open to outside", rk_name(R->kind)); nb_note(NF_BUG, m); }
-        else if (J->ntype == rk_expect(R->kind) && R->kind != RK_LIVING && J->ntype != NT_GENERIC) J->verdict = NF_OK;
+        else if (J->ntype == NT_OUTDOORS) { J->verdict = NF_BUG; snprintf(m, sizeof m, "%s has no roof", rk_name(R->kind)); nb_note(NF_BUG, m); }
+        else if (J->ntype == rk_expect(R->kind) && J->ntype != NT_GENERIC) J->verdict = NF_OK;
         else if (J->ntype == NT_GENERIC && rk_expect(R->kind) == NT_GENERIC) {
             J->verdict = NF_GAP; nb_note_type(rk_name(R->kind));
         } else {
             J->verdict = NF_GAP;
-            const char *why = R->kind == RK_KITCHEN ? ": stove isn't cooking" :
-                              R->kind == RK_LIVING ? ": no LIVING type" :
-                              R->kind == RK_BEDROOM && J->ntype == NT_GENERIC ? ": double bed isn't a bed" : "";
-            snprintf(m, sizeof m, "%s = %s%s", rk_name(R->kind), nt_name(J->ntype), why); nb_note(NF_GAP, m);
+            snprintf(m, sizeof m, "%s = %s", rk_name(R->kind), nt_name(J->ntype)); nb_note(NF_GAP, m);
         }
         if (J->verdict == NF_OK) s.ok++; else if (J->verdict == NF_GAP) s.gap++; else s.bug++;
     }

@@ -74,7 +74,7 @@ static void brown_build(Prefab *p, const BrownLot *L) {
             int bath = pf_room(p, RK_BATH, u, z);
             for (int y = BS_R0; y <= BS_R0 + 2; y++) for (int k = 0; k <= 2; k++) pf_floor(p, LX(k), y, z, mC, bath);
             pf_door(p, LX(3), BS_R0 + 1, z, 0, 0);
-            pf_thing(p, NB_FURN, NKP_FURN_BATH, LX(0), BS_R0, z); pf_thing(p, NB_FURN, NK_FURN_TOILET, LX(2), BS_R0, z); pf_thing(p, NB_FURN, NKP_FURN_SINK, LX(0), BS_R0 + 2, z);
+            pf_thing(p, NB_FURN, NKP_FURN_BATH, LX(0), BS_R0, z); pf_thing(p, NB_FURN, NK_FURN_TOILET, LX(2), BS_R0, z); pf_thing(p, NB_FURN, NK_FURN_SINK, LX(0), BS_R0 + 2, z);
             gal_window(p, LX(1), BS_YB, z);
             // the front and the rear room, the wide door between them
             int fk = z == 1 ? RK_LIVING : z == 0 ? (mode == BS_SINGLE ? RK_DINING : RK_LIVING) : (mode == BS_FLATS ? RK_LIVING : RK_BEDROOM);

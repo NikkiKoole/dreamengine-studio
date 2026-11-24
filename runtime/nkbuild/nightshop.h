@@ -42,10 +42,10 @@ static void night_build(Prefab *p, const NightLot *L) {
     pf_door(p, flap, NS_CTR, 0, u, 0);
     for (int x = a; x <= b; x++) if (x != a + 1) pf_thing(p, NB_FURN, NKP_FURN_SPIRITS, x, NS_C0, 0);   // behind it: spirits, tobacco
     // the customers' side: fridges down one wall, shelves down the other, a gondola if it's wide
-    for (int y = NS_F0 + 1; y <= NS_F1 - 1; y++) { pf_thing(p, NB_FURN, NKP_FURN_CHILLER, a, y, 0); pf_thing(p, NB_FURN, NKP_FURN_SHELF, b, y, 0); }
+    for (int y = NS_F0 + 1; y <= NS_F1 - 1; y++) { pf_thing(p, NB_FURN, NKP_FURN_CHILLER, a, y, 0); pf_thing(p, NB_FURN, NK_FURN_SHELF, b, y, 0); }
     int dx = dpos == 0 ? (a + b) / 2 : dpos == 1 ? a + 2 : b - 2; ns_door = dx;
     if (gond) { int gx = (a + b) / 2; if (abs(gx - dx) <= 1) gx = dx < (a + b) / 2 ? b - 3 : a + 3;
-        for (int y = NS_F0 + 2; y <= NS_F1 - 2; y++) pf_thing(p, NB_FURN, NKP_FURN_SHELF, gx, y, 0); }
+        for (int y = NS_F0 + 2; y <= NS_F1 - 2; y++) pf_thing(p, NB_FURN, NK_FURN_SHELF, gx, y, 0); }
     for (int x = a; x <= b; x++) gal_window(p, x, NS_YF, 0);
     pf_door(p, dx, NS_YF, 0, u, 1); if (p->nhours < 64) p->hours[p->nhours++] = (NbHours){ dx, NS_YF, 0, 16, 1 };
     // ---- the stair: in the stockroom's side, up to the flat (two floors) ----

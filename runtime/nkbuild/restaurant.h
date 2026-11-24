@@ -56,11 +56,11 @@ static void rest_build(Prefab *p, const RestLot *L) {
         rs_fill(p, r, ra, S0, rb, S1, mC);
         if (rb + 1 < x1) for (int y = S0; y <= S1; y++) pf_wall(p, rb + 1, y, 0, mB);
         int m = (ra + rb) / 2;
-        if (kinds[i] == RK_WC) { pf_door(p, ra - 1, S0 + 1, 0, 0, 0); pf_thing(p, NB_FURN, NK_FURN_TOILET, rb, S0, 0); pf_thing(p, NB_FURN, NKP_FURN_SINK, rb, S1, 0); wcx = ra; }
+        if (kinds[i] == RK_WC) { pf_door(p, ra - 1, S0 + 1, 0, 0, 0); pf_thing(p, NB_FURN, NK_FURN_TOILET, rb, S0, 0); pf_thing(p, NB_FURN, NK_FURN_SINK, rb, S1, 0); wcx = ra; }
         else pf_door(p, m, 6, 0, 0, 0);                                                                            // into the kitchen
-        if (kinds[i] == RK_COLD) { for (int x = ra; x <= rb; x++) pf_thing(p, NB_FURN, NKP_FURN_FRIDGE, x, S0, 0); if (p->npile < NB_MAXPILE) p->pile[p->npile++] = (NbPile){ ra, S1, 0, ws[i], 1 }; }
-        if (kinds[i] == RK_STOCK) { pf_door(p, m, yB, 0, u, 0); for (int y = S0; y <= S1; y++) pf_thing(p, NB_FURN, NKP_FURN_SHELF, ra, y, 0); if (p->npile < NB_MAXPILE) p->pile[p->npile++] = (NbPile){ ra + 1, S0, 0, ws[i] - 1, 1 }; }
-        if (kinds[i] == RK_STORAGE) for (int x = ra; x <= rb; x++) pf_thing(p, NB_FURN, NKP_FURN_SHELF, x, S0, 0);   // the wine
+        if (kinds[i] == RK_COLD) { for (int x = ra; x <= rb; x++) pf_thing(p, NB_FURN, NK_FURN_FRIDGE, x, S0, 0); if (p->npile < NB_MAXPILE) p->pile[p->npile++] = (NbPile){ ra, S1, 0, ws[i], 1 }; }
+        if (kinds[i] == RK_STOCK) { pf_door(p, m, yB, 0, u, 0); for (int y = S0; y <= S1; y++) pf_thing(p, NB_FURN, NK_FURN_SHELF, ra, y, 0); if (p->npile < NB_MAXPILE) p->pile[p->npile++] = (NbPile){ ra + 1, S0, 0, ws[i] - 1, 1 }; }
+        if (kinds[i] == RK_STORAGE) for (int x = ra; x <= rb; x++) pf_thing(p, NB_FURN, NK_FURN_SHELF, x, S0, 0);   // the wine
         if (kinds[i] == RK_CHANGING) { chA = ra; chB = rb; pf_door(p, rb - 1, yB, 0, u, 0);                          // the staff's own door
             for (int x = ra; x <= rb - 2; x++) pf_thing(p, NB_FURN, NKP_FURN_LOCKER, x, S0, 0);
             pf_thing(p, NB_FURN, NK_FURN_TABLE, rb, S1, 0); pf_thing(p, NB_FURN, NK_FURN_CHAIR, rb - 1, S1, 0); pf_thing(p, NB_FURN, NK_FURN_CHAIR, rb, S0 + 1, 0); }
@@ -75,8 +75,8 @@ static void rest_build(Prefab *p, const RestLot *L) {
     for (int x = a + 2 + stoves; x <= b - 3 && x <= a + 2 + stoves + 2; x++) pf_thing(p, NB_WS, NK_WS_COUNTER, x, ly, 0);
     pf_thing(p, NB_FURN, NKP_FURN_OVEN, a + 2, ly + 2, 0);
     if (!luxe) pf_thing(p, NB_FURN, NKP_FURN_FRYER, a + 3, ly + 2, 0);
-    pf_thing(p, NB_FURN, NKP_FURN_SINK, b, K0 + 1, 0); pf_thing(p, NB_FURN, NKP_FURN_SINK, b, K0 + 2, 0);   // the dish wash
-    pf_thing(p, NB_FURN, NKP_FURN_FRIDGE, a, K0 + 1, 0); pf_thing(p, NB_FURN, NK_FURN_TAP, a, K0 + 2, 0);
+    pf_thing(p, NB_FURN, NK_FURN_SINK, b, K0 + 1, 0); pf_thing(p, NB_FURN, NK_FURN_SINK, b, K0 + 2, 0);   // the dish wash
+    pf_thing(p, NB_FURN, NK_FURN_FRIDGE, a, K0 + 1, 0); pf_thing(p, NB_FURN, NK_FURN_TAP, a, K0 + 2, 0);
     // ---- the service door (the pass beside it); luxe: through a service lobby round a corner ----
     int bx = b - 1;                                   // the bar's side: east (mirrored later)
     int sd = a + w / 2 + 1; rs_sd = sd;   // near the middle: no table far from the kitchen
@@ -89,12 +89,12 @@ static void rest_build(Prefab *p, const RestLot *L) {
         for (int x = sd - 3; x <= sd + 1; x++) pf_wall(p, x, D0 + 2, 0, mB);
         for (int y = D0; y <= D0 + 2; y++) { pf_wall(p, sd - 3, y, 0, mB); pf_wall(p, sd + 1, y, 0, mB); }
         pf_door(p, sd - 2, yK, 0, u, 0); pf_door(p, sd, D0 + 2, 0, u, 0);
-        pf_thing(p, NB_FURN, NKP_FURN_SHELF, sd - 1, D0 + 1, 0);   // a sideboard: the view through stops here
+        pf_thing(p, NB_FURN, NK_FURN_SHELF, sd - 1, D0 + 1, 0);   // a sideboard: the view through stops here
     } else pf_door(p, sd, yK, 0, u, 0);
     // ---- the bar: along the east wall at the front, the bartender behind it ----
     int barTop = luxe ? D1 - 7 : D1 - 6, barBot = D1 - 2;
     for (int y = barTop; y <= barBot; y++) pf_thing(p, NB_WS, NK_WS_COUNTER, bx - 1, y, 0);
-    pf_thing(p, NB_FURN, NKP_FURN_TILL, bx - 1, barBot + 1, 0);
+    pf_thing(p, NB_FURN, NK_FURN_TILL, bx - 1, barBot + 1, 0);
     pf_thing(p, NB_FURN, NKP_FURN_BEER_TAP, b, barTop + 1, 0);
     for (int y = barTop; y <= barTop + 2; y++) pf_thing(p, NB_FURN, NK_FURN_CHAIR, bx - 2, y, 0);   // stools
     // ---- the guest toilets: the far corner at the back (west) ----
@@ -106,7 +106,7 @@ static void rest_build(Prefab *p, const RestLot *L) {
       for (int x = ta; x <= tb + 1; x++) pf_wall(p, x, D0 + 5, 0, mB); for (int y = D0; y <= D0 + 5; y++) pf_wall(p, tb + 1, y, 0, mB);
       pf_door(p, tb - 1, D0 + 5, 0, 0, 0);
       pf_thing(p, NB_FURN, NK_FURN_TOILET, ta, D0, 0); pf_thing(p, NB_FURN, NK_FURN_TOILET, tb, D0, 0);
-      pf_thing(p, NB_FURN, NKP_FURN_SINK, ta, D0 + 4, 0); pf_thing(p, NB_FURN, NKP_FURN_SINK, ta + 2, D0 + 4, 0);
+      pf_thing(p, NB_FURN, NK_FURN_SINK, ta, D0 + 4, 0); pf_thing(p, NB_FURN, NK_FURN_SINK, ta + 2, D0 + 4, 0);
       if (luxe) { pf_thing(p, NB_FURN, NK_FURN_TOILET, ta + 4, D0, 0); } }
     // ---- luxe: the entrance (the maitre d's desk), the cloakroom ----
     int ea = a, eb = a + 6;

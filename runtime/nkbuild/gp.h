@@ -56,9 +56,9 @@ static void gp_build(Prefab *p, const GpLot *L) {
       pf_door(p, x0 + 3, 5, 0, 0, 0); pf_door(p, x0 + 7, 5, 0, 0, 0); pf_door(p, x0 + 11, 5, 0, 0, 0);
       int seats = n + 3, t = (seats + 1) / 2;   // the doctors and the assistants
       for (int j = 0; j < t && j < 3; j++) { pf_thing(p, NB_FURN, NK_FURN_TABLE, x0 + 2 + j, GP_K0 + 2, 0); pf_thing(p, NB_FURN, NK_FURN_CHAIR, x0 + 2 + j, GP_K0 + 1, 0); pf_thing(p, NB_FURN, NK_FURN_CHAIR, x0 + 2 + j, GP_K0 + 3, 0); }
-      pf_thing(p, NB_WS, NK_WS_COUNTER, x0 + 5, GP_K1, 0); pf_thing(p, NB_FURN, NK_FURN_TAP, x0 + 4, GP_K1, 0); pf_thing(p, NB_FURN, NKP_FURN_FRIDGE, x0 + 3, GP_K1, 0);
-      pf_thing(p, NB_FURN, NK_FURN_TOILET, x0 + 7, GP_K1, 0); pf_thing(p, NB_FURN, NKP_FURN_SINK, x0 + 8, GP_K1, 0);
-      for (int y = GP_K0 + 1; y <= GP_K1; y++) { pf_thing(p, NB_FURN, NKP_FURN_SHELF, x0 + 10, y, 0); pf_thing(p, NB_FURN, NKP_FURN_SHELF, x0 + 12, y, 0); }
+      pf_thing(p, NB_WS, NK_WS_COUNTER, x0 + 5, GP_K1, 0); pf_thing(p, NB_FURN, NK_FURN_TAP, x0 + 4, GP_K1, 0); pf_thing(p, NB_FURN, NK_FURN_FRIDGE, x0 + 3, GP_K1, 0);
+      pf_thing(p, NB_FURN, NK_FURN_TOILET, x0 + 7, GP_K1, 0); pf_thing(p, NB_FURN, NK_FURN_SINK, x0 + 8, GP_K1, 0);
+      for (int y = GP_K0 + 1; y <= GP_K1; y++) { pf_thing(p, NB_FURN, NK_FURN_SHELF, x0 + 10, y, 0); pf_thing(p, NB_FURN, NK_FURN_SHELF, x0 + 12, y, 0); }
       // the staff passage through to the patients' corridor (the assistants go to the front this way)
       gp_fill(p, sc, x0 + 14, 5, x0 + 15, 10, mC); pf_door(p, x0 + 14, 11, 0, u, 0); }
     // ---- the consulting rooms, each with its treatment room ----
@@ -72,10 +72,10 @@ static void gp_build(Prefab *p, const GpLot *L) {
         pf_door(p, ka + 2, 5, 0, u, 0); pf_at(p, ka + 2, 5, 0)->flags |= NB_ESCAPE;       // from the staff corridor
         pf_door(p, wx, GP_K0 + 2, 0, 0, 0);                                                // into its own treatment room only
         int dx = examLeft ? kb - 1 : ka + 1;                                               // the desk, the doctor behind it, the patient across
-        pf_thing(p, NB_FURN, NKP_FURN_DESK, dx, GP_K0 + 3, 0); pf_thing(p, NB_FURN, NK_FURN_CHAIR, dx, GP_K0 + 2, 0); pf_thing(p, NB_FURN, NK_FURN_CHAIR, dx, GP_K0 + 4, 0);
-        pf_thing(p, NB_FURN, NKP_FURN_SHELF, examLeft ? kb : ka, GP_K1, 0);
+        pf_thing(p, NB_FURN, NK_FURN_DESK, dx, GP_K0 + 3, 0); pf_thing(p, NB_FURN, NK_FURN_CHAIR, dx, GP_K0 + 2, 0); pf_thing(p, NB_FURN, NK_FURN_CHAIR, dx, GP_K0 + 4, 0);
+        pf_thing(p, NB_FURN, NK_FURN_SHELF, examLeft ? kb : ka, GP_K1, 0);
         pf_thing(p, NB_FURN, NKP_FURN_COUCH, examLeft ? ea : eb, GP_K0 + 1, 0); pf_thing(p, NB_FURN, NKP_FURN_COUCH, examLeft ? ea : eb, GP_K0 + 2, 0);
-        pf_thing(p, NB_FURN, NKP_FURN_SINK, examLeft ? eb : ea, GP_K1, 0); pf_thing(p, NB_FURN, NKP_FURN_SHELF, examLeft ? ea : eb, GP_K1, 0);
+        pf_thing(p, NB_FURN, NK_FURN_SINK, examLeft ? eb : ea, GP_K1, 0); pf_thing(p, NB_FURN, NK_FURN_SHELF, examLeft ? ea : eb, GP_K1, 0);
     }
     // ---- the patients' corridor ----
     int pc = gp_room(p, RK_HALL, u, 1);
@@ -100,8 +100,8 @@ static void gp_build(Prefab *p, const GpLot *L) {
     pf_door(p, ha - 1, GP_F0 + 4, 0, u, 0);                                  // the assistants' door behind the desk
     // the assistants' room: two desks, the phone; its door to the corridor
     pf_door(p, aa + 2, 14, 0, u, 0);
-    for (int k = 0; k < 2; k++) { pf_thing(p, NB_FURN, NKP_FURN_DESK, aa + 1 + 2 * k, GP_F1 - 1, 0); pf_thing(p, NB_FURN, NK_FURN_CHAIR, aa + 1 + 2 * k, GP_F1 - 2, 0); }
-    pf_thing(p, NB_FURN, NKP_FURN_SHELF, aa, GP_F0, 0);
+    for (int k = 0; k < 2; k++) { pf_thing(p, NB_FURN, NK_FURN_DESK, aa + 1 + 2 * k, GP_F1 - 1, 0); pf_thing(p, NB_FURN, NK_FURN_CHAIR, aa + 1 + 2 * k, GP_F1 - 2, 0); }
+    pf_thing(p, NB_FURN, NK_FURN_SHELF, aa, GP_F0, 0);
     // the waiting room: two doors to the corridor, benches round the walls (4 places a doctor), toys
     pf_door(p, wa + 1, 14, 0, 0, 0); pf_door(p, wb - 1, 14, 0, 0, 0);
     int want = (4 * n + 2) / 3 + 1;
@@ -109,21 +109,21 @@ static void gp_build(Prefab *p, const GpLot *L) {
     for (int y = GP_F0 + 1; y < GP_F1 && gp_benches < want; y += 2) { pf_thing(p, NB_FURN, NKP_FURN_BENCH, farEnd ? wb : wa, y, 0); gp_benches++; }
     pf_thing(p, NB_FURN, NKP_FURN_CRATE, (wa + wb) / 2, GP_F0 + 2, 0);   // the toy box (goods on show: a crate)
     // the patients' wc, the assistants' treatment room (blood tests, dressings)
-    pf_door(p, w0 + 1, 14, 0, 0, 0); pf_thing(p, NB_FURN, NK_FURN_TOILET, w0, GP_F1, 0); pf_thing(p, NB_FURN, NKP_FURN_SINK, w1, GP_F0 + 1, 0);
+    pf_door(p, w0 + 1, 14, 0, 0, 0); pf_thing(p, NB_FURN, NK_FURN_TOILET, w0, GP_F1, 0); pf_thing(p, NB_FURN, NK_FURN_SINK, w1, GP_F0 + 1, 0);
     pf_door(p, t0 + 1, 14, 0, 0, 0); pf_thing(p, NB_FURN, NKP_FURN_COUCH, t0, GP_F1 - 1, 0); pf_thing(p, NB_FURN, NKP_FURN_COUCH, t0, GP_F1, 0);
-    pf_thing(p, NB_FURN, NKP_FURN_SINK, t1, GP_F0, 0); pf_thing(p, NB_FURN, NK_FURN_CHAIR, t1 - 1, GP_F1 - 1, 0); pf_thing(p, NB_FURN, NKP_FURN_DESK, t1, GP_F1 - 1, 0);
+    pf_thing(p, NB_FURN, NK_FURN_SINK, t1, GP_F0, 0); pf_thing(p, NB_FURN, NK_FURN_CHAIR, t1 - 1, GP_F1 - 1, 0); pf_thing(p, NB_FURN, NK_FURN_DESK, t1, GP_F1 - 1, 0);
     // ---- the pharmacy: dispensary + stock at the back, the shop on the street ----
     { int st = gp_room(p, RK_STOCK, ph, 0), sh = gp_room(p, RK_SHOP, ph, 1);
       gp_fill(p, st, xp, GP_SC0, x1 - 1, 10, mC); gal_hwall(p, xp, x1 - 1, 11, 0, mB); gp_fill(p, sh, xp, 12, x1 - 1, GP_F1, mW);
       pf_door(p, xp + 4, GP_YA, 0, ph, 0); pf_door(p, xp + 1, 11, 0, ph, 0);
       int sd = xp + 5; pf_door(p, sd, GP_YF, 0, ph, 1); if (p->nhours < 64) p->hours[p->nhours++] = (NbHours){ sd, GP_YF, 0, 8, 18 };
       for (int x = xp; x <= x1 - 1; x++) if (x != sd) gal_window(p, x, GP_YF, 0);
-      for (int y = 13; y <= GP_F1 - 1; y++) { pf_thing(p, NB_FURN, NKP_FURN_SHELF, xp, y, 0); pf_thing(p, NB_FURN, NKP_FURN_SHELF, x1 - 1, y, 0); }
-      for (int x = xp + 3; x <= x1 - 2; x++) pf_thing(p, NB_FURN, NKP_FURN_SHELF, x, 12, 0);   // the medicines behind the counter
-      pf_thing(p, NB_WS, NK_WS_COUNTER, xp + 3, 14, 0); pf_thing(p, NB_WS, NK_WS_COUNTER, xp + 4, 14, 0); pf_thing(p, NB_FURN, NKP_FURN_TILL, xp + 5, 14, 0);
+      for (int y = 13; y <= GP_F1 - 1; y++) { pf_thing(p, NB_FURN, NK_FURN_SHELF, xp, y, 0); pf_thing(p, NB_FURN, NK_FURN_SHELF, x1 - 1, y, 0); }
+      for (int x = xp + 3; x <= x1 - 2; x++) pf_thing(p, NB_FURN, NK_FURN_SHELF, x, 12, 0);   // the medicines behind the counter
+      pf_thing(p, NB_WS, NK_WS_COUNTER, xp + 3, 14, 0); pf_thing(p, NB_WS, NK_WS_COUNTER, xp + 4, 14, 0); pf_thing(p, NB_FURN, NK_FURN_TILL, xp + 5, 14, 0);
       if (p->npile < NB_MAXPILE) p->pile[p->npile++] = (NbPile){ xp + 1, GP_SC0, 0, 7, 2 };
       pf_thing(p, NB_FURN, NK_FURN_TABLE, xp + 2, 8, 0); pf_thing(p, NB_FURN, NK_FURN_CHAIR, xp + 2, 7, 0); pf_thing(p, NB_FURN, NK_FURN_CHAIR, xp + 2, 9, 0);
-      pf_thing(p, NB_FURN, NK_FURN_TOILET, x1 - 1, 10, 0); pf_thing(p, NB_FURN, NKP_FURN_SINK, x1 - 1, 8, 0); }
+      pf_thing(p, NB_FURN, NK_FURN_TOILET, x1 - 1, 10, 0); pf_thing(p, NB_FURN, NK_FURN_SINK, x1 - 1, 8, 0); }
     // the roof, the street
     for (int y = GP_YA; y <= GP_YF; y++) for (int x = x0; x <= x1; x++) { NbCell *c = pf_at(p, x, y, 1); c->flags |= NB_FLOOR; c->floorMat = mC; }
     for (int x = x0 + 1; x < x1; x += 3) if (abs(x - fd) > 1 && abs(x - (xp + 5)) > 1) pf_thing(p, NB_FURN, NKP_FURN_BIKE_RACK, x, GP_YF + 2, 0);

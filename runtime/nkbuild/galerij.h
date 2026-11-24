@@ -233,9 +233,9 @@ static void gal_unit(Prefab *p, NbRng *rng, GalUnit *u, int yB, int yF) {
         case RK_BEDROOM: {
             int master = s->who == 0 && u->household != HH_SINGLE;
             int kid = u->household == HH_FAMILY && s->who >= 1 && s->who <= u->kids;
-            PUT(NB_FURN, master ? NKP_FURN_DOUBLE_BED : NK_FURN_PLANK_BED, PL_WALL);
+            PUT(NB_FURN, master ? NK_FURN_DOUBLE_BED : NK_FURN_PLANK_BED, PL_WALL);
             PUT(NB_FURN, NKP_FURN_WARDROBE, PL_WALL);
-            if (kid || u->household == HH_SINGLE) PUT(NB_FURN, NKP_FURN_DESK, PL_WALL);
+            if (kid || u->household == HH_SINGLE) PUT(NB_FURN, NK_FURN_DESK, PL_WALL);
         } break;
         case RK_LIVING: {
             // the table goes where a chair fits for EVERY resident; try spots, undo the ones that don't
@@ -258,15 +258,15 @@ static void gal_unit(Prefab *p, NbRng *rng, GalUnit *u, int yB, int yF) {
             }
             if (seated == seats) gal_misfit = miss;   // the failed tries were search, not misfits
             else gal_misfit_by[NB_FURN][NK_FURN_CHAIR] = gal_misfit_by[NB_FURN][NK_FURN_CHAIR] > 0 ? gal_misfit_by[NB_FURN][NK_FURN_CHAIR] : 1;
-            PUT(NB_FURN, NKP_FURN_SOFA, PL_WALL);
+            PUT(NB_FURN, NK_FURN_SOFA, PL_WALL);
             PUT(NB_FURN, NKP_FURN_TV, PL_WALL);
             if (u->household == HH_ELDERLY) PUT(NB_FURN, NK_FURN_CHAIR, PL_WALL);
         } break;
         case RK_KITCHEN:
             PUT(NB_WS, NK_WS_STOVE, PL_WALL); PUT(NB_WS, NK_WS_COUNTER, PL_WALL);
-            PUT(NB_FURN, NK_FURN_TAP, PL_WALL); PUT(NB_FURN, NKP_FURN_FRIDGE, PL_WALL);
+            PUT(NB_FURN, NK_FURN_TAP, PL_WALL); PUT(NB_FURN, NK_FURN_FRIDGE, PL_WALL);
             break;
-        case RK_BATH: PUT(NB_FURN, NKP_FURN_BATH, PL_WALL); PUT(NB_FURN, NKP_FURN_SINK, PL_WALL); break;
+        case RK_BATH: PUT(NB_FURN, NKP_FURN_BATH, PL_WALL); PUT(NB_FURN, NK_FURN_SINK, PL_WALL); break;
         case RK_WC:   PUT(NB_FURN, NK_FURN_TOILET, PL_ANY); break;
         }
 #undef PUT
@@ -403,11 +403,11 @@ static void gal_build(Prefab *p, const GalLot *L) {
             pf_door(p, b - 1, yB, 0, su, 0);                                           // the back door: deliveries
             for (int x = a; x <= b; x++) gal_window(p, x, yF, 0);
             int dx = (a + b) / 2; pf_door(p, dx, yF, 0, su, 1); if (p->nhours < 64) p->hours[p->nhours++] = (NbHours){ dx, yF, 0, 9, 18 };
-            int goods = kind == SHOP_GREENGROCER ? NKP_FURN_CRATE : NKP_FURN_SHELF;
+            int goods = kind == SHOP_GREENGROCER ? NKP_FURN_CRATE : NK_FURN_SHELF;
             for (int y = yB + 6; y <= yB + 8; y++) { pf_thing(p, NB_FURN, goods, a, y, 0); pf_thing(p, NB_FURN, goods, b, y, 0); }
-            pf_thing(p, NB_WS, NK_WS_COUNTER, b - 1, yB + 6, 0); pf_thing(p, NB_FURN, NKP_FURN_TILL, b - 1, yB + 7, 0);
+            pf_thing(p, NB_WS, NK_WS_COUNTER, b - 1, yB + 6, 0); pf_thing(p, NB_FURN, NK_FURN_TILL, b - 1, yB + 7, 0);
             // the back: a wc and a sink, a table for the staff, the stock on pallets
-            pf_thing(p, NB_FURN, NK_FURN_TOILET, a, yB + 1, 0); pf_thing(p, NB_FURN, NKP_FURN_SINK, a, yB + 2, 0);
+            pf_thing(p, NB_FURN, NK_FURN_TOILET, a, yB + 1, 0); pf_thing(p, NB_FURN, NK_FURN_SINK, a, yB + 2, 0);
             pf_thing(p, NB_FURN, NK_FURN_TABLE, b, yB + 3, 0); pf_thing(p, NB_FURN, NK_FURN_CHAIR, b - 1, yB + 3, 0);
             if (p->npile < NB_MAXPILE) p->pile[p->npile++] = (NbPile){ a + 2, yB + 1, 0, b - a - 3 > 1 ? b - a - 3 : 1, 2 };
         }

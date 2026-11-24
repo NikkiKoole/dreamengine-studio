@@ -61,11 +61,11 @@ static void casino_build(Prefab *p, const CasinoLot *L) {
     pf_door(p, stA + 2, CS_YB, 0, u, 0);                          // the bar's deliveries
     gal_window(p, cageA + 3, CS_W9, 0); gal_window(p, cageA + 4, CS_W9, 0);   // the cage's hatch onto the floor
     pf_stair(p, 11, CS_R0, 0, 0, 1, st0);
-    pf_thing(p, NB_FURN, NKP_FURN_DESK, 3, CS_R0, 0); pf_thing(p, NB_FURN, NK_FURN_CHAIR, 3, CS_R0 + 1, 0); pf_thing(p, NB_FURN, NKP_FURN_DESK, 6, CS_R0, 0); pf_thing(p, NB_FURN, NK_FURN_CHAIR, 6, CS_R0 + 1, 0);
-    row_table(p, rg, sr, 0, 15, CS_R0, 22, CS_R1, 4); pf_thing(p, NB_FURN, NK_FURN_TAP, 22, CS_R0, 0); pf_thing(p, NB_FURN, NKP_FURN_FRIDGE, 21, CS_R0, 0);
-    pf_thing(p, NB_FURN, NK_FURN_TOILET, 24, CS_R0, 0); pf_thing(p, NB_FURN, NKP_FURN_SINK, 26, CS_R0, 0);
+    pf_thing(p, NB_FURN, NK_FURN_DESK, 3, CS_R0, 0); pf_thing(p, NB_FURN, NK_FURN_CHAIR, 3, CS_R0 + 1, 0); pf_thing(p, NB_FURN, NK_FURN_DESK, 6, CS_R0, 0); pf_thing(p, NB_FURN, NK_FURN_CHAIR, 6, CS_R0 + 1, 0);
+    row_table(p, rg, sr, 0, 15, CS_R0, 22, CS_R1, 4); pf_thing(p, NB_FURN, NK_FURN_TAP, 22, CS_R0, 0); pf_thing(p, NB_FURN, NK_FURN_FRIDGE, 21, CS_R0, 0);
+    pf_thing(p, NB_FURN, NK_FURN_TOILET, 24, CS_R0, 0); pf_thing(p, NB_FURN, NK_FURN_SINK, 26, CS_R0, 0);
     pf_thing(p, NB_FURN, NKP_FURN_SAFE, 28, CS_R0, 0); pf_thing(p, NB_FURN, NK_FURN_TABLE, 28, CS_R0 + 2, 0); pf_thing(p, NB_FURN, NK_FURN_CHAIR, 28, CS_R0 + 3, 0);
-    pf_thing(p, NB_FURN, NKP_FURN_SAFE, cageA, CS_R0, 0); pf_thing(p, NB_FURN, NKP_FURN_DESK, cageA + 3, CS_C1, 0); pf_thing(p, NB_FURN, NK_FURN_CHAIR, cageA + 3, CS_C1 - 1, 0);
+    pf_thing(p, NB_FURN, NKP_FURN_SAFE, cageA, CS_R0, 0); pf_thing(p, NB_FURN, NK_FURN_DESK, cageA + 3, CS_C1, 0); pf_thing(p, NB_FURN, NK_FURN_CHAIR, cageA + 3, CS_C1 - 1, 0);
     if (p->npile < NB_MAXPILE) p->pile[p->npile++] = (NbPile){ stA, CS_R0, 0, 3, 2 };
     pf_door(p, stA + 1, CS_W9, 0, u, 0);                          // the bar's stock -> behind the bar
     // ---- the gaming floor ----
@@ -96,7 +96,7 @@ static void casino_build(Prefab *p, const CasinoLot *L) {
         cs_fill(p, wc, c0, CS_V0, c0 + 1, CS_V0 + 1, 0, mC); if (c0 + 2 <= x1 - 1) gal_vwall(p, c0 + 2, CS_V0, CS_V0 + 1, 0, mB);
         pf_door(p, c0, CS_V0 + 2, 0, 0, 0); pf_thing(p, NB_FURN, NK_FURN_TOILET, c0 + 1, CS_V0, 0); }
     for (int y = CS_V0; y <= CS_V0 + 1; y++) for (int x = tA + 12; x <= x1 - 1; x++) pf_wall(p, x, y, 0, mB);   // past the last cubicle
-    for (int k = 0; k < 2; k++) pf_thing(p, NB_FURN, NKP_FURN_SINK, tA + 1 + 4 * k, CS_V1, 0);
+    for (int k = 0; k < 2; k++) pf_thing(p, NB_FURN, NK_FURN_SINK, tA + 1 + 4 * k, CS_V1, 0);
     pf_door(p, tA + 6, CS_W30, 0, 0, 0);                          // the toilets, off the floor
     int dm = (14 + tA - 2) / 2;
     for (int k = 0; k < 2; k++) { pf_door(p, dm + k, CS_W30, 0, u, 1); pf_door(p, dm + k, CS_YF, 0, u, 1); pf_at(p, dm + k, CS_YF, 0)->flags |= NB_ESCAPE; pf_at(p, dm + k, CS_W30, 0)->flags |= NB_ESCAPE;

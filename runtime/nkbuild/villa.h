@@ -71,7 +71,7 @@ static void villa_build(Prefab *p, const VillaLot *L) {
       for (int k = 0; k < 3; k++) pf_door(p, dg + k, yF, 0, u, 0);   // the up-and-over door
       pf_door(p, hx1, yB + 10, 0, 0, 0);                                     // into the kitchen: the groceries
       pf_door(p, gx1 - 2, yB + 4, 0, u, 0);                                  // out the back to the garden
-      pf_thing(p, NB_FURN, NKP_FURN_BIKE_RACK, gx1 - 1, yB + 6, 0); pf_thing(p, NB_FURN, NKP_FURN_SHELF, hx1 + 1, yF - 1, 0);
+      pf_thing(p, NB_FURN, NKP_FURN_BIKE_RACK, gx1 - 1, yB + 6, 0); pf_thing(p, NB_FURN, NK_FURN_SHELF, hx1 + 1, yF - 1, 0);
       for (int y = yB + 4; y <= yF; y++) for (int x = hx1; x <= gx1; x++) { NbCell *c = pf_at(p, x, y, 1); c->flags |= NB_FLOOR; c->floorMat = NK_MAT_CONCRETE; } }
     // the terrace off the living room
     { int ter = pf_room(p, RK_TERRACE, u, 0);
@@ -82,7 +82,7 @@ static void villa_build(Prefab *p, const VillaLot *L) {
     row_living(p, rg, liv, 0, hx0 + 1, yB + 1, hx0 + 8, yB + 5, 0);   // (0: the sofa and the tv; the table is in the dining room)
     row_table(p, rg, din, 0, hx0 + 10, yB + 1, hx1 - 1, yB + 5, p->unitPeople[u]);
     row_kitchen(p, rg, kit, 0, hx0 + 10, yB + 7, hx1 - 1, yF - 1);
-    pf_thing(p, NB_FURN, NKP_FURN_DESK, hx0 + 1, yB + 8, 0); pf_thing(p, NB_FURN, NK_FURN_CHAIR, hx0 + 2, yB + 8, 0); pf_thing(p, NB_FURN, NKP_FURN_SHELF, hx0 + 1, yF - 1, 0);
+    pf_thing(p, NB_FURN, NK_FURN_DESK, hx0 + 1, yB + 8, 0); pf_thing(p, NB_FURN, NK_FURN_CHAIR, hx0 + 2, yB + 8, 0); pf_thing(p, NB_FURN, NK_FURN_SHELF, hx0 + 1, yF - 1, 0);
     // ---- upstairs ----
     { int land = pf_room(p, RK_HALL, u, 1), fb = pf_room(p, RK_BATH, u, 1), mb = pf_room(p, RK_BEDROOM, u, 1), en = pf_room(p, RK_BATH, u, 1), b2 = pf_room(p, RK_BEDROOM, u, 1), b3 = pf_room(p, RK_BEDROOM, u, 1);
       for (int y = yB + 1; y < yF; y++) { for (int x = hx0 + 6; x <= hx0 + 8; x++) pf_floor(p, x, y, 1, mF, y <= yB + 3 ? fb : land); pf_wall(p, hx0 + 5, y, 1, mW); pf_wall(p, hx0 + 9, y, 1, mW); }

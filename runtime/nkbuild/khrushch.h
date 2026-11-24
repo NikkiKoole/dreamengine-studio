@@ -65,7 +65,7 @@ static void kh_flat(Prefab *p, NbRng *rg, int type, int a, int y0, int z, int mi
         } else if (ch == 'C') { row_bedroom(p, rg, r_, z, xa, ya, xb, yb, 0, people - 2 > 0 ? people - 2 : 1, 1); gal_windows(p, xa, xb, y0 - 1, z, 1); }
         else if (ch == 'K') { row_kitchen(p, rg, r_, z, xa, ya, xb, yb); gal_windows(p, xa, xb, y0 + 10, z, 1); }
         else if (ch == 'W') {   // the combined bathroom: a bath, the wc, a sink in a row
-            pf_thing(p, NB_FURN, NKP_FURN_BATH, xa, ya, z); pf_thing(p, NB_FURN, NK_FURN_TOILET, xa + 1, ya, z); pf_thing(p, NB_FURN, NKP_FURN_SINK, xa + 2, ya, z); }
+            pf_thing(p, NB_FURN, NKP_FURN_BATH, xa, ya, z); pf_thing(p, NB_FURN, NK_FURN_TOILET, xa + 1, ya, z); pf_thing(p, NB_FURN, NK_FURN_SINK, xa + 2, ya, z); }
         else if (ch == 'P' || ch == 'Q') { if (p->npile < NB_MAXPILE) p->pile[p->npile++] = (NbPile){ xa, ya, z, xb - xa + 1, 1 }; }
     }
 }

@@ -79,7 +79,7 @@ static void stolp_build(Prefab *p, const StolpLot *L) {
     for (int y = DY0; y < H8; y++) for (int x = S0 + 1; x <= S0 + 6; x++) pf_floor(p, x, y, 0, mC, dr);
     pf_door(p, S0 + 1, DY0 - 1, 0, u, 0);                     // stable -> milk room (shut to the cows)
     pf_door(p, S0, DY0 + 1, 0, u, 0);                         // the tanker's hose
-    pf_thing(p, NB_FURN, NKP_FURN_MILK_TANK, S0 + 3, DY0 + 1, 0); pf_thing(p, NB_FURN, NKP_FURN_SINK, S0 + 6, DY0, 0);
+    pf_thing(p, NB_FURN, NKP_FURN_MILK_TANK, S0 + 3, DY0 + 1, 0); pf_thing(p, NB_FURN, NK_FURN_SINK, S0 + 6, DY0, 0);
     // the barn: the feeding passage, the vierkant (hay to the ridge), the deel; its big doors at the back
     int barn = pf_room(p, RK_BARN, u, 0);
     for (int y = T0 + 1; y < H8; y++) for (int x = S0 + 5; x <= S1 - 1; x++) { if (x <= S0 + 7 && y >= DY0 - 1) continue; pf_floor(p, x, y, 0, mW, barn); }

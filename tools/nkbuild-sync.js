@@ -28,7 +28,8 @@ const PAIRS = [
   ['src/entities/furniture.h', 'FurnitureType', 'FURNITURE_', 'NK_FURN_', 'TYPE_COUNT'],
   ['src/entities/workshops.h', 'WorkshopType', 'WORKSHOP_', 'NK_WS_', 'TYPE_COUNT'],
   // built capability bits (no count sentinel: the last value stands in for it)
-  ['src/entities/furniture.h', 'CapabilityFlag', 'CAP_', 'NK_CAPF_', 'WATER_SOURCE'],
+  ['src/entities/furniture.h', 'CapabilityFlag', 'CAP_', 'NK_CAPF_', 'SELLING'],
+  ['src/simulation/rooms.h', 'RoomType', 'ROOM_TYPE_', 'NT_', 'COUNT'],
   // PLANNED capability types: the spec doc's code block, not code (the station model)
   ['docs/todo/architecture/capability-based-tasks.md', 'CapabilityType', 'CAP_', 'NK_CAP_', 'TYPE_COUNT'],
   ['src/entities/items.h', 'ItemType', 'ITEM_', 'NK_ITEM_', 'TYPE_COUNT'],

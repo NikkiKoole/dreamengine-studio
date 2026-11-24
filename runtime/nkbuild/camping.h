@@ -50,7 +50,7 @@ static void camp_pitch_fill(Prefab *p, NbRng *rg, CampPitch *P) {
         int cx0 = P->x0 + 1, cy0 = P->front > 0 ? back + 1 : back - 6, cy1 = cy0 + 5;
         int r = camp_box(p, cx0, cy0, cx0 + 2, cy1, NK_MAT_IRON, RK_CARAVAN, u);
         int ix = cx0 + 1;
-        pf_thing(p, NB_FURN, NKP_FURN_DOUBLE_BED, ix, P->front > 0 ? cy0 + 1 : cy1 - 1, z);
+        pf_thing(p, NB_FURN, NK_FURN_DOUBLE_BED, ix, P->front > 0 ? cy0 + 1 : cy1 - 1, z);
         pf_thing(p, NB_FURN, NK_FURN_TABLE, ix, P->front > 0 ? cy0 + 2 : cy1 - 2, z);
         pf_thing(p, NB_WS, NK_WS_STOVE, ix, P->front > 0 ? cy1 - 1 : cy0 + 1, z);
         pf_door(p, cx0 + 2, P->front > 0 ? cy0 + 3 : cy1 - 3, z, u, 0);   // the door, into the free cell
@@ -71,11 +71,11 @@ static void camp_pitch_fill(Prefab *p, NbRng *rg, CampPitch *P) {
         int lvY0 = P->front > 0 ? wallY + 1 : cy0 + 1, lvY1 = P->front > 0 ? cy1 - 1 : wallY - 1;
         pf_door(p, cx0 + 2, P->front > 0 ? cy1 : cy0, z, u, 0);            // the front door, on the lane side
         gal_window(p, cx0 + 1, P->front > 0 ? cy1 : cy0, z); gal_window(p, cx1, (lvY0 + lvY1) / 2, z); gal_window(p, cx0, bedY0, z);
-        gal_place(p, rg, bed, z, cx0 + 1, bedY0, cx1 - 1, bedY1, NB_FURN, people > 1 ? NKP_FURN_DOUBLE_BED : NK_FURN_PLANK_BED, PL_WALL, 0, 0);
+        gal_place(p, rg, bed, z, cx0 + 1, bedY0, cx1 - 1, bedY1, NB_FURN, people > 1 ? NK_FURN_DOUBLE_BED : NK_FURN_PLANK_BED, PL_WALL, 0, 0);
         if (people > 2) gal_place(p, rg, bed, z, cx0 + 1, bedY0, cx1 - 1, bedY1, NB_FURN, NK_FURN_PLANK_BED, PL_WALL, 0, 0);
         row_table(p, rg, liv, z, cx0 + 1, lvY0, cx1 - 1, lvY1, people < 2 ? people : 2);   // the table first: its chairs need the sides
         gal_place(p, rg, liv, z, cx0 + 1, lvY0, cx1 - 1, lvY1, NB_WS, NK_WS_STOVE, PL_WALL, 0, 0);
-        if (people > 2) gal_place(p, rg, liv, z, cx0 + 1, lvY0, cx1 - 1, lvY1, NB_FURN, NKP_FURN_SOFA, PL_WALL, 0, 0);   // a sofa bed
+        if (people > 2) gal_place(p, rg, liv, z, cx0 + 1, lvY0, cx1 - 1, lvY1, NB_FURN, NK_FURN_SOFA, PL_WALL, 0, 0);   // a sofa bed
     }
 }
 
@@ -131,7 +131,7 @@ static void camping_build(Prefab *p, const CampLot *L) {
                     gal_window(p, x1, y0 + 3, z); gal_window(p, x0, y0 + 5, z);
                     for (int k = 0; k < 4; k++) gal_place(p, rg, r, z, x0 + 1, y0 + 1, x1 - 1, y1 - 1, NB_FURN, NK_FURN_TOILET, PL_WALL, 0, 0);
                     for (int k = 0; k < 3; k++) gal_place(p, rg, r, z, x0 + 1, y0 + 1, x1 - 1, y1 - 1, NB_FURN, NKP_FURN_SHOWER, PL_WALL, 0, 0);
-                    for (int k = 0; k < 2; k++) gal_place(p, rg, r, z, x0 + 1, y0 + 1, x1 - 1, y1 - 1, NB_FURN, NKP_FURN_SINK, PL_WALL, 0, 0);
+                    for (int k = 0; k < 2; k++) gal_place(p, rg, r, z, x0 + 1, y0 + 1, x1 - 1, y1 - 1, NB_FURN, NK_FURN_SINK, PL_WALL, 0, 0);
                     camp_nsan++;
                     continue;
                 }
@@ -173,16 +173,17 @@ static void camping_build(Prefab *p, const CampLot *L) {
     pf_door(p, rx1, ry0 + 3, z, biz, 1);                        // the reception's door, on the road, open in office hours
     pf_door(p, rx0 + 5, ry1, z, biz, 0);                        // the stock door, on the pavement: deliveries
     gal_window(p, rx1, ry0 + 5, z); gal_window(p, rx0 + 8, ry1, z); gal_window(p, rx0 + 2, ry0, z);
-    pf_thing(p, NB_WS, NK_WS_COUNTER, rx1 - 2, ry0 + 2, z); pf_thing(p, NB_FURN, NKP_FURN_TILL, rx1 - 2, ry0 + 3, z);
-    pf_thing(p, NB_FURN, NKP_FURN_SHELF, officeX + 1, ry0 + 1, z); pf_thing(p, NB_FURN, NKP_FURN_SHELF, officeX + 2, ry0 + 1, z);
+    pf_thing(p, NB_WS, NK_WS_COUNTER, rx1 - 2, ry0 + 2, z); pf_thing(p, NB_FURN, NK_FURN_TILL, rx1 - 2, ry0 + 3, z);
+    pf_thing(p, NB_FURN, NK_FURN_SHELF, officeX + 1, ry0 + 1, z); pf_thing(p, NB_FURN, NK_FURN_SHELF, officeX + 2, ry0 + 1, z);
     if (p->npile < NB_MAXPILE) p->pile[p->npile++] = (NbPile){ officeX + 1, ry0 + 1, z, 2, 1 };
     row_table(p, rg, off, z, rx0 + 1, ry0 + 1, officeX - 1, ry0 + 3, 2);
-    pf_thing(p, NB_FURN, NK_FURN_TOILET, rx0 + 1, ry1 - 1, z); pf_thing(p, NB_FURN, NKP_FURN_SINK, rx0 + 2, ry1 - 1, z);
+    pf_thing(p, NB_FURN, NK_FURN_TOILET, rx0 + 1, ry1 - 1, z); pf_thing(p, NB_FURN, NK_FURN_SINK, rx0 + 2, ry1 - 1, z);
     if (p->npile < NB_MAXPILE) p->pile[p->npile++] = (NbPile){ rx0 + 4, ry0 + 5, z, 2, 2 };
     // the car park on the other side of the road
     for (int x = cx + 4; x < W - 4 && x < cx + 20; x += 2) pf_thing(p, NB_FURN, NKP_FURN_CAR, x, yEnt + 2, z);
     p->entX = cx; p->entY = yFence + 1;
     if (mirror) { gal_mirror_x(p); for (int i = 0; i < camp_npitch; i++) { int a = p->w - 1 - camp_pitch[i].x1; camp_pitch[i].x1 = p->w - 1 - camp_pitch[i].x0; camp_pitch[i].x0 = a; } }
+    pf_roof_indoor(p, NK_MAT_PINE);
     pf_finish(p);
 }
 #endif

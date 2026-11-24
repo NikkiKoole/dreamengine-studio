@@ -68,7 +68,7 @@ static void police_build(Prefab *p, const PoliceLot *L) {
     po_fill(p, cd, 9, 11, 14, 15, 0, mC); gal_vwall(p, 15, 11, 15, 0, mB);
     po_door(p, 8, 13, 0, u, REL); po_door(p, 13, 10, 0, u, REL); po_door(p, 12, 16, 0, u, NB_ESCAPE);
     pf_thing(p, NB_FURN, NKP_FURN_INTAKE_DESK, 11, 12, 0); pf_thing(p, NB_FURN, NK_FURN_CHAIR, 11, 11, 0);
-    pf_thing(p, NB_FURN, NKP_FURN_SHELF, 9, 15, 0); pf_thing(p, NB_FURN, NKP_FURN_BENCH, 14, 15, 0);
+    pf_thing(p, NB_FURN, NK_FURN_SHELF, 9, 15, 0); pf_thing(p, NB_FURN, NKP_FURN_BENCH, 14, 15, 0);
     // the interview rooms (a table, the suspect, the lawyer, two detectives), the forensic doctor
     // two interview rooms (3 m) either side of the OBSERVATION room: one-way glass into each, an observer's
     // post behind it (the detectives watch the interview; the suspect sees a mirror)
@@ -89,7 +89,7 @@ static void police_build(Prefab *p, const PoliceLot *L) {
     if (AX0 - 2 - wx >= 3) {   // the leftover (7 cells): the forensic doctor's room
         int r = po_room(p, RK_EXAM, u, 0, 0); po_doctor = 1;
         po_fill(p, r, wx + 1, 11, AX0 - 2, 15, 0, mC); po_door(p, wx + 2, 10, 0, u, REL);
-        pf_thing(p, NB_FURN, NKP_FURN_COUCH, wx + 1, 14, 0); pf_thing(p, NB_FURN, NKP_FURN_COUCH, wx + 1, 15, 0); pf_thing(p, NB_FURN, NKP_FURN_SINK, AX0 - 2, 11, 0);
+        pf_thing(p, NB_FURN, NKP_FURN_COUCH, wx + 1, 14, 0); pf_thing(p, NB_FURN, NKP_FURN_COUCH, wx + 1, 15, 0); pf_thing(p, NB_FURN, NK_FURN_SINK, AX0 - 2, 11, 0);
     } else for (int y = 11; y <= 15; y++) for (int x = wx + 1; x <= AX0 - 2; x++) pf_wall(p, x, y, 0, mB);
     // the airing yard: walled, open to the sky
     int ay = po_room(p, RK_YARD, u, 0, 0);
@@ -110,8 +110,8 @@ static void police_build(Prefab *p, const PoliceLot *L) {
     pf_door(p, 6, 19, 0, 0, 0); po_door(p, 3, 27, 0, u, 0); pf_door(p, 8, 27, 0, 0, 0);
     for (int y = 21; y <= 25; y++) { pf_thing(p, NB_FURN, NKP_FURN_LOCKER, 2, y, 0); pf_thing(p, NB_FURN, NKP_FURN_LOCKER, 10, y, 0); }
     pf_thing(p, NB_FURN, NKP_FURN_BENCH, 6, 23, 0); pf_thing(p, NB_FURN, NKP_FURN_BENCH, 6, 24, 0);
-    for (int y = 29; y <= 34; y++) { pf_thing(p, NB_FURN, NKP_FURN_LOCKER, 2, y, 0); pf_thing(p, NB_FURN, NKP_FURN_SHELF, 5, y, 0); }
-    pf_thing(p, NB_FURN, NK_FURN_TOILET, 7, 35, 0); pf_thing(p, NB_FURN, NK_FURN_TOILET, 10, 35, 0); pf_thing(p, NB_FURN, NKP_FURN_SINK, 10, 29, 0); pf_thing(p, NB_FURN, NKP_FURN_SHOWER, 7, 30, 0);
+    for (int y = 29; y <= 34; y++) { pf_thing(p, NB_FURN, NKP_FURN_LOCKER, 2, y, 0); pf_thing(p, NB_FURN, NK_FURN_SHELF, 5, y, 0); }
+    pf_thing(p, NB_FURN, NK_FURN_TOILET, 7, 35, 0); pf_thing(p, NB_FURN, NK_FURN_TOILET, 10, 35, 0); pf_thing(p, NB_FURN, NK_FURN_SINK, 10, 29, 0); pf_thing(p, NB_FURN, NKP_FURN_SHOWER, 7, 30, 0);
     for (int y = 21; y <= 25; y += 2) gal_window(p, 1, y, 0);
     // the staff passage with stair A (rows 20..35, x 12..14)
     int sp = po_room(p, RK_HALL, u, 0, 0);
@@ -125,7 +125,7 @@ static void police_build(Prefab *p, const PoliceLot *L) {
     int sb = po_room(p, RK_STAIR, u, 0, 0);
     po_fill(p, sb, x1 - 3, 20, x1 - 1, 26, 0, mC); pf_door(p, x1 - 2, 19, 0, 0, 0);
     pf_stair(p, x1 - 3, 20, 0, 0, 1, sb);
-    for (int x = 17; x + 1 <= x1 - 6; x += 3) { pf_thing(p, NB_FURN, NKP_FURN_DESK, x, 21, 0); pf_thing(p, NB_FURN, NK_FURN_CHAIR, x, 22, 0); }
+    for (int x = 17; x + 1 <= x1 - 6; x += 3) { pf_thing(p, NB_FURN, NK_FURN_DESK, x, 21, 0); pf_thing(p, NB_FURN, NK_FURN_CHAIR, x, 22, 0); }
     // the report rooms: the victim from the hall, the officer from the staff passage
     gal_hwall(p, 16, 19, 31, 0, mB); gal_vwall(p, 20, 27, YF, 0, mB);
     for (int j = 0; j < 2; j++) {
@@ -138,7 +138,7 @@ static void police_build(Prefab *p, const PoliceLot *L) {
     int hall = po_room(p, RK_LOBBY, u, 0, 1), pwc = po_room(p, RK_WC, u, 0, 1);
     po_fill(p, hall, 21, 28, x1 - 1, 35, 0, mC); po_fill(p, pwc, x1 - 3, 32, x1 - 1, 35, 0, mC);
     gal_vwall(p, x1 - 4, 31, 35, 0, mB); gal_hwall(p, x1 - 3, x1 - 1, 31, 0, mB); pf_door(p, x1 - 4, 33, 0, 0, 0);
-    pf_thing(p, NB_FURN, NK_FURN_TOILET, x1 - 1, 35, 0); pf_thing(p, NB_FURN, NKP_FURN_SINK, x1 - 1, 32, 0);
+    pf_thing(p, NB_FURN, NK_FURN_TOILET, x1 - 1, 35, 0); pf_thing(p, NB_FURN, NK_FURN_SINK, x1 - 1, 32, 0);
     int dx = 24; gal_window(p, dx, 27, 0);
     pf_thing(p, NB_FURN, NKP_FURN_INTAKE_DESK, dx, 28, 0); pf_thing(p, NB_FURN, NK_FURN_CHAIR, dx, 26, 0);
     po_door(p, 22, 27, 0, u, NB_ESCAPE);
@@ -159,9 +159,9 @@ static void police_build(Prefab *p, const PoliceLot *L) {
     for (int x = 2; x <= x1 - 1; x++) if (x != 14) gal_window(p, x, YB, 1);
     for (int y = 4; y <= 9; y++) gal_window(p, x1, y, 1);
     for (int k2 = 0; k2 < 3; k2++) row_table(p, rg, team, 1, 2, 5, 13, 15, 6);
-    for (int x = 3; x <= 12; x += 3) { pf_thing(p, NB_FURN, NKP_FURN_DESK, x, 4, 1); pf_thing(p, NB_FURN, NK_FURN_CHAIR, x, 5, 1); }
-    for (int x = 16; x <= x1 - 2; x += 3) { pf_thing(p, NB_FURN, NKP_FURN_DESK, x, 4, 1); pf_thing(p, NB_FURN, NK_FURN_CHAIR, x, 5, 1); }
-    for (int x = 16; x <= AX0 - 3; x += 3) { pf_thing(p, NB_FURN, NKP_FURN_DESK, x, 8, 1); pf_thing(p, NB_FURN, NK_FURN_CHAIR, x, 9, 1); }
+    for (int x = 3; x <= 12; x += 3) { pf_thing(p, NB_FURN, NK_FURN_DESK, x, 4, 1); pf_thing(p, NB_FURN, NK_FURN_CHAIR, x, 5, 1); }
+    for (int x = 16; x <= x1 - 2; x += 3) { pf_thing(p, NB_FURN, NK_FURN_DESK, x, 4, 1); pf_thing(p, NB_FURN, NK_FURN_CHAIR, x, 5, 1); }
+    for (int x = 16; x <= AX0 - 3; x += 3) { pf_thing(p, NB_FURN, NK_FURN_DESK, x, 8, 1); pf_thing(p, NB_FURN, NK_FURN_CHAIR, x, 9, 1); }
     // the corridor (over the staff corridor, and down over the staff passage) with stair A in it
     int uc = po_room(p, RK_HALL, u, 1, 0);
     po_fill(p, uc, 2, 17, x1 - 1, 18, 1, mC); po_fill(p, uc, 12, 19, 14, 35, 1, mC);
@@ -173,7 +173,7 @@ static void police_build(Prefab *p, const PoliceLot *L) {
     po_fill(p, can, 2, 20, 10, 35, 1, mW); pf_door(p, 11, 27, 1, 0, 0);
     for (int y = 21; y <= 34; y += 2) gal_window(p, 1, y, 1);
     for (int x = 3; x <= 9; x += 2) gal_window(p, x, YF, 1);
-    pf_thing(p, NB_WS, NK_WS_COUNTER, 2, 20, 1); pf_thing(p, NB_FURN, NK_FURN_TAP, 3, 20, 1); pf_thing(p, NB_FURN, NKP_FURN_FRIDGE, 4, 20, 1); pf_thing(p, NB_WS, NK_WS_STOVE, 5, 20, 1);
+    pf_thing(p, NB_WS, NK_WS_COUNTER, 2, 20, 1); pf_thing(p, NB_FURN, NK_FURN_TAP, 3, 20, 1); pf_thing(p, NB_FURN, NK_FURN_FRIDGE, 4, 20, 1); pf_thing(p, NB_WS, NK_WS_STOVE, 5, 20, 1);
     for (int k2 = 0; k2 < 4; k2++) row_table(p, rg, can, 1, 2, 22, 10, 35, 4);
     // the archive, the chief, stair B with the wc behind it
     int arc = po_room(p, RK_STORAGE, u, 1, 0), chief = po_room(p, RK_OFFICE, u, 1, 0), sb1 = po_room(p, RK_STAIR, u, 1, 0), uwc = po_room(p, RK_WC, u, 1, 0);
@@ -182,11 +182,11 @@ static void police_build(Prefab *p, const PoliceLot *L) {
     gal_hwall(p, 15, x1, 27, 1, mB); gal_vwall(p, x1 - 4, 19, YF, 1, mB);
     pf_door(p, 15, 23, 1, 0, 0); pf_door(p, 15, 31, 1, 0, 0); pf_door(p, x1 - 2, 19, 1, 0, 0); pf_door(p, x1 - 2, 27, 1, 0, 0);
     pf_stair(p, x1 - 3, 20, 0, 1, 1, sb1);
-    for (int y = 21; y <= 25; y++) for (int x = 17; x <= x1 - 6; x += 2) pf_thing(p, NB_FURN, NKP_FURN_SHELF, x, y, 1);
+    for (int y = 21; y <= 25; y++) for (int x = 17; x <= x1 - 6; x += 2) pf_thing(p, NB_FURN, NK_FURN_SHELF, x, y, 1);
     for (int x = 17; x <= x1 - 5; x += 2) gal_window(p, x, YF, 1);
-    pf_thing(p, NB_FURN, NKP_FURN_DESK, 18, 34, 1); pf_thing(p, NB_FURN, NK_FURN_CHAIR, 18, 33, 1);
+    pf_thing(p, NB_FURN, NK_FURN_DESK, 18, 34, 1); pf_thing(p, NB_FURN, NK_FURN_CHAIR, 18, 33, 1);
     row_table(p, rg, chief, 1, 16, 28, x1 - 5, 32, 6);
-    pf_thing(p, NB_FURN, NK_FURN_TOILET, x1 - 1, 35, 1); pf_thing(p, NB_FURN, NK_FURN_TOILET, x1 - 3, 35, 1); pf_thing(p, NB_FURN, NKP_FURN_SINK, x1 - 1, 29, 1);
+    pf_thing(p, NB_FURN, NK_FURN_TOILET, x1 - 1, 35, 1); pf_thing(p, NB_FURN, NK_FURN_TOILET, x1 - 3, 35, 1); pf_thing(p, NB_FURN, NK_FURN_SINK, x1 - 1, 29, 1);
     // ---- the roof: everything but the airing yard ----
     for (int y = YB; y <= YF; y++) for (int x = 1; x <= x1; x++) {
         if (x >= AX0 && x <= x1 - 1 && y >= 11 && y <= 15) continue;

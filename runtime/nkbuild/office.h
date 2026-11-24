@@ -58,14 +58,14 @@ static void of_firm(Prefab *p, NbRng *rg, int z, int yFac, int dir, int a, int b
     pf_door(p, dsi, OF_R(6), z, 0, 0);      // office <-> storeroom
     // desks in two rows by the windows, a chair at each
     for (int x = a + 1; x <= b - 1; x += 3) {
-        pf_thing(p, NB_FURN, NKP_FURN_DESK, x, OF_R(1), z); pf_thing(p, NB_FURN, NK_FURN_CHAIR, x, OF_R(2), z);
-        pf_thing(p, NB_FURN, NKP_FURN_DESK, x, OF_R(4), z);
+        pf_thing(p, NB_FURN, NK_FURN_DESK, x, OF_R(1), z); pf_thing(p, NB_FURN, NK_FURN_CHAIR, x, OF_R(2), z);
+        pf_thing(p, NB_FURN, NK_FURN_DESK, x, OF_R(4), z);
         if (x != dso && x != dsi) pf_thing(p, NB_FURN, NK_FURN_CHAIR, x, OF_R(5), z);
         of_desks += 2; of_deskZ[z] += 2;
     }
     // the showroom: the samples along the back wall (racks for textiles, shelves for the rest)
     int trade = nb_rnd(rg, 6);
-    for (int x = sh0; x <= sh1; x++) if (x != dso) pf_thing(p, NB_FURN, trade == 0 ? NKP_FURN_CLOTHES_RACK : NKP_FURN_SHELF, x, OF_R(7), z);
+    for (int x = sh0; x <= sh1; x++) if (x != dso) pf_thing(p, NB_FURN, trade == 0 ? NKP_FURN_CLOTHES_RACK : NK_FURN_SHELF, x, OF_R(7), z);
     if (p->npile < NB_MAXPILE) p->pile[p->npile++] = (NbPile){ st0, OF_R(8), z, 2, 1 };
 }
 // split the front range a..b into firms of about tw (a wall between); the first firm reaches back to
@@ -153,7 +153,7 @@ static void office_build(Prefab *p, const OfficeLot *L) {
                 int need = (of_deskZ[z] + 14) / 15, mine = (need + 1 - k) / 2, n = 0;
                 static const int ti[9] = { 1, 1, 1, 1, 2, 3, 4, 5, 6 }, tj[9] = { 0, 1, 2, 3, 0, 0, 0, 0, 0 };
                 for (int t = 0; t < 9 && n < mine; t++) { if (ti[t] == 6 && tj[t] == 0) continue; pf_thing(p, NB_FURN, NK_FURN_TOILET, X(ti[t]), pr0 + tj[t], z); n++; }
-                pf_thing(p, NB_FURN, NKP_FURN_SINK, X(5), pr0 + 3, z); pf_thing(p, NB_FURN, NKP_FURN_SINK, X(4), pr0 + 3, z);
+                pf_thing(p, NB_FURN, NK_FURN_SINK, X(5), pr0 + 3, z); pf_thing(p, NB_FURN, NK_FURN_SINK, X(4), pr0 + 3, z);
                 of_toilets += n;
             }
             // the goods lift, on the tenants' key (on the ground floor: the dock onto the yard)
@@ -169,7 +169,7 @@ static void office_build(Prefab *p, const OfficeLot *L) {
                 for (int y = sIn - 1; y >= g0 + 11 && n < mine; y--) { pf_thing(p, NB_FURN, NK_FURN_TOILET, X(1), y, 0); n++; }
                 for (int i = 2; i <= 3 && n < mine; i++) { pf_thing(p, NB_FURN, NK_FURN_TOILET, X(i), sIn - 1, 0); n++; }
                 for (int y = sIn - 2; y > g0 + 11 && n < mine; y--) { pf_thing(p, NB_FURN, NK_FURN_TOILET, X(3), y, 0); n++; }
-                pf_thing(p, NB_FURN, NKP_FURN_SINK, X(2), g0 + 11, 0);
+                pf_thing(p, NB_FURN, NK_FURN_SINK, X(2), g0 + 11, 0);
                 of_toilets += n;
             }
 #undef X
@@ -228,7 +228,7 @@ static void office_build(Prefab *p, const OfficeLot *L) {
           of_seats += 4;
       }
       int kx = east ? cx1 : cx0;
-      pf_thing(p, NB_WS, NK_WS_COUNTER, kx, sIn + 4, z); pf_thing(p, NB_FURN, NK_FURN_TAP, kx, sIn + 6, z); pf_thing(p, NB_FURN, NKP_FURN_FRIDGE, kx, sIn + 8, z);
+      pf_thing(p, NB_WS, NK_WS_COUNTER, kx, sIn + 4, z); pf_thing(p, NB_FURN, NK_FURN_TAP, kx, sIn + 6, z); pf_thing(p, NB_FURN, NK_FURN_FRIDGE, kx, sIn + 8, z);
       for (int x = cx0; x <= cx1; x++) gal_window(p, x, yF, z);
       for (int y = sIn; y <= yF; y++) for (int x = cx0 - 1; x <= cx1 + 1; x++) { NbCell *c = pf_at(p, x, y, z + 1); c->flags |= NB_FLOOR; c->floorMat = mC; } }
     // the parapet, the court's railing, the terrace over everything else

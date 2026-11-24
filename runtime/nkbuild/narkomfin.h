@@ -43,7 +43,7 @@ static void nark_build(Prefab *p, const NarkLot *L) {
     int W = L->length < 56 ? 56 : L->length > 124 ? 124 : L->length;
     const int mC = NK_MAT_CONCRETE, G = NB_BLDKEY + 1;
     const int yC0 = 2, yC1 = yC0 + 13, yS = yC1 + 5, yE = yS + 13, H = yE + 5, top = 5;   // communal block rows yC0..yC1; the slab yS..yE
-    pf_clear(p, W, H, top + 1);
+    pf_clear(p, W, H, top + 2);   // + the roof over the top storey
     gal_nunits = 0; gal_misfit = 0; memset(gal_misfit_by, 0, sizeof gal_misfit_by);
     nark_k = nark_f = nark_people = 0;
     // VARIATION: the K and F flats' widths, the communal block at the west or the east end (mirror), the bridge's place
@@ -106,11 +106,11 @@ static void nark_build(Prefab *p, const NarkLot *L) {
                 nark_hole(p, a, R(5), 4); gal_door(p, a + 1, R(9), 4);
                 gal_windows(p, a, b, yE, 3, 2); gal_windows(p, a, b, yS, 4, 1);
                 row_table(p, rg, liv, 3, a + 1, R(7), b, R(12), people);
-                gal_place(p, rg, liv, 3, a, R(4), b, R(12), NB_FURN, NKP_FURN_FRIDGE, PL_WALL, 0, 0);   // the "kitchen element": cold, no fire
+                gal_place(p, rg, liv, 3, a, R(4), b, R(12), NB_FURN, NK_FURN_FRIDGE, PL_WALL, 0, 0);   // the "kitchen element": cold, no fire
                 row_bedroom(p, rg, sl, 4, a, R(1), b, R(8), people == 2, people == 1, 0);
                 gal_place(p, rg, sh, 4, a, R(10), b, R(12), NB_FURN, NKP_FURN_SHOWER, PL_WALL, 0, 0);
                 gal_place(p, rg, sh, 4, a, R(10), b, R(12), NB_FURN, NK_FURN_TOILET, PL_WALL, 0, 0);
-                gal_place(p, rg, sh, 4, a, R(10), b, R(12), NB_FURN, NKP_FURN_SINK, PL_WALL, 0, 0);
+                gal_place(p, rg, sh, 4, a, R(10), b, R(12), NB_FURN, NK_FURN_SINK, PL_WALL, 0, 0);
             }
         }
     }
@@ -155,13 +155,13 @@ static void nark_build(Prefab *p, const NarkLot *L) {
         // (tables, mattresses, a wc), the canteen (tables for half the commune) and its kitchen
         int gy = rooms[0][0], la = rooms[0][1], li = rooms[1][0], nu = rooms[1][1], ca = rooms[2][0], ki = rooms[2][1];
         (void)gy;
-        for (int k = 0; k < 3; k++) gal_place(p, rg, la, 0, mid + 1, cy0, ib, cy1, NB_FURN, NKP_FURN_SINK, PL_WALL, 0, 0);
+        for (int k = 0; k < 3; k++) gal_place(p, rg, la, 0, mid + 1, cy0, ib, cy1, NB_FURN, NK_FURN_SINK, PL_WALL, 0, 0);
         if (p->npile < NB_MAXPILE) p->pile[p->npile++] = (NbPile){ mid + 2, cy1 - 1, 0, 3, 1 };
         row_table(p, rg, li, 1, ia, cy0, mid - 1, cy1, 4); row_table(p, rg, li, 1, ia, cy0, mid - 1, cy1, 4);
-        for (int y = cy0; y <= cy0 + 3; y++) pf_thing(p, NB_FURN, NKP_FURN_SHELF, ia, y, 1);
+        for (int y = cy0; y <= cy0 + 3; y++) pf_thing(p, NB_FURN, NK_FURN_SHELF, ia, y, 1);
         row_table(p, rg, nu, 1, mid + 1, cy0, ib, cy1, 4);
         gal_place(p, rg, nu, 1, mid + 1, cy0, ib, cy1, NB_FURN, NK_FURN_TOILET, PL_WALL, 0, 0);
-        gal_place(p, rg, nu, 1, mid + 1, cy0, ib, cy1, NB_FURN, NKP_FURN_SINK, PL_WALL, 0, 0);
+        gal_place(p, rg, nu, 1, mid + 1, cy0, ib, cy1, NB_FURN, NK_FURN_SINK, PL_WALL, 0, 0);
         for (int k = 0; k < 3; k++) gal_place(p, rg, nu, 1, mid + 1, cy0, ib, cy1, NB_FURN, NKP_FURN_MATTRESS, PL_WALL, 0, 0);
         // the canteen: tables of four in rows, for half the commune (two sittings)
         int seats = 0, need = (nark_people + 1) / 2;
@@ -173,8 +173,8 @@ static void nark_build(Prefab *p, const NarkLot *L) {
         }
         for (int k = 0; k < 3; k++) gal_place(p, rg, ki, 2, mid + 1, cy0, ib, cy1, NB_WS, NK_WS_STOVE, PL_WALL, 0, 0);
         for (int k = 0; k < 2; k++) gal_place(p, rg, ki, 2, mid + 1, cy0, ib, cy1, NB_WS, NK_WS_COUNTER, PL_WALL, 0, 0);
-        gal_place(p, rg, ki, 2, mid + 1, cy0, ib, cy1, NB_FURN, NKP_FURN_SINK, PL_WALL, 0, 0);
-        gal_place(p, rg, ki, 2, mid + 1, cy0, ib, cy1, NB_FURN, NKP_FURN_FRIDGE, PL_WALL, 0, 0);
+        gal_place(p, rg, ki, 2, mid + 1, cy0, ib, cy1, NB_FURN, NK_FURN_SINK, PL_WALL, 0, 0);
+        gal_place(p, rg, ki, 2, mid + 1, cy0, ib, cy1, NB_FURN, NK_FURN_FRIDGE, PL_WALL, 0, 0);
         // the BRIDGE at floor 2: from the K corridor across the garden to the canteen
         int bx = ia + 1 + bOff * 3; if (bx > mid - 3) bx = mid - 3;
         int br = pf_room(p, RK_BRIDGE, 0, 2); p->room[br].grp = 1;
@@ -189,6 +189,7 @@ static void nark_build(Prefab *p, const NarkLot *L) {
     NB_GEN(", %d K flats, %d F flats (no kitchen), %d people", nark_k, nark_f, nark_people);
     p->entX = x0 + 2; p->entY = yE + 1;
     if (mirror) gal_mirror_x(p);
+    pf_roof_indoor(p, NK_MAT_CONCRETE);
     pf_finish(p);
 }
 #endif

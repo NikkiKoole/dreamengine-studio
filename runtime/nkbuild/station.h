@@ -120,21 +120,21 @@ static void station_build(Prefab *p, const StationLot *L) {
     for (int k = 0; k < 2; k++) {   // two ticket windows: a desk in the wall, the till in front of it
         int wy = ky0 + 1 + k * 2;
         pf_floor(p, ox0 - 1, wy, z0, mCon, office); pf_thing(p, NB_FURN, NKP_FURN_INTAKE_DESK, ox0 - 1, wy, z0);
-        pf_thing(p, NB_FURN, NKP_FURN_TILL, ox0 - 2, wy, z0);
+        pf_thing(p, NB_FURN, NK_FURN_TILL, ox0 - 2, wy, z0);
     }
     pf_door(p, ox0 - 1, hallBot, z0, u, 0);                                   // the office door: staff
     row_table(p, rg, office, z0, ox0, ky0, hx1, hallBot, 2);
-    pf_thing(p, NB_FURN, NK_FURN_TOILET, hx1, ky0, z0); pf_thing(p, NB_FURN, NKP_FURN_SINK, hx1, ky0 + 1, z0);
+    pf_thing(p, NB_FURN, NK_FURN_TOILET, hx1, ky0, z0); pf_thing(p, NB_FURN, NK_FURN_SINK, hx1, ky0 + 1, z0);
     // the kiosk (2 rows) over the public toilets (2 rows), both opening onto the hall
     gal_vwall(p, kx1 + 1, ky0, hallBot, z0, mBrick); gal_hwall(p, hx0, kx1, ky0 + 2, z0, mBrick);
     for (int yy = ky0; yy <= ky0 + 1; yy++) for (int x = hx0; x <= kx1; x++) pf_at(p, x, yy, z0)->room = kiosk;
     for (int yy = ky0 + 3; yy <= hallBot; yy++) for (int x = hx0; x <= kx1; x++) pf_at(p, x, yy, z0)->room = wc;
     gal_door(p, kx1 + 1, ky0, z0); gal_door(p, kx1 + 1, hallBot, z0);
-    pf_thing(p, NB_FURN, NKP_FURN_TILL, kx1 - 1, ky0 + 1, z0); pf_thing(p, NB_WS, NK_WS_COUNTER, kx1 - 1, ky0, z0);
-    pf_thing(p, NB_FURN, NKP_FURN_SHELF, hx0, ky0, z0); pf_thing(p, NB_FURN, NKP_FURN_SHELF, hx0 + 1, ky0, z0);
+    pf_thing(p, NB_FURN, NK_FURN_TILL, kx1 - 1, ky0 + 1, z0); pf_thing(p, NB_WS, NK_WS_COUNTER, kx1 - 1, ky0, z0);
+    pf_thing(p, NB_FURN, NK_FURN_SHELF, hx0, ky0, z0); pf_thing(p, NB_FURN, NK_FURN_SHELF, hx0 + 1, ky0, z0);
     if (p->npile < NB_MAXPILE) p->pile[p->npile++] = (NbPile){ hx0, ky0, z0, 2, 1 };
     pf_thing(p, NB_FURN, NK_FURN_TOILET, hx0, hallBot, z0); pf_thing(p, NB_FURN, NK_FURN_TOILET, hx0 + 2, hallBot, z0);
-    pf_thing(p, NB_FURN, NKP_FURN_SINK, kx1, ky0 + 3, z0);
+    pf_thing(p, NB_FURN, NK_FURN_SINK, kx1, ky0 + 3, z0);
     for (int k = 0; k < 3; k++) pf_thing(p, NB_FURN, NKP_FURN_TICKET_MACHINE, kx1 + 3 + k * 2, hallBot, z0);
     for (int k = 0; k < 4; k++) pf_thing(p, NB_FURN, NKP_FURN_LOCKER, hx1 - 1 - k, hallTop + 1, z0);   // luggage lockers, paid side
     // the entrance: one to three doors, open 05:00-01:00, panic bars
@@ -169,6 +169,7 @@ static void station_build(Prefab *p, const StationLot *L) {
         c->flags |= NB_FLOOR; c->floorMat = mCon; }
     p->entX = cx + DOFF[ndoor - 1][0]; p->entY = yF + 1;
     if (mirror) gal_mirror_x(p);
+    pf_roof_indoor(p, NK_MAT_GLASS);   // the footbridge is covered
     pf_finish(p);
 }
 #endif

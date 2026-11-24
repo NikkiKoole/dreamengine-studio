@@ -199,16 +199,16 @@ static void factory_build(Prefab *p, const FactoryLot *L) {
         int r = rid[i], a = ra[i], b = rb[i], y0 = yO + 3, y1 = yF - 1;
         switch (rooms[i].kind) {
         case RK_OFFICE: gal_windows(p, a, b, yF, z, 2);
-            gal_place(p, rg, r, z, a, y0, b, y1, NB_FURN, NKP_FURN_DESK, PL_WALL, 0, 0);
+            gal_place(p, rg, r, z, a, y0, b, y1, NB_FURN, NK_FURN_DESK, PL_WALL, 0, 0);
             gal_place(p, rg, r, z, a, y0, b, y1, NB_FURN, NK_FURN_CHAIR, PL_ANY, 0, 0); break;
         case RK_STAFF: gal_windows(p, a, b, yF, z, 3);
             row_table(p, rg, r, z, a, y0, b, y1, 4);
             gal_place(p, rg, r, z, a, y0, b, y1, NB_WS, NK_WS_COUNTER, PL_WALL, 0, 0);
             gal_place(p, rg, r, z, a, y0, b, y1, NB_FURN, NK_FURN_TAP, PL_WALL, 0, 0);
-            gal_place(p, rg, r, z, a, y0, b, y1, NB_FURN, NKP_FURN_FRIDGE, PL_WALL, 0, 0); break;
+            gal_place(p, rg, r, z, a, y0, b, y1, NB_FURN, NK_FURN_FRIDGE, PL_WALL, 0, 0); break;
         case RK_WC:
             gal_place(p, rg, r, z, a, y0, b, y1, NB_FURN, NK_FURN_TOILET, PL_WALL, 0, 0);
-            gal_place(p, rg, r, z, a, y0, b, y1, NB_FURN, NKP_FURN_SINK, PL_WALL, 0, 0); break;
+            gal_place(p, rg, r, z, a, y0, b, y1, NB_FURN, NK_FURN_SINK, PL_WALL, 0, 0); break;
         default: for (int k = 0; k < 3; k++) gal_place(p, rg, r, z, a, y0, b, y1, NB_FURN, NKP_FURN_LOCKER, PL_WALL, 0, 0);
         }
     }

@@ -93,10 +93,10 @@ static void pigfarm_build(Prefab *p, const PigLot *L) {
       pf_door(p, 13, 65, 0, u, 0);                            // the office, from the yard (visitors ring here)
       pf_door(p, 17, 68, 0, 0, 0); pf_door(p, 20, CY, 0, 0, 0); pf_door(p, X0, CY, 0, 0, 0); pf_door(p, 28, CY, 0, 0, 0);
       gal_window(p, 13, 64, 0); gal_window(p, 16, 62, 0);
-      pf_thing(p, NB_FURN, NKP_FURN_DESK, 14, 63, 0); pf_thing(p, NB_FURN, NK_FURN_CHAIR, 15, 63, 0); pf_thing(p, NB_FURN, NK_FURN_TAP, 19, 63, 0);
+      pf_thing(p, NB_FURN, NK_FURN_DESK, 14, 63, 0); pf_thing(p, NB_FURN, NK_FURN_CHAIR, 15, 63, 0); pf_thing(p, NB_FURN, NK_FURN_TAP, 19, 63, 0);
       row_table(p, rg, of, 0, 14, 64, 19, 67, 4);
       for (int y = 69; y <= CY + 2; y++) pf_thing(p, NB_FURN, NKP_FURN_LOCKER, 14, y, 0);
-      pf_thing(p, NB_FURN, NK_FURN_TOILET, 19, 69, 0); pf_thing(p, NB_FURN, NKP_FURN_SINK, 19, CY + 2, 0);
+      pf_thing(p, NB_FURN, NK_FURN_TOILET, 19, 69, 0); pf_thing(p, NB_FURN, NK_FURN_SINK, 19, CY + 2, 0);
       pf_thing(p, NB_FURN, NKP_FURN_SHOWER, 21, 69, 0); pf_thing(p, NB_FURN, NKP_FURN_SHOWER, 23, 69, 0);
       for (int x = 25; x <= 27; x++) { pf_thing(p, NB_FURN, NKP_FURN_CLOTHES_RACK, x, 69, 0); pf_thing(p, NB_FURN, NKP_FURN_CLOTHES_RACK, x, CY + 2, 0); }   // the farm's own overalls and boots
       for (int y = 62; y <= CY + 3; y++) for (int x = 13; x <= 28; x++) { NbCell *c = pf_at(p, x, y, 1); c->flags |= NB_FLOOR; c->floorMat = mC; } }
@@ -124,6 +124,7 @@ static void pigfarm_build(Prefab *p, const PigLot *L) {
       for (int y = hy; y <= hy + 14; y++) for (int x = hx; x <= hx + 9; x++) { NbCell *c = pf_at(p, x, y, 1); c->flags |= NB_FLOOR; c->floorMat = NK_MAT_SLATE; } }
     p->entX = 16; p->entY = H - 5;
     NB_GEN("%s: %d sows, %d weaners, %d finishers in %d pens", pg_type_name(type), pg_pigs[0], pg_pigs[1], pg_pigs[2], pg_pens);
+    pf_roof_indoor(p, NK_MAT_IRON);
     pf_finish(p);
 }
 

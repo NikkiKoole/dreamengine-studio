@@ -694,14 +694,14 @@ static NbStationScore nb_station(const Prefab *p) {
     STN_WALK(nk_is_ramp(c_) || nk_is_ladder(c_)); STN_PLATS_REACHED(got);
     s.can[ST_STEPFREE] = got == s.platforms;
     if (got < s.platforms) { snprintf(m, sizeof m, "%d platforms with no step-free way (no lift)", s.platforms - got); nb_note(NF_NORM, m); }
-    // TICKETS: a selling station reachable with the barriers (turnstiles) closed
-    STN_WALK(c_ == NKP_CELL_TURNSTILE);
+    // TICKETS: a selling station reachable with the barriers (fare gates) closed
+    STN_WALK(c_ == NKP_CELL_FAREGATE);
     int ticket = 0;
     for (int i = 0; i < p->nthing; i++) if (nb_has_cap(&p->thing[i], NKP_CAP_SELLING) && nb_walk_reaches_thing(&p->thing[i])) ticket = 1;
     s.can[ST_TICKETS] = ticket; if (!ticket) nb_note(NF_NORM, "no ticket machine or window before the barriers");
     // FARE: only where there are barriers
     int gated = 0;
-    for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) if (p->c[0][y][x].cell == NKP_CELL_TURNSTILE) gated = 1;
+    for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) if (p->c[0][y][x].cell == NKP_CELL_FAREGATE) gated = 1;
     s.need[ST_FARE] = gated;
     if (gated) { STN_PLATS_REACHED(got); s.can[ST_FARE] = !got; if (got) nb_note(NF_NORM, "a way onto a platform that skips the ticket barriers"); }
     #undef STN_WALK

@@ -31,7 +31,7 @@ A cell navkit has no CellType for.
 
 | | building kinds | most in one build | used by |
 |---|---|---|---|
-| **TURNSTILE** | 2 of 46 | 2 (supermarket) | supermarket, station |
+| **FARE_GATE** | 1 of 46 | 2 (station) | station |
 
 ## Grid layers
 

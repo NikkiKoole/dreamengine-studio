@@ -112,11 +112,11 @@ static int nb_queue_ok(const Prefab *p, const NbThing *t) {
 // is this cell right in front of a public door or a turnstile (where a queue must not stand)?
 static int nb_avoid_door(const Prefab *p, int x, int y, int z) {
     static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
-    if (p->c[z][y][x].cell == NKP_CELL_TURNSTILE) return 1;
+    if (p->c[z][y][x].cell == NKP_CELL_FAREGATE || pf_oneway_door(&p->c[z][y][x])) return 1;
     for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d];
         if (!pf_in(p, nx, ny, z)) continue;
         const NbCell *c = &p->c[z][ny][nx];
-        if ((c->cell == NK_CELL_DOOR && (c->flags & NB_PUBLIC_HOURS)) || c->cell == NKP_CELL_TURNSTILE) return 1; }
+        if ((c->cell == NK_CELL_DOOR && (c->flags & NB_PUBLIC_HOURS)) || c->cell == NKP_CELL_FAREGATE || pf_oneway_door(c)) return 1; }
     return 0;
 }
 // cart room: a free public cell that sits in a free 2x2 block (two carts can pass)
@@ -131,15 +131,16 @@ static int nb_cart_cell(const Prefab *p, int x, int y, int z) {
 }
 
 enum { SC_SELL, SC_DISPLAY, SC_DELIVER, SC_MAKE, SC_QUEUE, SC_PAY, SC_AISLES, SC_STAFF, SC_BOTTLES,
-       SC_SEATS, SC_WC, SC_SERVE, SC_COUNT };
+       SC_SEATS, SC_WC, SC_SERVE, SC_ENTER, SC_COUNT };
 static const char *sc_name(int c) { static const char *n[] = { "sell", "display", "deliveries", "make", "queue", "pay", "aisles", "staff", "bottles",
-    "seats", "guest wc", "serve" }; return n[c]; }
+    "seats", "guest wc", "serve", "enter" }; return n[c]; }
 static const char *sc_fail(int c) {
     static const char *n[] = { "sell (no till both sides reach)", "show all its goods to customers", "take deliveries at the back",
         "make its goods (heat + surface)", "fit a queue at a till", "stop goods leaving without a till",
         "let two carts pass at the shelves", "look after its staff (wc, water, a seat at a table)", "take back bottles",
         "seat every guest (a chair at a table or the bar, reachable)", "give its guests toilets (enough, with a sink)",
-        "serve every table from the kitchen (not past the wc) and pour drinks" };
+        "serve every table from the kitchen (not past the wc) and pour drinks",
+        "let customers in past the turnstiles (not back through the tills)" };
     return n[c];
 }
 typedef struct {
@@ -196,7 +197,7 @@ static NbAccessScore nb_access(const Prefab *p) {
         )
         for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
             int r = p->c[z][y][x].room;
-            if (p->c[z][y][x].cell == NKP_CELL_TURNSTILE && r && p->room[r].unit == u && p->unitShop[u] - 1 != SHOP_STATION) selfService = 1;   // a station's barriers aren't a self-service shop
+            if (pf_oneway_door(&p->c[z][y][x]) && r && p->room[r].unit == u && p->unitShop[u] - 1 != SHOP_STATION) selfService = 1;   // a station's barriers aren't a self-service shop
         }
         if (selfService) SHOP_THINGS(u,
             if (!nb_has_cap(t, NKP_CAP_DISPLAY)) continue;
@@ -242,7 +243,7 @@ static NbAccessScore nb_access(const Prefab *p) {
         nb_shop_need[u][SC_QUEUE] = tills > 0; nb_shop_can[u][SC_QUEUE] = tills > 0 && !queueBad;
         nb_shop_need[u][SC_AISLES] = selfService; nb_shop_can[u][SC_AISLES] = !cartBad;
         for (int k = 0; k < cartBad; k++) nb_note(NF_BUG, "a shelf with no room for two carts");
-        nb_shop_need[u][SC_PAY] = selfService;
+        nb_shop_need[u][SC_PAY] = selfService; nb_shop_need[u][SC_ENTER] = selfService;
         nb_shop_need[u][SC_BOTTLES] = bottles; nb_shop_can[u][SC_BOTTLES] = bottles && bottlesOk;
     }
     // ---- 2. each household / business, from the street ----
@@ -350,7 +351,7 @@ static NbAccessScore nb_access(const Prefab *p) {
     // ---- 4. self-service: can goods leave without passing a till? (turnstiles one-way, till lanes closed) ----
     memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d);
     for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++)
-        if (p->c[z][y][x].cell == NKP_CELL_TURNSTILE) nb_avoid[z][y][x] = 1;
+        if (pf_oneway_door(&p->c[z][y][x]) || p->c[z][y][x].cell == NKP_CELL_FAREGATE) nb_avoid[z][y][x] = 1;   // this walk starts outside: a way-in door can't carry goods out
     for (int i = 0; i < p->nthing; i++) {
         const NbThing *t = &p->thing[i];
         if (!nb_has_cap(t, NKP_CAP_SELLING)) continue;
@@ -364,6 +365,22 @@ static NbAccessScore nb_access(const Prefab *p) {
         int leak = 0;
         SHOP_THINGS(u, if (nb_has_cap(t, NKP_CAP_DISPLAY) && nb_walk_reaches_thing(t)) leak++; )
         nb_shop_can[u][SC_PAY] = !leak;
+    }
+    // ENTER: the way in is the turnstiles, so from the street, with the till lanes shut but every
+    // one-way door passable its own way (pf_step_ok), a customer must reach the goods
+    memset(nb_avoid, 0, sizeof nb_avoid[0] * p->d);
+    for (int i = 0; i < p->nthing; i++) {
+        const NbThing *t = &p->thing[i];
+        if (!nb_has_cap(t, NKP_CAP_SELLING)) continue;
+        static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
+        for (int d = 0; d < 4; d++) { int x = t->x + dx[d], y = t->y + dy[d]; if (pf_in(p, x, y, t->z)) nb_avoid[t->z][y][x] = 1; }
+    }
+    nb_walk(p, 0, WALK_NO_PAY);
+    for (int u = 1; u <= nu; u++) {
+        if (!nb_shop_need[u][SC_ENTER]) continue;
+        int in = 0;
+        SHOP_THINGS(u, if (nb_has_cap(t, NKP_CAP_DISPLAY) && nb_walk_reaches_thing(t)) in++; )
+        nb_shop_can[u][SC_ENTER] = in > 0;
     }
     // ---- totals + findings ----
     for (int u = 1; u <= nu; u++) {

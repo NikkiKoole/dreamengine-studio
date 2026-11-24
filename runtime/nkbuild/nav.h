@@ -141,7 +141,7 @@ static int nk_is_fuel(int item) { return item == NK_ITEM_CHARCOAL || item == NK_
 // ---------- mirror: navkit src/entities/belts.h BeltDir ----------
 enum { NK_BELT_N, NK_BELT_E, NK_BELT_S, NK_BELT_W, NK_BELT_UP, NK_BELT_DOWN };
 // navkit grid.h OneWay (oneWayLayer, a sparse per-cell byte, save v110): a ladder piece marked UP is climbed up only,
-// DOWN down only. N/E/S/W are reserved in navkit for one-way doors (the way you may pass), i.e. our NKP_CELL_TURNSTILE
+// DOWN down only. N/E/S/W are reserved in navkit for one-way doors (the way you may pass), a shop's turnstile (pf_turnstile)
 enum { NK_ONEWAY_NONE, NK_ONEWAY_UP, NK_ONEWAY_DOWN, NK_ONEWAY_N, NK_ONEWAY_E, NK_ONEWAY_S, NK_ONEWAY_W };
 
 // ---------- mirror: navkit src/entities/furniture.h CapabilityFlag (BUILT: a bitmask per cell) ----------
@@ -168,7 +168,8 @@ enum {  // capabilities the spec's list doesn't have; a dwelling and a shop need
     NKP_CAP_POWER,         // an electricity hookup (a camping's power post)
     NKP_CAP_END
 };
-enum { NKP_CELL_TURNSTILE = NK_PROPOSED };               // a one-way gate (way in only). navkit has no one-way door yet (its oneWayLayer reserves N/E/S/W for it): walkable both ways
+enum { NKP_CELL_FAREGATE = NK_PROPOSED };                // a station's ticket barrier: passed both ways, with a ticket (navkit could make it a door locked to a ticket key set). A shop's
+                                                         // one-way turnstile is navkit's own now: a CELL_DOOR with ONEWAY_N/E/S/W (pf_turnstile)
                                            // for every check except 'can you walk out without paying'
 enum { NKP_MAT_BOARDS = NK_PROPOSED, NKP_MAT_ONEWAY, NKP_MAT_SLATS, NKP_MAT_SCREENED, NKP_MAT_PIPERAIL, NKP_MAT_END };   // screened: a lit glasshouse's glass with its blackout screen drawn   // pipe rail: the heating pipes a glasshouse's trolleys run on   // slats: a pen's slatted floor over the manure pit   // one-way glass: seen through from its dark side only (dark.h)   // boards: a vacant building's windows nailed shut (squat.h)
 enum {
@@ -199,7 +200,7 @@ static const char *nk_cell_name(int c) {
     static const char *n[] = { "wall","air","ladder up","ladder down","ladder","ramp N","ramp E",
         "ramp S","ramp W","sapling","trunk","branch","root","felled","leaves","bush","track",
         "platform","door","window","elevator","railing" };
-    if (c == NKP_CELL_TURNSTILE) return "TURNSTILE";
+    if (c == NKP_CELL_FAREGATE) return "FARE_GATE";
     return (c >= 0 && c < NK_CELL_TYPE_COUNT) ? n[c] : "?";
 }
 static const char *nk_mat_name(int m) {
@@ -268,6 +269,7 @@ typedef struct {
     uint8_t farm;        // a field (navkit FarmCell): NB_TILLED + the crop sown (NK_CROP_*). On open ground at z 0
                          // (no NB_FLOOR) floorMat names the SOIL below (navkit's natural wall underneath; 0 = dirt)
     uint8_t pipe;        // PROPOSED: navkit's future pipeGrid byte (NKP_PIPE_*), design/nk-plumbing.md
+    uint8_t oneway;      // navkit oneWayLayer (NK_ONEWAY_*): a ladder climbed one way, a door passed one way
 } NbCell;
 // the pipe byte (proposed to navkit 2026-11-24, flexible). FLOOR bits sit on the cell standing on that floor (z 0: the crawl space). Pipes of one network connect to their 4 neighbours in
 // the same storey; STACK cells also connect up and down. A fixture is on a network if its own cell's floor or a
@@ -396,6 +398,13 @@ static void pf_door(Prefab *p, int x, int y, int z, int lock, int publicHours) {
     NbCell *c = pf_at(p, x, y, z); c->cell = NK_CELL_DOOR; c->wallMat = NK_MAT_PINE; c->lock = lock;
     c->flags = (c->flags & ~NB_PUBLIC_HOURS) | (publicHours ? NB_PUBLIC_HOURS : 0);
 }
+// a one-way door (navkit: CELL_DOOR + ONEWAY_N/E/S/W, SetDoorOneWay): passed in direction dir only, a shop's turnstile
+static void pf_turnstile(Prefab *p, int x, int y, int z, int dir, int room) {
+    if (!pf_in(p, x, y, z)) return;
+    pf_door(p, x, y, z, 0, 0);
+    NbCell *c = pf_at(p, x, y, z); c->wallMat = NK_MAT_IRON; c->oneway = dir; c->room = room;
+}
+static int pf_oneway_door(const NbCell *c) { return c->cell == NK_CELL_DOOR && c->oneway >= NK_ONEWAY_N && c->oneway <= NK_ONEWAY_W; }
 static int pf_thing(Prefab *p, int kind, int type, int x, int y, int z) {
     if (p->nthing >= NB_MAXTHING) return -1;
     p->thing[p->nthing] = (NbThing){ kind, type, x, y, z };
@@ -432,6 +441,11 @@ static int pf_ramp_low(int c, int x, int y, int *lx, int *ly) {
 }
 static int pf_step_ok(const Prefab *p, int x, int y, int z, int nx, int ny) {
     int lx, ly;
+    // navkit one-way doors: steps into or out of one go its way only (N = y-1)
+    for (int k = 0; k < 2; k++) { int cx = k ? nx : x, cy = k ? ny : y;
+        if (!pf_in(p, cx, cy, z) || !pf_oneway_door(&p->c[z][cy][cx])) continue;
+        int o = p->c[z][cy][cx].oneway, wx = (o == NK_ONEWAY_E) - (o == NK_ONEWAY_W), wy = (o == NK_ONEWAY_S) - (o == NK_ONEWAY_N);
+        if (nx - x != wx || ny - y != wy) return 0; }
     if (pf_in(p, x, y, z) && pf_ramp_low(p->c[z][y][x].cell, x, y, &lx, &ly) && (nx != lx || ny != ly)) return 0;
     if (pf_in(p, nx, ny, z) && pf_ramp_low(p->c[z][ny][nx].cell, nx, ny, &lx, &ly) && (x != lx || y != ly)) return 0;
     return 1;

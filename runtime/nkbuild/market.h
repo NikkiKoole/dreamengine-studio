@@ -128,8 +128,8 @@ static void market_build(Prefab *p, const MarketLot *L) {
 
     // ===== checkout band: lanes, belts, closed cashier boxes, turnstiles at the entrance end =====
     int gx = xb - 1;                                   // two turnstiles: gx, gx+1 (= xb)
-    pf_set(p, gx, yC - 1, z, NKP_CELL_TURNSTILE, NK_MAT_IRON); pf_at(p, gx, yC - 1, z)->room = shop;
-    pf_set(p, xb, yC - 1, z, NKP_CELL_TURNSTILE, NK_MAT_IRON); pf_at(p, xb, yC - 1, z)->room = shop;
+    pf_turnstile(p, gx, yC - 1, z, NK_ONEWAY_N, shop);   // navkit one-way doors: in (north) only
+    pf_turnstile(p, xb, yC - 1, z, NK_ONEWAY_N, shop);
     for (int y = yC - 2; y <= yC; y++) pf_set(p, gx - 1, y, z, NK_CELL_RAILING, NK_MAT_IRON);
     market_checkouts = 0;
     int bx = xa;

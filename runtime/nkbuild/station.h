@@ -101,7 +101,7 @@ static void station_build(Prefab *p, const StationLot *L) {
     { NbCell *c = pf_at(p, bx + 1, hallTop + 3, z1); c->flags &= ~NB_FLOOR; c->room = 0; }
     pf_set(p, bx + 2, hallTop + 2, z0, NK_CELL_ELEVATOR, NK_MAT_IRON); pf_at(p, bx + 2, hallTop + 2, z0)->room = hall;
     pf_set(p, bx + 2, hallTop + 2, z1, NK_CELL_ELEVATOR, NK_MAT_IRON); pf_at(p, bx + 2, hallTop + 2, z1)->room = bridge;
-    // the barrier line (hallTop + 4): turnstiles behind railings when gated
+    // the barrier line (hallTop + 4): fare gates behind railings when gated
     int barY = hallTop + 4;
     int ox0 = hx1 - 7, kx1 = hx0 + 6;
     // the office and the kiosk get their own wall on the barrier line, gated or not
@@ -109,7 +109,7 @@ static void station_build(Prefab *p, const StationLot *L) {
     for (int x = ox0 - 1; x <= hx1; x++) pf_wall(p, x, barY, z0, mBrick);
     if (L->gated) {
         for (int x = kx1 + 2; x <= ox0 - 2; x++) pf_set(p, x, barY, z0, NK_CELL_RAILING, NK_MAT_IRON);
-        for (int x = cx - 3; x <= cx + 3; x += 2) { pf_set(p, x, barY, z0, NKP_CELL_TURNSTILE, NK_MAT_IRON); pf_at(p, x, barY, z0)->room = hall; }
+        for (int x = cx - 3; x <= cx + 3; x += 2) { pf_set(p, x, barY, z0, NKP_CELL_FAREGATE, NK_MAT_IRON); pf_at(p, x, barY, z0)->room = hall; }
     }
     // unpaid side: the ticket office on the right (staff only; its windows face the hall), the kiosk and
     // the toilets on the left, ticket machines, lockers, the entrance

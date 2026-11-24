@@ -170,8 +170,11 @@ next lane; railings everywhere else; two one-way turnstiles at the entrance end)
 
 New vocabulary (proposed): CHECKOUT (selling, places 1), BELT, CHILLER (display + cold), CART_BAY,
 BOTTLE_MACHINE (a new capability, EXCHANGE: goods in, coins out, city-1999's exchange stations), and
-the TURNSTILE cell (one-way; navkit has no one-way cell, so it is walkable both ways for every check
-except the pay check).
+the TURNSTILE cell. **Now navkit's own (2026-11-24):** navkit-c9 added one-way doors (a `CELL_DOOR` with
+`ONEWAY_N/E/S/W` in its `oneWayLayer`), so a turnstile is a door passed one way (`pf_turnstile`), and
+every walk here follows navkit's rule (`pf_step_ok`: steps into or out of a one-way door go its way only).
+A station's ticket barrier is a different thing (passed both ways, with a ticket) and stays proposed as
+the FARE_GATE cell; navkit's key sets could make it a door locked to ticket holders.
 
 **Blocking furniture.** navkit's `FurnitureDef` has a `blocking` field none of its furniture uses;
 shelves, belts, checkouts, chillers, crates, cart bays and the bottle machine block here (you walk
@@ -185,13 +188,16 @@ paying): sell, display (now: EVERY product reachable by a customer), deliveries,
 - **pay** (self-service shops, those with a turnstile): with the turnstiles one-way and every cell
   next to a till closed, no goods connect to the street. Walking past a cashier counts as paying;
   a gap in the railing no till watches does not;
+- **enter** (self-service): from the street, with the till lanes shut and the turnstiles passable their
+  own way, a customer reaches the goods (turnstiles turned round fail it);
 - **aisles** (self-service): every product has a 2x2 free block beside it (two carts can pass);
 - **staff** (a business without a household upstairs): a wc, water and a chair at a table,
   reachable with the business's key;
 - **bottles**: the bottle machine reachable by customers.
 
 All proven able to fail (a railing gap by the turnstiles, a turnstile turned into floor, one aisle
-squeezed to 1 m, the staff toilet removed, a staff door unlocked, a checkout fenced in). Two of the
+squeezed to 1 m, the staff toilet removed, a staff door unlocked, a checkout fenced in, the turnstiles
+turned round). Two of the
 first sabotage tests were wrong, not the checker: a gap next to a checkout IS walking past the
 cashier, and squeezing a 3 m aisle leaves 2 m.
 

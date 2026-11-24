@@ -301,7 +301,7 @@ static void draw_map(void) {
         case NK_CELL_WINDOW: col = CLR_BLUE; break;
         case NK_CELL_DOOR:   col = overlay == 4 ? door_col(c) : CLR_ORANGE; break;
         case NK_CELL_RAILING: col = CLR_LIGHT_GREY; break;
-        case NKP_CELL_TURNSTILE: col = CLR_GREEN; break;
+        case NKP_CELL_FAREGATE: col = CLR_GREEN; break;
         case NK_CELL_ELEVATOR: col = CLR_TRUE_BLUE; break;
         default: break;
         }
@@ -309,7 +309,15 @@ static void draw_map(void) {
             rectfill(px, py, cs, cs, col);
             if (c->cell == NK_CELL_RAILING && cs >= 4) rectfill(px + 1, py + 1, cs - 2, cs - 2, CLR_DARKER_BLUE);
             if (c->cell == NK_CELL_WINDOW && cs >= 4) rectfill(px + 1, py + cs / 2, cs - 2, 1, CLR_WHITE);
-            if (c->cell == NKP_CELL_TURNSTILE && cs >= 4) for (int i = 0; i < cs / 2; i++) line(px + cs / 2 - i, py + 1 + i, px + cs / 2 + i, py + 1 + i, CLR_DARK_GREEN);
+            if (pf_oneway_door(c) && cs >= 4) {   // the way you may pass: an arrowhead pointing that way
+                int o = c->oneway, h = cs / 2;
+                for (int i = 0; i < h; i++) {
+                    if (o == NK_ONEWAY_N) line(px + h - i, py + 1 + i, px + h + i, py + 1 + i, CLR_DARK_GREEN);
+                    if (o == NK_ONEWAY_S) line(px + h - i, py + cs - 2 - i, px + h + i, py + cs - 2 - i, CLR_DARK_GREEN);
+                    if (o == NK_ONEWAY_W) line(px + 1 + i, py + h - i, px + 1 + i, py + h + i, CLR_DARK_GREEN);
+                    if (o == NK_ONEWAY_E) line(px + cs - 2 - i, py + h - i, px + cs - 2 - i, py + h + i, CLR_DARK_GREEN);
+                }
+            }
             continue;
         }
         if (!walk) {   // open air: show the level below faintly, so a stair well and a drop read as holes
@@ -862,11 +870,12 @@ static void draw_legend(void) {
     lg_colno = 0; lx = 4; ly = MAPH + 12;
     int z = level;
     // ---- what is on this level ----
-    int wallMat[256] = { 0 }, cellHas[256] = { 0 }, holeOverWall = 0, openAir = 0, gravel = 0, kindHas[RK_COUNT] = { 0 }, stairs = 0, escal = 0, water = 0, drawb = 0;
+    int wallMat[256] = { 0 }, cellHas[256] = { 0 }, holeOverWall = 0, openAir = 0, gravel = 0, kindHas[RK_COUNT] = { 0 }, stairs = 0, escal = 0, water = 0, drawb = 0, oneway = 0;
     for (int y = 0; y < pf.h; y++) for (int x = 0; x < pf.w; x++) {
         const NbCell *c = &pf.c[z][y][x];
         cellHas[c->cell & 255] = 1;
         if (nk_is_ramp(c->cell)) { if (c->flags & NB_ESCALATOR) escal = 1; else stairs = 1; }
+        if (pf_oneway_door(c)) oneway = 1;
         if (c->water >= 4 && !(c->flags & NB_FLOOR)) water = 1;
         if (c->flags & NB_DRAWBRIDGE) drawb = 1;
         if (c->cell == NK_CELL_WALL) wallMat[c->wallMat & 255] = 1;
@@ -893,7 +902,8 @@ static void draw_legend(void) {
     if (cellHas[NK_CELL_DOOR]) lg_sw(CLR_ORANGE, -1, "door");
     if (cellHas[NK_CELL_RAILING]) lg_sw(CLR_LIGHT_GREY, CLR_DARKER_BLUE, "railing");
     if (cellHas[NK_CELL_ELEVATOR]) lg_sw(CLR_TRUE_BLUE, -1, "lift shaft");
-    if (cellHas[NKP_CELL_TURNSTILE]) lg_sw(CLR_GREEN, -1, "turnstile (in)");
+    if (cellHas[NKP_CELL_FAREGATE]) lg_sw(CLR_GREEN, -1, "fare gate");
+    if (oneway) lg_sw(CLR_ORANGE, CLR_DARK_GREEN, "one-way door");
     if (escal) { lg_flow(8); rectfill(lx, ly, 7, 6, CLR_LIGHT_GREY); line(lx + 3, ly + 1, lx + 3, ly + 1, CLR_DARK_BROWN); line(lx + 2, ly + 2, lx + 4, ly + 2, CLR_DARK_BROWN);
         line(lx + 1, ly + 3, lx + 5, ly + 3, CLR_DARK_BROWN); print("escalator", lx + 11, ly, CLR_PINK); ly += 8; }
     if (stairs) {

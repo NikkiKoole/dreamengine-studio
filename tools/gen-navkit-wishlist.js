@@ -105,7 +105,7 @@ function driver() {
     '}\nint main(void) {\n'
   // the whole proposed vocabulary (to list what no building uses yet)
   c += '    for (int f = NK_PROPOSED; f < NKP_FURN_END; f++) printf("V\\tfurniture\\t%s\\n", nk_furn_name(f));\n'
-  c += '    printf("V\\tcell\\t%s\\n", nk_cell_name(NKP_CELL_TURNSTILE));\n'
+  c += '    printf("V\\tcell\\t%s\\n", nk_cell_name(NKP_CELL_FAREGATE));\n'
   c += '    printf("V\\tlayer\\tPIPES (pipeGrid)\\n");\n'
   c += '    for (int m = NK_PROPOSED; m < NKP_MAT_END; m++) printf("V\\tmaterial\\t%s\\n", nk_mat_name(m));\n'
   c += '    for (int k = NK_PROPOSED; k < NKP_CAP_END; k++) if (!nb_cap_built(k)) printf("V\\tcap\\t%s\\n", nb_cap_name(k));\n'

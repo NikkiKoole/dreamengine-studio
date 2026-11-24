@@ -1,9 +1,10 @@
 # nk-land: the countryside, stamped in navkit's own cells
 
 STATUS: BUILDING (2026-11-24). The land half of the nk-build catalogue, in its own cart (`tools/carts/nk-land.c`).
-Six kinds: the **stolp farm**, the **polder**, the **pig farm**, the **slaughterhouse**, the **volkstuinen** and the **kassen**. 200 of each clean; every norm proven able to fail.
+Eight kinds: the **stolp farm**, the **polder**, the **pig farm**, the **slaughterhouse**, the **volkstuinen**, the **kassen**,
+and the **park** and the **camping**, moved over from the city cart. 200 of each clean; every norm proven able to fail.
 
-The city cart ([nk-building-generator.md](nk-building-generator.md)) filled its top bar at 36 kinds. The
+The city cart ([nk-building-generator.md](nk-building-generator.md)) filled its top bar at 36 kinds (34 since the park and the camping moved here). The
 countryside gets a cart of its own on the same bench: `runtime/nkbuild/bench.h` holds the map and its views
 (plan, navkit's verdict, navkit's rooms, reach, access, night), the top bar, the hover line, the verdict
 panel, the legend, the scores and the seed sweep's failure test; each cart keeps its kinds, lots, keys and
@@ -276,9 +277,18 @@ Proven able to fail (`neg40`), each alone unless said:
 The wishlist's list of proposed materials was written out by hand and had already missed the pig farm's slatted
 floor; it now loops over every proposed material up to `NKP_MAT_END`.
 
+## The park and the camping (moved over from nk-build)
+
+The PARK ([nk-building-generator.md](nk-building-generator.md) §Park) and the CAMPING (§Camping) were the city
+cart's two open-air kinds; they belong with the land, and the city's top bar needed the room. Their generators,
+norms and docs did not change: `park.h` and `camping.h` stay where they are, the bench computes `nb_park` and
+`nb_camp` for any cart, so the move was the cart's part only (the lots, the keys, the first column of the panel,
+the icons). nk-build's kinds above them were renumbered (34 now), and a walk through every kind in both carts
+matched each top-bar name to its building and its panel.
+
 ## Next
 
-In this cart, proposed in order: the PARK and the CAMPING moved over from the city cart; an orchard, a kinderboerderij, a dairy farm with a
+In this cart, proposed in order: an orchard, a kinderboerderij, a dairy farm with a
 milking parlour and cubicle shed, woods, heath and dunes, a nature reserve with a bird hide, a salt marsh on
 navkit's tides. Readings that fit the land: a season reading (frost, flooding, what grows when), a grazing
 reading (where animals can go, what keeps them in), a public-access reading (where a walker may go and where

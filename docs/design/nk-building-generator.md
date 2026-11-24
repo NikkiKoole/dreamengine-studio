@@ -317,6 +317,8 @@ door flag; room kinds sewing room, cutting room.
 
 ## Camping (`runtime/nkbuild/camping.h`, norms `nb_camp` in `norms.h`)
 
+Shown in the land cart since 2026-11-24 ([nk-land.md](nk-land.md)); the generator and its norms are unchanged.
+
 The first mostly-outdoor site: a fenced field off the street with one entrance. The reception sits on
 the fence line by the gate (shop counter and till, the warden's office at the back, stockroom and wc
 on the street side with its own delivery door), the car park on the other side of a 3 m gravel main
@@ -879,6 +881,8 @@ unlocked (visitors), the ambulance door and its stair's door bricked up (emergen
 off from the wards (escape). 200 hospitals clean.
 
 ## Park: a Dutch city park (`runtime/nkbuild/park.h`, norms `nb_park`)
+
+Shown in the land cart since 2026-11-24 ([nk-land.md](nk-land.md)); the generator and its norms are unchanged.
 
 Not a building: open ground the city (`SHOP_PARK`) owns, its rooms LAWN, PATH and POND (open air). An
 iron FENCE with a hedge (navkit's bush cells) inside it; GATES open 7-23 on the group key: the main

@@ -1,7 +1,7 @@
 // nk-land.cart.js — sprites for the land generator bench (nk-land.c)
 // The world itself is drawn procedurally (cells, glyphs); these sprites are CHROME: one 16x16 pixel icon
 // per land kind in the top bar, slot == the cart's bkind:
-//   0 stolp farm · 1 polder · 2 pig farm · 3 slaughterhouse · 4 volkstuinen · 5 kassen
+//   0 stolp farm · 1 polder · 2 pig farm · 3 slaughterhouse · 4 volkstuinen · 5 kassen · 6 camping · 7 park
 // Transparent bg = index 0 (the colorkey); outlines use 16.
 const { blank, pixel, rectfill, line, trifill, outlined, flat } = require('../sprite-draw.js')
 
@@ -78,8 +78,35 @@ function icon_kassen() {
   return flat(outlined(g))
 }
 
+// 6: a camping — a little orange tent and a white caravan on the grass under a blue sky
+function icon_camping() {
+  const g = blank()
+  rectfill(g, 0, 11, 15, 14, 3)                // the grass
+  trifill(g, 1, 11, 7, 11, 4, 5, 9)            // the tent
+  line(g, 4, 6, 4, 11, 25); pixel(g, 4, 10, 0); pixel(g, 4, 9, 0)   // its door flap
+  rectfill(g, 8, 6, 14, 10, 7)                 // the caravan
+  rectfill(g, 9, 7, 10, 8, 12); rectfill(g, 12, 7, 13, 9, 22)       // its window, its door
+  line(g, 8, 10, 14, 10, 6); pixel(g, 10, 11, 5); pixel(g, 7, 9, 5) // skirt, wheel, tow bar
+  return flat(outlined(g))
+}
+
+// 7: a park — seen from above: lawns inside the fence, the gravel ring path, a pond with its footbridge,
+//     trees, the tea house's red roof
+function icon_park() {
+  const g = blank()
+  rectfill(g, 0, 0, 15, 15, 11)                // the lawn
+  line(g, 1, 1, 14, 1, 15); line(g, 1, 14, 14, 14, 15); line(g, 1, 1, 1, 14, 15); line(g, 14, 1, 14, 14, 15)   // the ring path (gravel)
+  rectfill(g, 4, 3, 11, 8, 12); pixel(g, 4, 3, 11); pixel(g, 11, 3, 11); pixel(g, 4, 8, 11); pixel(g, 11, 8, 11)   // the pond
+  line(g, 7, 2, 7, 13, 15)                     // the central path, its bridge
+  pixel(g, 6, 5, 4); pixel(g, 8, 5, 4)         // the bridge's railings
+  rectfill(g, 9, 10, 12, 12, 8)                // the tea house
+  pixel(g, 3, 11, 3); pixel(g, 2, 10, 3); pixel(g, 3, 10, 3); pixel(g, 13, 4, 3); pixel(g, 12, 4, 3); pixel(g, 2, 5, 3)   // trees
+  pixel(g, 5, 11, 10)                          // the playground's sand
+  return flat(outlined(g))
+}
+
 module.exports = {
   screenW: 480, screenH: 300, scale: 3,
   cellW: 16, cellH: 16,
-  sprites: { 0: icon_stolp(), 1: icon_polder(), 2: icon_pigfarm(), 3: icon_slaughter(), 4: icon_volk(), 5: icon_kassen() },
+  sprites: { 0: icon_stolp(), 1: icon_polder(), 2: icon_pigfarm(), 3: icon_slaughter(), 4: icon_volk(), 5: icon_kassen(), 6: icon_camping(), 7: icon_park() },
 }

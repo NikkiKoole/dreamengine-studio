@@ -2,7 +2,7 @@
 // The world itself is drawn procedurally (cells, glyphs); these sprites are CHROME: one 16x16
 // pixel icon per building kind in the top bar, slot == the cart's bkind:
 //   0 galerijflat · 1 street row · 2 supermarket · 3 portiekflat · 4 cafe · 5 factory · 6 atelier
-//   7 camping · 8 night shelter · 9 prison · 10 station · 11 mall · 12 castle · 13 brutalist slab · 14 kommunalka · 15 dom-kommuna · 16 khrushchyovka · 17 microrayon · 18 factory-kitchen · 19 office block · 20 primary school · 21 GP practice · 22 hospital · 23 park · 24 night shop · 25 restaurant · 26 luxe restaurant · 27 brownstone · 28 villa · 29 police station · 30 koepel prison · 31 bar · 32 club · 33 coffeeshop · 34 public space · 35 casino   (bar order: 0 3 27 28 13 14 15 16 17 1 4 31 32 33 35 25 26 24 20 21 22 23 2 11 5 18 19 6 7 8 29 9 30 10 12 34; two rows of 18)
+//   7 night shelter · 8 prison · 9 station · 10 mall · 11 castle · 12 brutalist slab · 13 kommunalka · 14 dom-kommuna · 15 khrushchyovka · 16 microrayon · 17 factory-kitchen · 18 office block · 19 primary school · 20 GP practice · 21 hospital · 22 night shop · 23 restaurant · 24 luxe restaurant · 25 brownstone · 26 villa · 27 police station · 28 koepel prison · 29 bar · 30 club · 31 coffeeshop · 32 public space · 33 casino   (bar order: 0 3 25 26 12 13 14 15 16 1 4 29 30 31 33 23 24 22 19 20 21 2 10 5 17 18 6 7 27 8 28 9 11 32; two rows of 18)
 // Transparent bg = index 0 (the colorkey); outlines use 16.
 // pico32 indices used: 4 brown · 5 dk-grey · 6 lt-grey · 7 white · 8 red · 9 orange · 10 yellow
 // · 11 green · 12 blue · 13 indigo · 20 dk-brown · 22 med-grey · 23 lt-yellow · 24 dk-red · 28 true blue.
@@ -118,19 +118,7 @@ function icon_atelier() {
   return flat(outlined(g))
 }
 
-// 7: a camping — a little orange tent and a white caravan on the grass under a blue sky
-function icon_camping() {
-  const g = blank()
-  rectfill(g, 0, 11, 15, 14, 3)                // the grass
-  trifill(g, 1, 11, 7, 11, 4, 5, 9)            // the tent
-  line(g, 4, 6, 4, 11, 25); pixel(g, 4, 10, 0); pixel(g, 4, 9, 0)   // its door flap
-  rectfill(g, 8, 6, 14, 10, 7)                 // the caravan
-  rectfill(g, 9, 7, 10, 8, 12); rectfill(g, 12, 7, 13, 9, 22)       // its window, its door
-  line(g, 8, 10, 14, 10, 6); pixel(g, 10, 11, 5); pixel(g, 7, 9, 5) // skirt, wheel, tow bar
-  return flat(outlined(g))
-}
-
-// 8: a night shelter — a brick building at night, a lit doorway, a little bed on the sign, a moon
+// 7: a night shelter — a brick building at night, a lit doorway, a little bed on the sign, a moon
 function icon_shelter() {
   const g = blank()
   rectfill(g, 0, 0, 15, 15, 17)                // night sky (darker blue)
@@ -144,7 +132,7 @@ function icon_shelter() {
   return flat(outlined(g))
 }
 
-// 9: a prison — a high grey wall, a watchtower with its lamp, a barred window, razor wire on top
+// 8: a prison — a high grey wall, a watchtower with its lamp, a barred window, razor wire on top
 function icon_prison() {
   const g = blank()
   rectfill(g, 0, 7, 15, 14, 22)                // the wall
@@ -157,7 +145,7 @@ function icon_prison() {
   return flat(outlined(g))
 }
 
-// 10: a station — a brick front with a big clock, a yellow train pulling in underneath
+// 9: a station — a brick front with a big clock, a yellow train pulling in underneath
 function icon_station() {
   const g = blank()
   rectfill(g, 1, 3, 14, 9, 4)                  // the station front
@@ -170,7 +158,7 @@ function icon_station() {
   return flat(outlined(g))
 }
 
-// 11: a shopping mall — a long two-storey block, a glass atrium roof over the entrance, shop
+// 10: a shopping mall — a long two-storey block, a glass atrium roof over the entrance, shop
 //     windows on both floors, a banner, the glass doors
 function icon_mall() {
   const g = blank()
@@ -187,7 +175,7 @@ function icon_mall() {
   return flat(outlined(g))
 }
 
-// 12: a castle — a brick curtain wall between two round-ish towers with battlements, a gate with a
+// 11: a castle — a brick curtain wall between two round-ish towers with battlements, a gate with a
 //     dark arch, the moat in front
 function icon_castle() {
   const g = blank()
@@ -208,7 +196,7 @@ function icon_castle() {
   return flat(outlined(g))
 }
 
-// 13: a brutalist slab (an Unité d'Habitation) — a grey concrete block on pilotis, a grid of deep
+// 12: a brutalist slab (an Unité d'Habitation) — a grey concrete block on pilotis, a grid of deep
 //     loggias with the odd coloured side wall, the shopping street's band of glass, a roof structure
 function icon_unite() {
   const g = blank()
@@ -222,7 +210,7 @@ function icon_unite() {
   return flat(outlined(g))
 }
 
-// 14: a kommunalka — a tall pre-revolution apartment house, ochre stucco, tall windows (a few lit,
+// 13: a kommunalka — a tall pre-revolution apartment house, ochre stucco, tall windows (a few lit,
 //     a few curtained in different colours: different families), the grand front door, a stove pipe
 function icon_kommunalka() {
   const g = blank()
@@ -235,7 +223,7 @@ function icon_kommunalka() {
   return flat(outlined(g))
 }
 
-// 15: a dom-kommuna (Narkomfin) — a white constructivist slab on pilotis with ribbon windows, the
+// 14: a dom-kommuna (Narkomfin) — a white constructivist slab on pilotis with ribbon windows, the
 //     low communal block beside it with a big glass wall, the bridge between, a red accent
 function icon_narkomfin() {
   const g = blank()
@@ -250,7 +238,7 @@ function icon_narkomfin() {
   return flat(outlined(g))
 }
 
-// 16: a khrushchyovka — a pale five-storey panel block, the panel joints in a grid, small windows,
+// 15: a khrushchyovka — a pale five-storey panel block, the panel joints in a grid, small windows,
 //     two section entrances with little canopies
 function icon_khrushch() {
   const g = blank()
@@ -263,7 +251,7 @@ function icon_khrushch() {
   return flat(outlined(g))
 }
 
-// 17: a microrayon — seen from above: three panel blocks round a green courtyard, the kindergarten
+// 16: a microrayon — seen from above: three panel blocks round a green courtyard, the kindergarten
 //     with its orange roof in the middle, a sandpit, a tree
 function icon_microrayon() {
   const g = blank()
@@ -277,7 +265,7 @@ function icon_microrayon() {
   return flat(outlined(g))
 }
 
-// 18: a factory-kitchen — a long constructivist block with a ribbon window, a chimney with steam,
+// 17: a factory-kitchen — a long constructivist block with a ribbon window, a chimney with steam,
 //     and the soup pot on its front
 function icon_fkitchen() {
   const g = blank()
@@ -293,7 +281,7 @@ function icon_fkitchen() {
   return flat(outlined(g))
 }
 
-// 19: an office block after the Groot Handelsgebouw — a long concrete block with ribbon windows, the
+// 18: an office block after the Groot Handelsgebouw — a long concrete block with ribbon windows, the
 //     canteen pavilion on the roof, the porter's entrance, a lorry driving into the passage
 function icon_office() {
   const g = blank()
@@ -308,7 +296,7 @@ function icon_office() {
   return flat(outlined(g))
 }
 
-// 20: a primary school — a low brick school with big classroom windows, the clock in its gable, the
+// 19: a primary school — a low brick school with big classroom windows, the clock in its gable, the
 //     front door, a fenced playground with a slide
 function icon_school() {
   const g = blank()
@@ -326,7 +314,7 @@ function icon_school() {
   return flat(outlined(g))
 }
 
-// 21: a GP practice — a low brick practice with the doctors' nameplate, and the pharmacy next door
+// 20: a GP practice — a low brick practice with the doctors' nameplate, and the pharmacy next door
 //     under its green cross
 function icon_gp() {
   const g = blank()
@@ -342,7 +330,7 @@ function icon_gp() {
   return flat(outlined(g))
 }
 
-// 22: a hospital — a pale slab of ward floors with ribbon windows, the red cross on top, the low base with
+// 21: a hospital — a pale slab of ward floors with ribbon windows, the red cross on top, the low base with
 //     its entrance, an ambulance at the emergency door
 function icon_hospital() {
   const g = blank()
@@ -356,22 +344,7 @@ function icon_hospital() {
   return flat(outlined(g))
 }
 
-// 23: a park — seen from above: lawns inside the fence, the gravel ring path, a pond with its footbridge,
-//     trees, the tea house's red roof
-function icon_park() {
-  const g = blank()
-  rectfill(g, 0, 0, 15, 15, 11)                // the lawn
-  line(g, 1, 1, 14, 1, 15); line(g, 1, 14, 14, 14, 15); line(g, 1, 1, 1, 14, 15); line(g, 14, 1, 14, 14, 15)   // the ring path (gravel)
-  rectfill(g, 4, 3, 11, 8, 12); pixel(g, 4, 3, 11); pixel(g, 11, 3, 11); pixel(g, 4, 8, 11); pixel(g, 11, 8, 11)   // the pond
-  line(g, 7, 2, 7, 13, 15)                     // the central path, its bridge
-  pixel(g, 6, 5, 4); pixel(g, 8, 5, 4)         // the bridge's railings
-  rectfill(g, 9, 10, 12, 12, 8)                // the tea house
-  pixel(g, 3, 11, 3); pixel(g, 2, 10, 3); pixel(g, 3, 10, 3); pixel(g, 13, 4, 3); pixel(g, 12, 4, 3); pixel(g, 2, 5, 3)   // trees
-  pixel(g, 5, 11, 10)                          // the playground's sand
-  return flat(outlined(g))
-}
-
-// 24: a night shop — a narrow shop house at night: the lit shop window full of bottles, a red neon
+// 22: a night shop — a narrow shop house at night: the lit shop window full of bottles, a red neon
 //     sign, the flat dark above it but for one window
 function icon_nightshop() {
   const g = blank()
@@ -386,7 +359,7 @@ function icon_nightshop() {
   return flat(outlined(g))
 }
 
-// 25: a restaurant — a striped awning over the window, tables with checked cloths, a fork and knife sign
+// 23: a restaurant — a striped awning over the window, tables with checked cloths, a fork and knife sign
 function icon_restaurant() {
   const g = blank()
   rectfill(g, 0, 3, 15, 15, 4)                 // the house (brick)
@@ -398,7 +371,7 @@ function icon_restaurant() {
   line(g, 13, 0, 13, 2, 6); line(g, 11, 0, 11, 2, 6)   // fork and knife on the sign
   return flat(outlined(g))
 }
-// 26: a luxe restaurant — a dark facade, a black canopy over the door, gold letters, a bay tree either side
+// 24: a luxe restaurant — a dark facade, a black canopy over the door, gold letters, a bay tree either side
 function icon_luxe() {
   const g = blank()
   rectfill(g, 0, 2, 15, 15, 1)                 // the dark facade
@@ -410,7 +383,7 @@ function icon_luxe() {
   return flat(outlined(g))
 }
 
-// 27: brownstones — two narrow brown sandstone houses with tall windows, cornices, and their stoops
+// 25: brownstones — two narrow brown sandstone houses with tall windows, cornices, and their stoops
 function icon_brownstone() {
   const g = blank()
   rectfill(g, 0, 1, 15, 13, 4)                 // brown sandstone
@@ -424,7 +397,7 @@ function icon_brownstone() {
   return flat(outlined(g))
 }
 
-// 28: a villa — a 1930s villa with a big hipped roof, white walls, the garage beside it, a lawn, a tree
+// 26: a villa — a 1930s villa with a big hipped roof, white walls, the garage beside it, a lawn, a tree
 function icon_villa() {
   const g = blank()
   rectfill(g, 0, 12, 15, 15, 11)               // the lawn
@@ -437,7 +410,7 @@ function icon_villa() {
   return flat(outlined(g))
 }
 
-// 29: a police station — a brick front, the blue sign with a white band, the blue lamp over the door
+// 27: a police station — a brick front, the blue sign with a white band, the blue lamp over the door
 function icon_police() {
   const g = blank()
   rectfill(g, 1, 5, 14, 15, 4)                 // brick
@@ -449,7 +422,7 @@ function icon_police() {
   return flat(outlined(g))
 }
 
-// 30: a koepel prison — the great round dome over its drum of cell windows, a lantern on top, the wall
+// 28: a koepel prison — the great round dome over its drum of cell windows, a lantern on top, the wall
 function icon_koepel() {
   const g = blank()
   for (let y = 3; y <= 8; y++) { const h = Math.round(Math.sqrt(36 - (8 - y) * (8 - y))); line(g, 8 - h, y, 7 + h, y, 22) }   // the dome
@@ -460,7 +433,7 @@ function icon_koepel() {
   return flat(outlined(g))
 }
 
-// 31: a bar — a brown front at night, the warm yellow window, a red neon beer sign
+// 29: a bar — a brown front at night, the warm yellow window, a red neon beer sign
 function icon_bar() {
   const g = blank()
   rectfill(g, 0, 0, 15, 15, 1)                 // night
@@ -472,7 +445,7 @@ function icon_bar() {
   return flat(outlined(g))
 }
 
-// 32: a club — a black front, purple neon, the doorman's rope, the queue
+// 30: a club — a black front, purple neon, the doorman's rope, the queue
 function icon_club() {
   const g = blank()
   rectfill(g, 0, 0, 15, 15, 1)
@@ -485,7 +458,7 @@ function icon_club() {
   return flat(outlined(g))
 }
 
-// 33: a coffeeshop — a shop front with frosted windows (nothing on show), a small green leaf over the door
+// 31: a coffeeshop — a shop front with frosted windows (nothing on show), a small green leaf over the door
 function icon_coffeeshop() {
   const g = blank()
   rectfill(g, 1, 3, 14, 15, 4)                 // brick
@@ -497,7 +470,7 @@ function icon_coffeeshop() {
   return flat(outlined(g))
 }
 
-// 34: public space — a bus shelter under a street lamp at night, a bush beside it
+// 32: public space — a bus shelter under a street lamp at night, a bush beside it
 function icon_public() {
   const g = blank()
   rectfill(g, 0, 0, 15, 15, 1)                 // night
@@ -510,7 +483,7 @@ function icon_public() {
   return flat(outlined(g))
 }
 
-// 35: a casino — a windowless gold box, the red neon name, a roulette wheel, the eye above
+// 33: a casino — a windowless gold box, the red neon name, a roulette wheel, the eye above
 function icon_casino() {
   const g = blank()
   rectfill(g, 0, 0, 15, 15, 1)                 // night
@@ -524,5 +497,5 @@ function icon_casino() {
 module.exports = {
   screenW: 480, screenH: 300, scale: 3,
   cellW: 16, cellH: 16,
-  sprites: { 0: icon_galerij(), 1: icon_row(), 2: icon_market(), 3: icon_portiek(), 4: icon_cafe(), 5: icon_factory(), 6: icon_atelier(), 7: icon_camping(), 8: icon_shelter(), 9: icon_prison(), 10: icon_station(), 11: icon_mall(), 12: icon_castle(), 13: icon_unite(), 14: icon_kommunalka(), 15: icon_narkomfin(), 16: icon_khrushch(), 17: icon_microrayon(), 18: icon_fkitchen(), 19: icon_office(), 20: icon_school(), 21: icon_gp(), 22: icon_hospital(), 23: icon_park(), 24: icon_nightshop(), 25: icon_restaurant(), 26: icon_luxe(), 27: icon_brownstone(), 28: icon_villa(), 29: icon_police(), 30: icon_koepel(), 31: icon_bar(), 32: icon_club(), 33: icon_coffeeshop(), 34: icon_public(), 35: icon_casino() },
+  sprites: { 0: icon_galerij(), 1: icon_row(), 2: icon_market(), 3: icon_portiek(), 4: icon_cafe(), 5: icon_factory(), 6: icon_atelier(), 7: icon_shelter(), 8: icon_prison(), 9: icon_station(), 10: icon_mall(), 11: icon_castle(), 12: icon_unite(), 13: icon_kommunalka(), 14: icon_narkomfin(), 15: icon_khrushch(), 16: icon_microrayon(), 17: icon_fkitchen(), 18: icon_office(), 19: icon_school(), 20: icon_gp(), 21: icon_hospital(), 22: icon_nightshop(), 23: icon_restaurant(), 24: icon_luxe(), 25: icon_brownstone(), 26: icon_villa(), 27: icon_police(), 28: icon_koepel(), 29: icon_bar(), 30: icon_club(), 31: icon_coffeeshop(), 32: icon_public(), 33: icon_casino() },
 }

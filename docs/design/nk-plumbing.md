@@ -1,4 +1,4 @@
-# Plumbing: pipes in the floors, the walls and the shafts
+# Plumbing: pipes in the floors, the walls and the stacks
 
 STATUS: PROPOSAL (2026-11-24). The architecture half of water for the nk-build and nk-land generators: where pipes run, and the rules
 that makes buildings obey. Nothing is built yet. The life half (supply failing, frozen pipes, floods) is navkit's, later.
@@ -22,8 +22,16 @@ double the building. Three places instead, none of which costs a cell:
    or the ceiling void, which is where drains really run.
 2. **In the walls.** Our walls are whole 1 m cells, so a pipe in a wall is a flag on a wall cell. Short drops and connections from
    a fixture to the nearest stack go here. Every wall cell is fair game (no cavity rule).
-3. **In shafts.** A stack runs straight through every storey to the ground, so it gets its own cell: a 1-cell shaft
-   (leidingschacht), like the lift shaft. The soil stack and the supply riser share it. A shaft is the one new cell type.
+3. **In stacks.** A stack runs straight through every storey to the ground. It is a wall cell (it blocks walking, bounds
+   rooms) with a stack bit, one above the other through the z levels: the leidingschacht of a block of flats, or the stack
+   inside the back wall of a row house. The soil stack and the supply riser share it. No new cell type: navkit's only shaft
+   (`CELL_ELEVATOR`, `CF_SHAFT`) means "walkable, a car changes levels", and a second kind of shaft would collide with it.
+
+**How navkit would store it** (navkit-46, 2026-11-24): not as cell flags (`cellFlags` is one byte and all eight bits are
+taken) but as a layer of its own, `pipeGrid`, one byte per cell. A layer is one `LAYER_DEF` row in grid_layers.c; untouched
+pages cost no memory and saves run-length code each layer, so a mostly empty pipe layer is nearly free (one save bump, older
+saves have no pipes). The byte has room for supply-in-floor, drain-in-floor, supply-in-wall, drain-in-wall and stack, with
+bits to spare. A floor pipe's bits sit on the cell whose floor it is in: the cell at z with `HAS_FLOOR`, or the solid cell below.
 
 **The ground floor is the exception that reads as "one level below".** Dutch houses have a crawl space (kruipruimte) under the
 ground floor, and that's where the pipes and the sewer connection run. It's the same floor layer at z 0, read as the crawl space,
@@ -31,9 +39,9 @@ so it needs no extra level either.
 
 ## Two networks
 
-- **Supply (drinking water):** the main in the street, one connection and a meter per building, risers up the shafts, a stopcock
+- **Supply (drinking water):** the main in the street, one connection and a meter per building, risers up the stacks, a stopcock
   per dwelling where its pipes leave the riser, then floor and wall runs to each tap. Pressure falls with height (see the numbers below).
-- **Drainage (waste water):** each fixture's waste pipe, through floor or wall, to a soil stack in a shaft, down to the crawl
+- **Drainage (waste water):** each fixture's waste pipe, through floor or wall, to a soil stack, down to the crawl
   space or the ground floor, out to the sewer under the street side. Drains need fall, so they can only run a few metres
   sideways before they must reach a stack.
 
@@ -52,7 +60,7 @@ Each one becomes a norm in the checks, with a sabotage case that proves it can f
 |---|---|---|
 | connected | every sink, toilet, bath, shower, tap, fridge with water, trough reaches both networks | a fixture stands on a dry floor |
 | fall | a drain runs at most N cells sideways to its stack; a toilet's (a fat pipe) fewer | a toilet far from any stack |
-| stacks | a stack is one unbroken shaft from its top fixture to the ground | a stack interrupted by a room on a storey |
+| stacks | a stack is one unbroken column of stack walls from its top fixture to the ground | a stack interrupted by a room on a storey |
 | stacked wet rooms | a storey's wet rooms lie over the ones below, or reach a stack in N cells | a bathroom moved to the far side of the plan |
 | sewer | every stack ends at the sewer on the street side, through the crawl space | a stack with no way out |
 | not under the neighbours | a drain doesn't run under another dwelling's floor (it can't be reached to mend) | a run across the flat next door |
@@ -65,7 +73,7 @@ earn it. Some of today's generators place bathrooms per flat with no thought for
 
 ## Per building kind
 
-- **Flats (galerij, portiek, slab, khrushchyovka, microrayon, kommunalka):** shafts at the bathroom-kitchen cores, stacked
+- **Flats (galerij, portiek, slab, khrushchyovka, microrayon, kommunalka):** stacks in the walls of the bathroom-kitchen cores, stacked
   storey on storey; a stopcock per flat on the gallery or landing; the slab and the microrayon towers need a booster.
 - **Row houses, brownstones, villa:** one stack at the back, the crawl space under the ground floor, the meter in the hall.
 - **Shops, cafe, restaurant, bar:** the kitchen and the toilets on one stack; the toilet lobby's sinks next to it.
@@ -79,13 +87,14 @@ earn it. Some of today's generators place bathrooms per flat with no thought for
 ## Who does what
 
 **Us (dreamengine, runtime/nkbuild):** this is the architecture side, so all of it can start here, the way every other proposed
-word did: pipe flags on floors and walls and the shaft cell go in as proposed vocabulary (`NKP_*`), the generators lay pipes,
+word did: a pipe byte per cell (the future `pipeGrid`) and the stopcock and booster go in as proposed vocabulary (`NKP_*`), the generators lay pipes,
 the checks judge the norms above, the bench gets a pipes view, and the wishlist counts what navkit would need. No navkit change
 is needed to start.
 
-**navkit, later:** the cell flags and the shaft cell; the "connected" gate on fixture capabilities; then the life half: supply on
+**navkit, later:** the `pipeGrid` layer (a save bump); the "connected" gate on fixture capabilities, one check where
+capabilities are written (SpawnFurniture / RebuildCapabilityGrid) or a pipe-network pass that clears them; then the life half: supply on
 or off per network (vacancy, an unpaid bill, a closed stopcock), pressure by height, frozen pipes from temperature, a burst
-pipe spawning water in its water sim, a blocked drain overflowing into floor dirt.
+pipe becoming a water source in its water sim, a blocked drain overflowing into floor dirt.
 
 ## Numbers (provisional)
 
@@ -105,7 +114,6 @@ Sources: [NTR 3216 changes (Techniek Nederland)](https://technieknederland.nl/me
 
 ## Open questions
 
-- Is one shaft per stack right for a row house, where the stack really runs inside a wall? A wall cell with a stack flag may do.
 - Does a pipe in a floor block anything (a hatch, a ladder through that floor)? Probably not at this scale.
 - Should hot water be a third network (a boiler per flat, or district heating in the microrayon)? It would make the boiler a
   fixture with a place, which the kassen already has.
@@ -114,6 +122,7 @@ Sources: [NTR 3216 changes (Techniek Nederland)](https://technieknederland.nl/me
 ## Next
 
 1. Agree this model (this doc).
-2. Proposed vocabulary in nav.h: floor pipe and wall pipe flags (supply, drain), the shaft cell, the stopcock and the booster.
+2. Proposed vocabulary in nav.h: a pipe byte per cell mirroring navkit's future `pipeGrid` (floor and wall bits for supply and
+   drain, the stack bit), the stopcock and the booster as furniture.
 3. Lay pipes in one generator first, the portiekflat (stacked bathrooms, one stack per staircase), with the norms and their sabotage tests.
 4. Then every generator, the pipes view on the bench, and the wishlist counting it.

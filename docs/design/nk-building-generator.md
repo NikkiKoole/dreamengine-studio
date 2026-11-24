@@ -1398,8 +1398,10 @@ For city-1999 first: pull the shelter and the station forward right after the ca
    fridge doesn't), a bath or shower a bathroom, a double bed a bedroom. Our room kinds expect these (`rk_expect`).
    An indoor room navkit reads as OUTDOORS is a BUG ("has no roof"): the prison, the slab and
    dom-kommuna tops, the camping, the pig farm and the station footbridge had none, and now get
-   `pf_roof_indoor()` (nav.h). One divergence: our shelf blocks walking (you go round it) and
-   navkit's doesn't, so the port counts a shelf in the room beside its cell, as navkit would.
+   `pf_roof_indoor()` (nav.h). Since navkit 87fb5203 and b2813e71 a cell blocked only by furniture
+   is still room floor (a shelf between two aisles joins them into one room), a counter only preps
+   (cooking is a stove or a fire), and BARRACKS means three single beds. So a desk in a gap of a wall
+   joins the rooms on both sides: a ticket or intake counter is a window with the desk on it.
 
 The checks can fail: deliberately broken buildings (a ramp removed, a door walled up, a hole in a
 wall, a front door removed) each produce the expected BUG. The cart also sweeps 40 seeds at the

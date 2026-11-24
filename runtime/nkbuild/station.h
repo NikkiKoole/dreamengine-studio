@@ -120,6 +120,7 @@ static void station_build(Prefab *p, const StationLot *L) {
     for (int k = 0; k < 2; k++) {   // two ticket windows: a desk in the wall, the till in front of it
         int wy = ky0 + 1 + k * 2;
         pf_floor(p, ox0 - 1, wy, z0, mCon, office); pf_thing(p, NB_FURN, NKP_FURN_INTAKE_DESK, ox0 - 1, wy, z0);
+        pf_set(p, ox0 - 1, wy, z0, NK_CELL_WINDOW, NK_MAT_GLASS);   // the loket: glass with the counter under it
         pf_thing(p, NB_FURN, NK_FURN_TILL, ox0 - 2, wy, z0);
     }
     pf_door(p, ox0 - 1, hallBot, z0, u, 0);                                   // the office door: staff

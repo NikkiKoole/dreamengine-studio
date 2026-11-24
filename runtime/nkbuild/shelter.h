@@ -97,6 +97,7 @@ static void shelter_build(Prefab *p, const ShelterLot *L) {
     int deskX = cx - 2 + deskOff;
     int hall = shl_room(p, RK_LOBBY, u, 0, z), office = shl_room(p, RK_OFFICE, u, 0, z); p->room[hall].pub = 1;
     pf_floor(p, deskX, Y(lineY), z, mCon, hall); pf_thing(p, NB_FURN, NKP_FURN_INTAKE_DESK, deskX, Y(lineY), z);
+    pf_set(p, deskX, Y(lineY), z, NK_CELL_WINDOW, NK_MAT_GLASS);           // a counter window in the wall, not a gap in it
     pf_door(p, deskX + 1, Y(lineY), z, 0, 0);                                // the way in: a door right beside the desk
     shl_rect_room(p, x0, Y(lineY + 1), x1 - 6, Y(D - 1), z, hall);
     gal_vwall(p, x1 - 6, Y(lineY + 1), Y(D - 1), z, mBrick); shl_rect_room(p, x1 - 5, Y(lineY + 1), x1, Y(D - 1), z, office);

@@ -26,11 +26,19 @@ static uint8_t  nb_reachable[NB_Z][NB_H][NB_W];
 static int      nb_railWall;   // 1: railings stop the flood like walls (navkit before 271b2d5b), to tell a railing merge from a real leak
 
 static int nb_is_bed(int f)   { return f == NK_FURN_PLANK_BED || f == NK_FURN_LEAF_PILE || f == NK_FURN_GRASS_PILE || f == NK_FURN_DOUBLE_BED; }   // CAP_SLEEPING
-static int nb_is_cook(int w)  { return w == NK_WS_CAMPFIRE || w == NK_WS_GROUND_FIRE || w == NK_WS_HEARTH || w == NK_WS_STOVE || w == NK_WS_COUNTER; }
+static int nb_is_cook(int w)  { return w == NK_WS_CAMPFIRE || w == NK_WS_GROUND_FIRE || w == NK_WS_HEARTH || w == NK_WS_STOVE; }   // a counter only preps (navkit b2813e71)
 static int nb_is_craft(int w) { return w == NK_WS_STONECUTTER || w == NK_WS_SAWMILL || w == NK_WS_CARPENTER ||
     w == NK_WS_KILN || w == NK_WS_CHARCOAL_PIT || w == NK_WS_BUTCHER || w == NK_WS_QUERN || w == NK_WS_LOOM ||
     w == NK_WS_TANNING_RACK || w == NK_WS_TAILOR || w == NK_WS_MUD_MIXER || w == NK_WS_ROPE_MAKER; }
 
+// rooms.c IsRoomFloor (navkit 87fb5203): floor space is walkable, or would be but for blocking furniture
+// standing on it (a shelf between two aisles). Those cells and what stands on them belong to the room.
+static int nb_room_floor(const Prefab *p, int x, int y, int z) {
+    if (!pf_in(p, x, y, z) || !(p->c[z][y][x].flags & NB_BLOCKED)) return pf_walkable(p, x, y, z);
+    NbCell *c = (NbCell *)&p->c[z][y][x];
+    c->flags &= ~NB_BLOCKED; int f = pf_walkable(p, x, y, z); c->flags |= NB_BLOCKED;
+    return f;
+}
 static void nb_detect(const Prefab *p) {
     static int16_t qx[NB_W * NB_H], qy[NB_W * NB_H];
     static uint8_t vis[NB_H][NB_W];
@@ -41,7 +49,7 @@ static void nb_detect(const Prefab *p) {
             if (vis[y][x]) continue;
             int c = p->c[z][y][x].cell;
             if (c == NK_CELL_RAILING && !nb_railWall) continue;   // no seed, and not marked: a room's flood takes it in
-            if (nk_blocks(c) || c == NK_CELL_DOOR || !pf_walkable(p, x, y, z)) { vis[y][x] = 1; continue; }
+            if (nk_blocks(c) || c == NK_CELL_DOOR || !nb_room_floor(p, x, y, z)) { vis[y][x] = 1; continue; }
             int head = 0, tail = 0, edge = 0;
             qx[tail] = x; qy[tail++] = y; vis[y][x] = 1;
             while (head < tail) {
@@ -56,7 +64,7 @@ static void nb_detect(const Prefab *p) {
                     // room and the flood goes on through it, a pen in a barn or a gallery over its hall
                     if (nc == NK_CELL_RAILING && !nb_railWall) { vis[ny][nx] = 1; qx[tail] = nx; qy[tail++] = ny; continue; }
                     if ((nk_blocks(nc) && nc != NK_CELL_DOOR) || nc == NK_CELL_DOOR) continue;
-                    if (!pf_walkable(p, nx, ny, z)) continue;
+                    if (!nb_room_floor(p, nx, ny, z)) continue;
                     vis[ny][nx] = 1; qx[tail] = nx; qy[tail++] = ny;
                 }
             }
@@ -78,11 +86,6 @@ static void nb_detect(const Prefab *p) {
     for (int i = 0; i < p->nthing; i++) {
         const NbThing *t = &p->thing[i];
         int id = nb_det[t->z][t->y][t->x];
-        if (!id && (p->c[t->z][t->y][t->x].flags & NB_BLOCKED) && t->kind == NB_FURN && !NK_IS_PROPOSED(t->type)) {
-            // navkit's furniture never blocks (a shelf does here): in navkit its cell is part of the room beside it
-            static const int bx[] = { 1, -1, 0, 0 }, by[] = { 0, 0, 1, -1 };
-            for (int d = 0; d < 4 && !id; d++) if (pf_in(p, t->x + bx[d], t->y + by[d], t->z)) id = nb_det[t->z][t->y + by[d]][t->x + bx[d]];
-        }
         if (!id) continue;
         NbDet *r = &nb_dets[id];
         if (t->kind == NB_ANIMAL) continue;   // (a spawn point: the herd isn't the room's furniture)
@@ -143,7 +146,7 @@ static void nb_detect(const Prefab *p) {
         NbDet *r = &nb_dets[id];
         int empty = !r->furn && !r->cook && !r->craft && !r->pile;
         r->type = r->outdoors ? NT_OUTDOORS : r->cook ? NT_KITCHEN : r->craft ? NT_WORKSHOP :   // a fridge doesn't make a kitchen (6861df82)
-                  (r->doubles || r->beds == 1) ? NT_BEDROOM : r->beds >= 2 ? NT_BARRACKS :
+                  (r->beds >= 3 && !r->doubles) ? NT_BARRACKS : r->beds ? NT_BEDROOM :   // b2813e71
                   r->bathing ? NT_BATHROOM : r->toilets ? NT_WC : r->washing ? NT_BATHROOM :
                   r->sofas ? NT_LIVING : (r->desks && r->seats) ? NT_OFFICE : r->dining ? NT_DINING : r->seats ? NT_LIVING :
                   r->pile ? NT_STORAGE :

@@ -127,11 +127,11 @@ navkit's room detector has a handful of room types; these intended rooms come ou
 
 | room | building kinds | used by |
 |---|---|---|
+| shop | 8 of 46 | galerijflat, shopping mall, L-shaped mall, brutalist slab, microrayon, GP practice, night shop, public space |
 | changing room | 2 of 46 | factory, factory-kitchen |
 | cloakroom | 2 of 46 | luxe restaurant, casino |
 | garage | 2 of 46 | villa, public space |
 | showroom | 2 of 46 | office block, anti-kraak office block |
-| shop | 2 of 46 | GP practice, public space |
 | air scrubber | 1 of 46 | pig farm |
 | catwalk | 1 of 46 | casino |
 | gym | 1 of 46 | primary school |
@@ -141,10 +141,6 @@ navkit's room detector has a handful of room types; these intended rooms come ou
 | stockroom | 1 of 46 | volkstuinen |
 | weapons room | 1 of 46 | police station |
 | windmill | 1 of 46 | polder |
-| gaming floor | 1 of 46 | casino |
-| bar room | 1 of 46 | bar |
-| dance floor | 1 of 46 | club |
-| sewing room | 1 of 46 | garment atelier |
 
 ## Rooms navkit names wrong, and other gaps
 
@@ -155,24 +151,21 @@ The room detector's verdict differs from the room's intended kind, or a rule of 
 | stockroom = STORAGE | 17 of 46 | street row, corner shops, cafe, supermarket, garment atelier, camping, night shelter, shopping mall, L-shaped mall, brutalist slab, office block, park, night shop, restaurant, luxe restaurant, casino, anti-kraak office block |
 | hall = LOBBY | 16 of 46 | galerijflat, factory, prison, koepel prison, factory-kitchen, office block, primary school, GP practice, hospital, brownstones, police station, casino, pig farm, slaughterhouse, kassen, anti-kraak office block |
 | hall = STAIRS | 14 of 46 | street row, corner shops, cafe, garment atelier, brutalist slab, dom-kommuna, office block, park, night shop, brownstones, villa, police station, public space, anti-kraak office block |
-| bedroom = BARRACKS | 12 of 46 | street row, cafe, brutalist slab, dom-kommuna, khrushchyovka, microrayon, brownstones, villa, public space, stolp farm, pig farm, kassen |
-| shop = KITCHEN | 10 of 46 | galerijflat, street row, corner shops, camping, station, shopping mall, L-shaped mall, brutalist slab, microrayon, GP practice |
+| staff room = DINING | 14 of 46 | supermarket, factory, night shelter, prison, koepel prison, shopping mall, L-shaped mall, factory-kitchen, primary school, GP practice, hospital, casino, slaughterhouse, kassen |
 | stairs = LOBBY | 9 of 46 | galerijflat, shopping mall, L-shaped mall, brutalist slab, dom-kommuna, khrushchyovka, microrayon, office block, anti-kraak office block |
 | stairs = GENERIC | 9 of 46 | koepel prison, kommunalka, dom-kommuna, factory-kitchen, primary school, hospital, bar, coffeeshop, casino |
 | toilet lobby = BATHROOM | 9 of 46 | street row, corner shops, cafe, park, restaurant, luxe restaurant, bar, club, casino |
-| staff room = DINING | 9 of 46 | night shelter, prison, koepel prison, shopping mall, L-shaped mall, factory-kitchen, casino, slaughterhouse, kassen |
-| lobby = HALL | 8 of 46 | portiekflat, prison, koepel prison, luxe restaurant, bar, club, coffeeshop, squatted portiekflat |
+| lobby = HALL | 7 of 46 | portiekflat, prison, koepel prison, luxe restaurant, club, coffeeshop, squatted portiekflat |
 | cafe kitchen = KITCHEN | 7 of 46 | street row, corner shops, cafe, night shelter, park, restaurant, luxe restaurant |
-| staff room = KITCHEN | 6 of 46 | supermarket, factory, primary school, GP practice, hospital, police station |
 | toilet lobby = WC | 6 of 46 | night shelter, shopping mall, L-shaped mall, factory-kitchen, volkstuinen, kassen |
 | storage = GENERIC | 5 of 46 | koepel prison, GP practice, hospital, luxe restaurant, police station |
 | stairs = HALL | 5 of 46 | shopping mall, L-shaped mall, khrushchyovka, microrayon, police station |
-| cafe = KITCHEN | 5 of 46 | street row, corner shops, cafe, factory-kitchen, park |
+| cafe = DINING | 5 of 46 | street row, corner shops, cafe, factory-kitchen, park |
 | open-air balcony = HALL | 4 of 46 | galerijflat, portiekflat, brutalist slab, squatted portiekflat |
 | lobby = STAIRS | 4 of 46 | galerijflat, portiekflat, brutalist slab, squatted portiekflat |
 | service corridor = STAIRS | 4 of 46 | shopping mall, L-shaped mall, office block, anti-kraak office block |
+| shop = STORAGE | 4 of 46 | street row, corner shops, camping, station |
 | living = DINING | 4 of 46 | castle, dom-kommuna, kassen, anti-kraak office block |
-| dining hall = KITCHEN | 4 of 46 | office block, restaurant, luxe restaurant, anti-kraak office block |
 | living = BEDROOM | 3 of 46 | kommunalka, khrushchyovka, microrayon |
 | living = KITCHEN | 3 of 46 | camping, brownstones, squatted portiekflat |
 | treatment room = BATHROOM | 3 of 46 | GP practice, hospital, police station |
@@ -188,7 +181,8 @@ The room detector's verdict differs from the room's intended kind, or a rule of 
 | changing room = BATHROOM | 2 of 46 | primary school, hospital |
 | office = DINING | 2 of 46 | camping, office block |
 | office = GENERIC | 2 of 46 | factory-kitchen, anti-kraak office block |
-| bakehouse = KITCHEN | 2 of 46 | street row, corner shops |
+| bakehouse = STORAGE | 2 of 46 | street row, corner shops |
+| shop = DINING | 2 of 46 | street row, corner shops |
 | changing room = WC | 2 of 46 | pig farm, slaughterhouse |
 | library = DINING | 2 of 46 | dom-kommuna, primary school |
 | service corridor = LOBBY | 2 of 46 | shopping mall, L-shaped mall |
@@ -203,6 +197,7 @@ The room detector's verdict differs from the room's intended kind, or a rule of 
 | visiting room = DINING | 2 of 46 | prison, koepel prison |
 | waiting room = HALL | 2 of 46 | GP practice, hospital |
 | showroom = LOBBY | 2 of 46 | office block, anti-kraak office block |
+| stable = STORAGE | 2 of 46 | castle, stolp farm |
 | bedroom = GENERIC | 1 of 46 | squatted portiekflat |
 | office floor = HALL | 1 of 46 | anti-kraak office block |
 | finishing pen is one room with finishing pen over a railing | 1 of 46 | pig farm |
@@ -217,6 +212,7 @@ The room detector's verdict differs from the room's intended kind, or a rule of 
 | caravan = KITCHEN | 1 of 46 | camping |
 | sluice room = BATHROOM | 1 of 46 | hospital |
 | lairage pen is one room with loading bay over a railing | 1 of 46 | slaughterhouse |
+| kitchen = DINING | 1 of 46 | hospital |
 | open-air fire escape = STAIRS | 1 of 46 | brownstones |
 | consulting room = OFFICE | 1 of 46 | GP practice |
 | nursery = OFFICE | 1 of 46 | primary school |
@@ -229,6 +225,7 @@ The room detector's verdict differs from the room's intended kind, or a rule of 
 | finishing pen = LOBBY | 1 of 46 | pig farm |
 | hall is one room with finishing pen over a railing | 1 of 46 | pig farm |
 | hall = GENERIC | 1 of 46 | brownstones |
+| bar room = DINING | 1 of 46 | bar |
 | bike shed = HALL | 1 of 46 | galerijflat |
 | boiler house = LOBBY | 1 of 46 | kassen |
 | cafe kitchen = STAIRS | 1 of 46 | factory-kitchen |
@@ -236,15 +233,18 @@ The room detector's verdict differs from the room's intended kind, or a rule of 
 | cell corridor = LOBBY | 1 of 46 | police station |
 | chapel = LOBBY | 1 of 46 | castle |
 | chiller = HALL | 1 of 46 | slaughterhouse |
-| cloakroom = HALL | 1 of 46 | club |
+| cloakroom = LOBBY | 1 of 46 | club |
 | clubhouse = DINING | 1 of 46 | volkstuinen |
 | cold store = LOBBY | 1 of 46 | kassen |
 | count room = DINING | 1 of 46 | casino |
 | custody desk = LIVING | 1 of 46 | police station |
+| dance floor = DINING | 1 of 46 | club |
+| dining hall = GENERIC | 1 of 46 | anti-kraak office block |
 | dispatch = LOBBY | 1 of 46 | slaughterhouse |
 | evisceration hall = HALL | 1 of 46 | slaughterhouse |
 | footbridge = HALL | 1 of 46 | dom-kommuna |
 | footbridge = STAIRS | 1 of 46 | station |
+| gaming floor = LIVING | 1 of 46 | casino |
 | garage = LOBBY | 1 of 46 | police station |
 | glasshouse = LOBBY | 1 of 46 | kassen |
 | guard post = OFFICE | 1 of 46 | koepel prison |
@@ -254,16 +254,16 @@ The room detector's verdict differs from the room's intended kind, or a rule of 
 | hall is one room with loading bay over a railing | 1 of 46 | slaughterhouse |
 | hall is one room with weaner pen over a railing | 1 of 46 | pig farm |
 | laundry = BATHROOM | 1 of 46 | dom-kommuna |
+| lounge = DINING | 1 of 46 | coffeeshop |
 | milk room = BATHROOM | 1 of 46 | stolp farm |
 | packing hall = LOBBY | 1 of 46 | kassen |
 | patient transfer = HALL | 1 of 46 | hospital |
 | pumping station = OFFICE | 1 of 46 | polder |
 | scald hall = HALL | 1 of 46 | slaughterhouse |
 | service corridor = GENERIC | 1 of 46 | luxe restaurant |
-| shop = HALL | 1 of 46 | night shop |
+| sewing room = LIVING | 1 of 46 | garment atelier |
 | shop = LIVING | 1 of 46 | supermarket |
-| stable = HALL | 1 of 46 | stolp farm |
-| stable = STORAGE | 1 of 46 | castle |
+| staff room = KITCHEN | 1 of 46 | police station |
 | staff room = WC | 1 of 46 | brutalist slab |
 | stunning = LOBBY | 1 of 46 | slaughterhouse |
 | ticket office = WC | 1 of 46 | station |
@@ -274,22 +274,17 @@ The room detector's verdict differs from the room's intended kind, or a rule of 
 | windmill = LIVING | 1 of 46 | polder |
 | windmill = STAIRS | 1 of 46 | polder |
 | work hall = KITCHEN | 1 of 46 | factory-kitchen |
-| lounge = DINING | 1 of 46 | coffeeshop |
 | barn = STORAGE | 1 of 46 | stolp farm |
 | hall is one room with sow pen over a railing | 1 of 46 | pig farm |
 | sow pen = LOBBY | 1 of 46 | pig farm |
+| stable is one room with barn over a railing | 1 of 46 | stolp farm |
 | stockroom = STAIRS | 1 of 46 | night shop |
-| bar room = DINING | 1 of 46 | bar |
 | cutting hall = HALL | 1 of 46 | slaughterhouse |
 | cutting room = DINING | 1 of 46 | garment atelier |
 | cutting room = STORAGE | 1 of 46 | garment atelier |
-| dance floor = DINING | 1 of 46 | club |
-| sewing room = LIVING | 1 of 46 | garment atelier |
 | tower = STORAGE | 1 of 46 | castle |
-| barn is one room with yard over a railing | 1 of 46 | stolp farm |
-| gaming floor = LIVING | 1 of 46 | casino |
+| barn is one room with stable over a railing | 1 of 46 | stolp farm |
 | open-air pavement = HALL | 1 of 46 | public space |
-| lounge = HALL | 1 of 46 | coffeeshop |
 
 ## Proposed, but no building uses it
 

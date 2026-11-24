@@ -1,6 +1,6 @@
 # NavKit UI sketches: playable design studies
 
-STATUS: BUILDING (2026-11-22). All nine sketches played and committed: `nk-sandbox`, `nk-sims`, `nk-colony`, `nk-survival`, `nk-pie`, `nk-dev`, `nk-steer`, the insights cart `nk-dials`, and the scale cart `nk-tribe` (which didn't land; see its notes). Each cart's de:meta carries its FINDINGS.
+STATUS: BUILDING (2026-11-24). Nine sketches played and committed, a tenth (`nk-find`, 2026-11-24) built and waiting to be played: `nk-sandbox`, `nk-sims`, `nk-colony`, `nk-survival`, `nk-pie`, `nk-dev`, `nk-steer`, the insights cart `nk-dials`, and the scale cart `nk-tribe` (which didn't land; see its notes). Each cart's de:meta carries its FINDINGS.
 
 NavKit (`~/Projects/navkit`, C + raylib) is a 3D-grid colony sim hosting three games: Survival
 (colony), Dollhouse (two people, needs and mood) and Sandbox (free draw). Its UI was just
@@ -99,6 +99,7 @@ well when played; the lesson is to grow into scale one concept at a time (see th
 | `nk-survival` | One settler steered by designations: keep "marks picked up nearest-first", or make them a visible plan you reorder? |
 | `nk-tribe` | What changes at hundreds of people in your tribe: crews as the unit, orders through crews, rules over commands, drill-down over a face strip? |
 | `nk-pie` | Does the pie menu still "feel too big" once you can use it (mark-ahead, sub-rings, timed vs a list)? |
+| `nk-find` | NavKit's tables keep growing and nothing should need hand-made UI. Can one GENERATED palette stay discoverable for someone never told about `/`: bare search, search + a browse tree, or right-click context? |
 
 ## nk-sandbox: notes from building it
 
@@ -222,3 +223,28 @@ dial should move up during play, and each step should bring in exactly one new c
 when faces stop fitting, rules when crews stop fitting). If that's worth testing, the cheap rework is
 one crew of 5 with faces, a "more people" button (5 > 20 > 60 > 240), and the UI announcing each
 change of form as it happens.
+
+## nk-find: notes from building it
+
+Briefed by navkit-3a (2026-11-24). Not played yet; these are what building it showed.
+
+- Every row of every table is ONE entry with a path (`Items/Containers/Backpack`,
+  `Settings/Simulation/Fire/spread chance`, `Commands/for a bin/empty bin`, `World/Bins/by the house/Empty Can`),
+  and the three variants are three views of that list: a flat filter (A), a tree built from the paths with
+  Recent and Pinned on top (B), and the same tree cut down to one thing (C). The tree needs no hand-written
+  sections: its headers are the path prefixes.
+- Context is derived, never declared: a setting applies to a person because its group starts
+  `Entities/Movers`, a command to a bin because its argument is a bin. So a new table row appears in all
+  three variants with zero UI work, and a new GROUP appears as a new tree branch.
+- World objects are rows too: a bin's contents, what a person carries. "What's in the bin" becomes a search
+  (A types "bin" and sees them) or a branch (B: World > Bins), not a special window.
+- A command with an argument is a brush, the same gesture as an item: pick "empty bin", click a bin.
+- Bare search in table order (A, like nk-dev) puts the Rain Coat above the rain command when you type
+  "rain". B and C rank an exact name first, then names that start with the word; with synonyms
+  ("faster" finds spread chance, "bag" finds the backpack) and did-you-mean ("rian").
+- Context alone can't reach everything: "rain" belongs to no object, so in C it still needs `/`.
+- The person card opens on the side away from its person (it first swallowed the click meant for her).
+- Typed text doesn't reach headless script runs (`text_input` reads real key characters), so under
+  `DE_TRACE` the palette also takes letter key presses; scripted runs of all four tasks in A, the tree walk
+  in B and the right-click give in C are how it was tested.
+

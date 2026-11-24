@@ -40,7 +40,7 @@ static int nb_capflags(int kind, int type) {
     switch (type) {
         case NK_FURN_LEAF_PILE: case NK_FURN_GRASS_PILE: case NK_FURN_PLANK_BED: case NK_FURN_DOUBLE_BED: return NK_CAPF_SLEEPING;
         case NK_FURN_CHAIR: case NK_FURN_SOFA: return NK_CAPF_SEATING;
-        case NK_FURN_TOILET: return NK_CAPF_TOILET;
+        case NK_FURN_TOILET: case NK_FURN_PIT_LATRINE: return NK_CAPF_TOILET;
         case NK_FURN_TABLE: return NK_CAPF_PREP_SURFACE | NK_CAPF_FLAT_SURFACE;
         case NK_FURN_TAP: return NK_CAPF_WATER_SOURCE;
         case NK_FURN_HEAT_GRATE: case NK_FURN_FIRE_BARREL: return NK_CAPF_HEAT;

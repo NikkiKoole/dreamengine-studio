@@ -94,7 +94,7 @@ static void nb_detect(const Prefab *p) {
         r->furn++;
         if (nb_is_bed(t->type)) r->beds++;
         if (t->type == NK_FURN_CHAIR || t->type == NK_FURN_SOFA) r->seats++;
-        if (t->type == NK_FURN_TOILET) r->toilets++;
+        if (t->type == NK_FURN_TOILET || t->type == NK_FURN_PIT_LATRINE) r->toilets++;
         if (t->type == NK_FURN_SINK || t->type == NK_FURN_BATH || t->type == NK_FURN_SHOWER) r->washing++;
         if (t->type == NK_FURN_BATH || t->type == NK_FURN_SHOWER) r->bathing++;
         if (t->type == NK_FURN_DOUBLE_BED) r->doubles++;
@@ -320,6 +320,7 @@ static void nb_wishlist(const Prefab *p) {
     for (int z = 0; z < p->d; z++) for (int y = 0; y < p->h; y++) for (int x = 0; x < p->w; x++) {
         const NbCell *c = &p->c[z][y][x];
         if (NK_IS_PROPOSED(c->cell)) nb_wish_add("cell", nk_cell_name(c->cell));
+        if (c->pipe) nb_wish_add("layer", "PIPES (pipeGrid)");   // plumb.h, design/nk-plumbing.md
         if (c->cell != NK_CELL_AIR && NK_IS_PROPOSED(c->wallMat)) nb_wish_add("material", nk_mat_name(c->wallMat));
         else if ((c->flags & NB_FLOOR) && NK_IS_PROPOSED(c->floorMat)) nb_wish_add("material", nk_mat_name(c->floorMat));
     }

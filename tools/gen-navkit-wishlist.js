@@ -106,6 +106,7 @@ function driver() {
   // the whole proposed vocabulary (to list what no building uses yet)
   c += '    for (int f = NK_PROPOSED; f < NKP_FURN_END; f++) printf("V\\tfurniture\\t%s\\n", nk_furn_name(f));\n'
   c += '    printf("V\\tcell\\t%s\\n", nk_cell_name(NKP_CELL_TURNSTILE));\n'
+  c += '    printf("V\\tlayer\\tPIPES (pipeGrid)\\n");\n'
   c += '    for (int m = NK_PROPOSED; m < NKP_MAT_END; m++) printf("V\\tmaterial\\t%s\\n", nk_mat_name(m));\n'
   c += '    for (int k = NK_PROPOSED; k < NKP_CAP_END; k++) if (!nb_cap_built(k)) printf("V\\tcap\\t%s\\n", nb_cap_name(k));\n'
   for (const [label, , stmt] of BUILDINGS)
@@ -125,6 +126,7 @@ function run() {
 const WHAT = [   // section order and wording
   ['material', 'Materials', 'a material navkit has no MaterialType for'],
   ['cell', 'Cells', 'a cell navkit has no CellType for'],
+  ['layer', 'Grid layers', 'a per-cell layer navkit has no grid for (counted in cells)'],
   ['furniture', 'Furniture', 'a thing navkit has no FurnitureType for'],
   ['cap', 'Capabilities we propose', 'a station capability neither navkit\'s code nor its capability spec has'],
   ['cap planned', 'Capabilities navkit has planned, not built', 'in navkit\'s capability spec (docs/todo/architecture/capability-based-tasks.md), not yet in its code'],

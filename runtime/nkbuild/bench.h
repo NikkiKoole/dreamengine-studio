@@ -20,6 +20,7 @@
 #include "squat.h"
 #include "public.h"
 #include "casino.h"
+#include "plumb.h"
 #include "camping.h"   // (the hover line names a camping's pitches)
 
 #define TB   42     // the top bar: two rows of building-kind icons, what you are looking at
@@ -50,6 +51,7 @@ static NbSchoolScore schS;
 static NbGpScore gpS;
 static NbHospScore hosS;
 static NbParkScore parkS;
+static NbPlumbScore plumbS;   // the pipes (plumb.h): judged when a building lays any
 static NbNightScore nightS;
 static NbRestScore restS;
 static NbBrownScore brownS;
@@ -67,8 +69,8 @@ static NbDarkScore darkS;   // the second reading: the building at night
 static int level = 1, overlay = 0, zoom = 0, legend = 1;
 static float panX = 0, panY = 0;
 static int seedsTried, seedsBuggy, seedsWorst;
-static const char *OVL[] = { "plan", "navkit verdict", "navkit rooms", "reach", "access", "night" };
-#define NOVL 6
+static const char *OVL[] = { "plan", "navkit verdict", "navkit rooms", "reach", "access", "night", "pipes" };
+#define NOVL 7
 
 static char genome[256];   // what the seed chose for the building on show (the sweep overwrites nb_genome)
 static void cart_rebuild(void); static void cart_sweep(void); static void cart_lot_panel(int x, int y); static int cart_norm_lines(int x, int y);
@@ -99,6 +101,7 @@ static void bn_score(void) {
     gpS = nb_gp(&pf);
     hosS = nb_hospital(&pf);
     parkS = nb_park(&pf);
+    plumbS = nb_plumb(&pf);
     nightS = nb_nightshop(&pf);
     restS = nb_restaurant(&pf);
     brownS = nb_brownstone(&pf);
@@ -149,6 +152,7 @@ static int bn_fails(Prefab *T) {
         NbGpScore gps = nb_gp(T); for (int c = 0; c < GP_COUNT; c++) fail |= gps.can[c] < gps.need[c];
         NbHospScore hss = nb_hospital(T); for (int c = 0; c < HN_COUNT; c++) fail |= hss.can[c] < hss.need[c];
         NbParkScore pks = nb_park(T); for (int c = 0; c < PK_COUNT; c++) fail |= pks.can[c] < pks.need[c];
+        NbPlumbScore pls = nb_plumb(T); for (int c = 0; c < PL_COUNT; c++) fail |= pls.can[c] < pls.need[c];
         NbNightScore nns = nb_nightshop(T); for (int c = 0; c < NN_COUNT; c++) fail |= nns.can[c] < nns.need[c];
         NbRestScore rss = nb_restaurant(T); for (int c = 0; c < RN_COUNT; c++) fail |= rss.can[c] < rss.need[c];
         NbBrownScore bns = nb_brownstone(T); for (int c = 0; c < BN_COUNT; c++) fail |= bns.can[c] < bns.need[c];
@@ -185,6 +189,7 @@ static void bn_update_common(int changed, int lotChanged) {
     for (int c = 0; c < FC_COUNT; c++) if (flow.need[c]) watch(fc_name(c), "%d/%d", flow.can[c], flow.need[c]);
     for (int c = 0; c < NC_COUNT; c++) if (norms.need[c]) watch(nc_name(c), "%d/%d", norms.can[c], norms.need[c]);
     for (int c = 0; c < CC_COUNT; c++) if (camps.need[c]) watch(cc_name(c), "%d/%d", camps.can[c], camps.need[c]);
+    for (int c = 0; c < PL_COUNT; c++) if (plumbS.need[c]) { char k[24]; snprintf(k, sizeof k, "pipes %s", pl_name(c)); watch(k, "%d/%d", plumbS.can[c], plumbS.need[c]); }
     for (int c = 0; c < SH_COUNT; c++) if (shelt.need[c]) watch(sh_name(c), "%d/%d", shelt.can[c], shelt.need[c]);
     for (int c = 0; c < PR_COUNT; c++) if (prisn.need[c]) watch(pr_name(c), "%d/%d", prisn.can[c], prisn.need[c]);
     for (int c = 0; c < PO_COUNT; c++) if (polS.need[c]) watch(po_name(c), "%d/%d", polS.can[c], polS.need[c]);
@@ -326,6 +331,7 @@ static void draw_map(void) {
         if (overlay == 4) { int a = access_col(c); base = a >= 0 ? a : (z == 0 ? CLR_DARK_GREY : CLR_LIGHT_GREY); }
         uint8_t dk = nb_darkmap[z][y][x];
         if (overlay == 5) base = (dk & DK_HIDE) ? CLR_DARK_RED : (dk & DK_NIGHT) ? ((dk & DK_WATCHED) ? CLR_INDIGO : CLR_DARK_GREY) : CLR_BROWNISH_BLACK;
+        if (overlay == 6) base = c->room ? CLR_DARKER_GREY : CLR_BROWNISH_BLACK;   // pipes: the plan dimmed, the pipes on top
         if ((c->farm & NB_TILLED) && overlay == 0) base = CLR_DARK_BROWN;   // a tilled field (navkit FarmCell)
         rectfill(px, py, cs, cs, base);
         if ((c->farm & NB_TILLED) && overlay == 0 && cs >= 3) {   // the crop in rows: wheat gold, flax blue, lentils green
@@ -355,6 +361,20 @@ static void draw_map(void) {
             for (int i = 0; i < cs / 2; i++) line(px + cs / 2 - i, py + (up ? i + 1 : cs - 2 - i), px + cs / 2 + i, py + (up ? i + 1 : cs - 2 - i), CLR_DARK_BROWN);
         }
         if (nk_is_ladder(c->cell)) { rectfill(px, py, cs, cs, CLR_PEACH); for (int i = 1; i < cs; i += 2) line(px, py + i, px + cs - 1, py + i, CLR_DARK_BROWN); }
+    }
+    // pipes (the pipes view): in the floor supply blue / drain brown, a stack black, its stopcock red, the street yellow
+    if (overlay == 6) for (int y = 0; y < pf.h; y++) for (int x = 0; x < pf.w; x++) {
+        int b = pf.c[z][y][x].pipe; if (!b) continue;
+        int px = ox + x * cs, py = oy + y * cs, in = cs >= 4 ? 1 : 0, w = cs - 2 * in > 0 ? cs - 2 * in : 1;
+        if (b & NKP_PIPE_STACK) { rectfill(px, py, cs, cs, CLR_BLACK); if (cs >= 4) rectfill(px + 1, py + 1, cs - 2, cs - 2, CLR_TRUE_BLUE); if (cs >= 6) rectfill(px + 2, py + 2, cs - 4, cs - 4, CLR_BROWN); }
+        else {
+            int fs = b & NKP_PIPE_SUPPLY, fd = b & NKP_PIPE_DRAIN;
+            if (fs) rectfill(px + in, py + in, w, w, CLR_BLUE);
+            if (fd && cs >= 4) rectfill(px + cs / 3, py + cs / 3, cs - 2 * (cs / 3), cs - 2 * (cs / 3), CLR_BROWN);
+            else if (fd && !fs) rectfill(px + in, py + in, w, w, CLR_BROWN);
+        }
+        if (b & NKP_PIPE_VALVE) rectfill(px, py, cs >= 4 ? 2 : 1, cs >= 4 ? 2 : 1, (b & NKP_PIPE_VALVE_CLOSED) ? CLR_DARK_RED : CLR_RED);
+        if ((b & NKP_PIPE_END) && cs >= 3) rect(px, py, cs, cs, CLR_YELLOW);
     }
     // things
     font(FONT_TINY);
@@ -621,6 +641,11 @@ static void draw_panel(void) {
     if (nightS.shops) {
         int hx = x; hx = print("night shop norms:", hx, y, CLR_WHITE) + 4;
         for (int c = 0; c < NN_COUNT; c++) hx = print(nnn_name(c), hx, y, nightS.can[c] == nightS.need[c] ? CLR_MEDIUM_GREEN : CLR_ORANGE) + 5;
+        y += 7;
+    }
+    if (plumbS.pipes) {
+        int hx = x; hx = print("plumbing norms:", hx, y, CLR_WHITE) + 4;
+        for (int c = 0; c < PL_COUNT; c++) { if (!plumbS.need[c]) continue; if (hx > 330) { y += 7; hx = x + 8; } hx = print(pl_name(c), hx, y, plumbS.can[c] == plumbS.need[c] ? CLR_MEDIUM_GREEN : CLR_ORANGE) + 5; }
         y += 7;
     }
     if (parkS.parks) {
@@ -934,6 +959,14 @@ static void draw_legend(void) {
         lg_sw(CLR_YELLOW, -1, "open hours");
         if (prisn.prisons) { lg_sw(CLR_PINK, -1, "inmates: association"); lg_sw(CLR_DARK_RED, -1, "staff release (fire)"); }
         if (polS.stations) lg_sw(CLR_DARK_RED, -1, "staff release (fire)");
+    } else if (overlay == 6) {
+        lg_sec("PIPES (proposed)");
+        lg_sw(CLR_BLUE, -1, "supply in the floor");
+        lg_sw(CLR_BLUE, CLR_BROWN, "supply + drain");
+        lg_sw(CLR_TRUE_BLUE, CLR_BROWN, "stack (in a wall)");
+        lg_sw(CLR_RED, -1, "stopcock on it");
+        lg_sw(CLR_YELLOW, -1, "to the street (z 0)");
+        if (!plumbS.pipes) lg_sw(CLR_DARK_GREY, -1, "no pipes laid yet");
     } else if (overlay == 5) {
         lg_sec("AT NIGHT (23:00)");
         lg_sw(CLR_INDIGO, -1, "public, watched");

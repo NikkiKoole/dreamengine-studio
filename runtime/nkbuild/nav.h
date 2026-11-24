@@ -41,6 +41,7 @@ enum {
     NK_FURN_TOILET, NK_FURN_TABLE, NK_FURN_TAP, NK_FURN_HEAT_GRATE, NK_FURN_FIRE_BARREL,
     NK_FURN_SINK, NK_FURN_DOUBLE_BED, NK_FURN_FRIDGE, NK_FURN_DESK, NK_FURN_SHELF, NK_FURN_SOFA, NK_FURN_TILL,   // navkit 2e16c42e
     NK_FURN_BATH, NK_FURN_SHOWER,   // navkit 6861df82
+    NK_FURN_PIT_LATRINE,            // navkit 85b7da33 (survival: CAP_TOILET, comfort 1)
     NK_FURN_TYPE_COUNT
 };
 // ---------- mirror: navkit src/simulation/rooms.h RoomType (what its room detector calls a room; check.h) ----------
@@ -209,7 +210,7 @@ static const char *nk_mat_name(int m) {
 }
 static const char *nk_furn_name(int f) {
     static const char *n[] = { "-","leaf pile","grass pile","plank bed","chair","toilet","table","tap","heat grate","fire barrel",
-        "sink","double bed","fridge","desk","shelf","sofa","till","bath","shower" };
+        "sink","double bed","fridge","desk","shelf","sofa","till","bath","shower","pit latrine" };
     static const char *p[] = { "WARDROBE","TV",
         "BIKE_RACK","MAILBOX","CRATE","OVEN","FRYER","CHECKOUT","BELT","CHILLER","CART_BAY",
         "BOTTLE_MACHINE","BEER_TAP","LOCKER","SEWING_MACHINE","CUTTING_TABLE","IRON","CLOTHES_RACK","MATTRESS","TENT","CAR","CAMP_STOVE","POWER_POST","INTAKE_DESK","TEA_URN","TICKET_MACHINE","BENCH","BIN","DEPARTURES","WELL","ALTAR","TROUGH","PORTER_DESK","COUCH","HOSPITAL_BED","OP_TABLE","SPIRITS_CABINET","SAFE","DJ_BOOTH","BAR_COUNTER","STREET_LAMP","BENCH_ARMRESTS","BUS_STOP_SIGN","GAMING_TABLE","SLOT_MACHINE","OBSERVER_POST","MILK_TANK","PUMP","CULVERT","FEED_SILO","CADAVER_BIN","MANURE_OUTLET","HOOK_RAIL","STUNNER","SCALD_TANK","DEHAIRER","VET_STAND","WELFARE_CAMERA","GROW_GUTTER","HEAT_PIPE","GROW_LAMP","CHP_BOILER","HEAT_BUFFER" };
@@ -262,7 +263,21 @@ typedef struct {
     uint8_t water;       // navkit water level 0..7 (WATER_MAX_LEVEL) standing in this cell: a moat
     uint8_t farm;        // a field (navkit FarmCell): NB_TILLED + the crop sown (NK_CROP_*). On open ground at z 0
                          // (no NB_FLOOR) floorMat names the SOIL below (navkit's natural wall underneath; 0 = dirt)
+    uint8_t pipe;        // PROPOSED: navkit's future pipeGrid byte (NKP_PIPE_*), design/nk-plumbing.md
 } NbCell;
+// the pipe byte (proposed to navkit 2026-11-24, flexible). FLOOR bits sit on the cell standing on that floor (z 0: the crawl space). Pipes of one network connect to their 4 neighbours in
+// the same storey; STACK cells also connect up and down. A fixture is on a network if its own cell's floor or a
+// neighbouring wall cell carries that network's bit.
+enum {
+    NKP_PIPE_FLOOR_SUPPLY = 1 << 0, NKP_PIPE_FLOOR_DRAIN = 1 << 1,   // in this cell's floor (at z 0: the crawl space)
+    NKP_PIPE_WALL_SUPPLY  = 1 << 2, NKP_PIPE_WALL_DRAIN  = 1 << 3,   // in this wall cell
+    NKP_PIPE_STACK        = 1 << 4,   // the wall pipes here also run to the STACK cell above and below
+    NKP_PIPE_END          = 1 << 5,   // meets the outside: supply = an intake (the main), drain = an outlet (the sewer)
+    NKP_PIPE_VALVE        = 1 << 6,   // a stopcock on the branches leaving this cell (a stack runs on through it)
+    NKP_PIPE_VALVE_CLOSED = 1 << 7,   // ... and it is shut (state, for navkit's sim; generators lay them open)
+};
+#define NKP_PIPE_SUPPLY (NKP_PIPE_FLOOR_SUPPLY | NKP_PIPE_WALL_SUPPLY)
+#define NKP_PIPE_DRAIN  (NKP_PIPE_FLOOR_DRAIN | NKP_PIPE_WALL_DRAIN)
 #define NB_TILLED 0x80
 
 enum { NB_FURN, NB_WS, NB_ANIMAL };   // NB_ANIMAL: a spawn point, type = NK_ANIMAL_* (navkit's animals are movers, not furniture)

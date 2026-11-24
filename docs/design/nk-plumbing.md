@@ -1,7 +1,8 @@
 # Plumbing: pipes in the floors, the walls and the stacks
 
-STATUS: PROPOSAL (2026-11-24). The architecture half of water for the nk-build and nk-land generators: where pipes run, and the rules
-that makes buildings obey. Nothing is built yet. The life half (supply failing, frozen pipes, floods) is navkit's, later.
+STATUS: BUILDING (2026-11-24). The architecture half of water for the nk-build and nk-land generators: where pipes run, and the rules
+that makes buildings obey. Built so far: the pipe byte, the norms (`runtime/nkbuild/plumb.h`), the portiekflat laying its pipes,
+the bench's pipes view (TAB). The life half (supply failing, frozen pipes, floods) is navkit's, later.
 
 Today a sink, a toilet, a bath or a shower works wherever it stands: navkit's tap gives "clean water without end (no plumbing yet)",
 and our generators place fixtures anywhere a room has space. Real buildings aren't planned like that. Drains need fall and run
@@ -31,7 +32,8 @@ double the building. Three places instead, none of which costs a cell:
 taken) but as a layer of its own, `pipeGrid`, one byte per cell. A layer is one `LAYER_DEF` row in grid_layers.c; untouched
 pages cost no memory and saves run-length code each layer, so a mostly empty pipe layer is nearly free (one save bump, older
 saves have no pipes). The byte has room for supply-in-floor, drain-in-floor, supply-in-wall, drain-in-wall and stack, with
-bits to spare. A floor pipe's bits sit on the cell whose floor it is in: the cell at z with `HAS_FLOOR`, or the solid cell below.
+bits to spare. A floor pipe's bits always sit on the cell standing on that floor (the cell at z, z 0 included for the crawl space), so each floor
+pipe has exactly one cell.
 
 **The ground floor is the exception that reads as "one level below".** Dutch houses have a crawl space (kruipruimte) under the
 ground floor, and that's where the pipes and the sewer connection run. It's the same floor layer at z 0, read as the crawl space,
@@ -112,17 +114,54 @@ Sources: [NTR 3216 changes (Techniek Nederland)](https://technieknederland.nl/me
 [KWR: pressure zones in urban areas](https://api.kwrwater.nl//uploads/2016/12/Mededeling-035-Drukzones-in-stedelijke-gebieden.pdf),
 [klusidee forum: toilet drain size](https://www.klusidee.nl/Forum/topic/toilet-minimale-afvoerdikte.77520).
 
+## The pipe byte (as built, proposed to navkit, flexible)
+
+`NbCell.pipe` in `runtime/nkbuild/nav.h`, mirroring navkit's future `pipeGrid`:
+
+| bit | name | meaning |
+|---|---|---|
+| 0 | FLOOR_SUPPLY | a supply pipe in this cell's floor |
+| 1 | FLOOR_DRAIN | a drain in this cell's floor |
+| 2 | WALL_SUPPLY | a supply pipe in this wall cell |
+| 3 | WALL_DRAIN | a drain in this wall cell |
+| 4 | STACK | this wall cell's pipes also run to the STACK cell above and below |
+| 5 | END | meets the outside: with supply an intake (the main, a barrel, a tank), with drain an outlet (the sewer, a cesspit) |
+| 6 | VALVE | a stopcock on the branches leaving this cell; a stack runs on through it |
+| 7 | VALVE_CLOSED | that stopcock is shut (state: generators lay them open) |
+
+Connection rule (RimWorld conduits): pipes of one network connect to their 4 neighbours in the same storey, and STACK cells also
+up and down. A fixture is on a network if its own cell's floor or a neighbouring wall cell carries it. The booster pump stays
+furniture (a machine). navkit-46 agreed the byte and the rule (2026-11-24); its survival toilet ladder (latrine, dry toilet, bucket
+flush, piped flush) will use the same layer, so a hut and a block of flats share one pipe system.
+
+## The portiekflat (first)
+
+Every flat column gets one stack, in the wall between its bathroom and its WC, straight up through every storey: the flat planner
+gives every storey the same layout (a flat's width and bedrooms fix it), so the wet rooms stack by themselves. At the stack's foot
+the street connection (END); on every storey a VALVE on the stack where that flat branches off. From every sink, tap, bath and toilet
+the shortest floor run to the stack, inside the flat's own front band. One rule changed the plan: the kitchen tap goes on the wet
+wall (the free kitchen spot nearest the stack). Before, it stood anywhere along the kitchen wall, up to 10 m of drain from the stack,
+and failed the fall norm in 199 of 200 builds; now 200 of 200 pass every norm. The sabotage test breaks each norm in turn: a tap's
+pipe taken out, a toilet moved to the far end of the kitchen, a window where the stack runs, the stack cut from the sewer, a drain
+run on under the next flat's floor, a stopcock left out (and a shut stopcock cuts that flat's water, as it should).
+
+Stacked wet rooms is not a norm of its own: the fall norm (every fixture a few metres from a stack) and the stacks norm (a stack
+runs unbroken to the ground) together force it.
+
 ## Open questions
+
+- An intake needs a water source (navkit-46): in the survival game the intake reads the water sim (a barrel, a tank, a river).
+  For the city the source is the main, which navkit has no representation for yet: a "main" furniture or an END that counts as
+  an endless source, like today's tap? An "intake with no water" norm on our side waits for that answer.
+- Pressure: the booster norm waits for the first building tall enough (the slab), and for a real threshold.
 
 - Does a pipe in a floor block anything (a hatch, a ladder through that floor)? Probably not at this scale.
 - Should hot water be a third network (a boiler per flat, or district heating in the microrayon)? It would make the boiler a
   fixture with a place, which the kassen already has.
-- How visible should pipes be in the bench: a view of its own, or drawn over the plan in the existing overlays?
 
 ## Next
 
-1. Agree this model (this doc).
-2. Proposed vocabulary in nav.h: a pipe byte per cell mirroring navkit's future `pipeGrid` (floor and wall bits for supply and
-   drain, the stack bit), the stopcock and the booster as furniture.
-3. Lay pipes in one generator first, the portiekflat (stacked bathrooms, one stack per staircase), with the norms and their sabotage tests.
-4. Then every generator, the pipes view on the bench, and the wishlist counting it.
+1. ~~Agree this model.~~ ~~The pipe byte in nav.h.~~ ~~The portiekflat, the norms, the sabotage test, the pipes view, the wishlist.~~ (2026-11-24)
+2. The next generators: the galerijflat (same flat planner, one stack per flat on the gallery side), then the row houses
+   (a stack in the back wall, the crawl space), then the slab (a booster).
+3. Every generator that lays pipes is judged; one that doesn't isn't (yet), so the rest of the catalogue stays as it is until its turn.

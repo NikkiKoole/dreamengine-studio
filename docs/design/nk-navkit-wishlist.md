@@ -33,6 +33,14 @@ A cell navkit has no CellType for.
 |---|---|---|---|
 | **TURNSTILE** | 2 of 46 | 2 (supermarket) | supermarket, station |
 
+## Grid layers
+
+A per-cell layer navkit has no grid for (counted in cells).
+
+| | building kinds | most in one build | used by |
+|---|---|---|---|
+| **PIPES (pipeGrid)** | 2 of 46 | 262 (portiekflat) | portiekflat, squatted portiekflat |
+
 ## Furniture
 
 A thing navkit has no FurnitureType for.

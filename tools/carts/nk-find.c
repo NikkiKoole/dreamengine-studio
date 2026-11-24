@@ -10,8 +10,8 @@
   "lineage": "NavKit UI sketch 10 (docs/design/navkit-ui-sketches.md), briefed by navkit-3a; grows nk-dev's / palette. Tables shaped like NavKit's items (city-1999 inventory: hands, back, pockets, litres, kg), settings (src/core/settings.c), console commands (src/ui/console.c) and scenarios; shared fake world in runtime/nkdesign/world.h",
   "description": {
     "summary": "NavKit keeps growing tables (items, ~170 settings, commands, scenarios) and none of them should need hand-made UI. nk-dev's / palette reaches every row, but only if you know a name. Can one GENERATED palette stay discoverable for someone who was never told about / ? Three ways in, switchable: A bare search, B search + a browse tree, C right-click context.",
-    "detail": "Every row of every table is one entry with a path (Items/Containers/Backpack, Settings/Simulation/Fire/spread chance, Commands/for a bin/empty bin, World/Bins/by the house/Empty Can), and each variant is just a different view of that one list. A: / or the find button, type to filter (nk-dev). B: opened empty, the same list is a tree with Recent and Pinned on top; typing turns it into search, with synonyms and did-you-mean. C: B plus right-click on a person, bin or place opens the palette filtered to what applies there; hover hints say so. Picking an item makes it a brush: click the ground to drop it, click a person and it goes where it fits (a backpack on the back, a jacket on the body, a can into the backpack, a pocket or a hand). A command that needs a target (empty a bin, heal a person) becomes a brush too. The four test tasks are tracked per variant: found or not, how (typed / browsed / right-clicked) and in how many seconds. BUILD NOTES (before play): (1) context costs no UI: a row's context comes from data it already has (a setting's group path, a command's argument type), so a new table row shows up in all three variants untouched. (2) World objects are rows too (a bin's contents, what a person carries), so 'what's in the bin' is a search. (3) A command with an argument is a brush, the same gesture as an item. Not played yet.",
-    "controls": "1 / 2 / 3 or the A B C chips: variant (resets the world) · / or the find button: the palette (type, Up/Down, Enter, Left/Right on a header or a value, + pins, Esc) · click an item row: it becomes a brush, click the ground or a person · right-click: put the brush away (A, B: take the last thing off a person; C: what applies here) · click a person: their card (click a thing on it to take it off) · TASKS chip: the four test tasks and what each variant found"
+    "detail": "Every row of every table is one entry with a path (Items/Containers/Backpack, Settings/Simulation/Fire/spread chance, Commands/for a bin/empty bin, World/Bins/by the house/Empty Can), and each variant is just a different view of that one list. A: / or the find button, type to filter (nk-dev). B: opened empty, the same list is a tree with Recent and Pinned on top; typing turns it into search, with synonyms and did-you-mean. C: B plus right-click on a person, bin or place opens the palette filtered to what applies there; hover hints say so. Picking an item makes it a brush: click the ground to drop it, click a person and it goes where it fits (a backpack on the back, a jacket on the body, a can into the backpack, a pocket or a hand). A command that needs a target (empty a bin, heal a person) becomes a brush too. Commands with an ARGUMENT (NavKit's slider-plus-button UI, like spawn N movers) get their control from the argument's spec: a slider for a number, a < chooser > for a list. The value is remembered (Recent says 'spawn movers 5'), + pins it as your own button on screen, and a command brush carries its value on the cursor (x5) with the wheel changing it. The four test tasks are tracked per variant: found or not, how (typed / browsed / right-clicked) and in how many seconds. BUILD NOTES (before play): (1) context costs no UI: a row's context comes from data it already has (a setting's group path, a command's argument type), so a new table row shows up in all three variants untouched. (2) World objects are rows too (a bin's contents, what a person carries), so 'what's in the bin' is a search. (3) A command with an argument is a brush, the same gesture as an item. (4) The slider-plus-button is a command with an argument: generated from the spec, remembered, and pinned with its value it becomes a button you made yourself, next to the pinned settings' sliders. Not played yet.",
+    "controls": "1 / 2 / 3 or the A B C chips: variant (resets the world) · / or the find button: the palette (type, Up/Down, Enter, Left/Right on a header or a value, + pins, Esc) · click an item row: it becomes a brush, click the ground or a person · right-click: put the brush away (A, B: take the last thing off a person; C: what applies here) · click a person: their card (click a thing on it to take it off) · a command's slider or < chooser >: Left/Right or drag, then run; + pins it (with its value) as a button · a command brush: the wheel changes its number · TASKS chip: the four test tasks and what each variant found"
   },
   "todo": ["play it cold: each variant, the four tasks, note found / how; then write the findings back to navkit-3a"]
 }
@@ -131,24 +131,32 @@ static float setv[NSET];
 // commands: NavKit's console shape (name + help), plus the argument type the command takes
 enum { TG_NONE, TG_PERSON, TG_BIN, TG_CELL };
 static const char *TG_GROUP[4] = {"anywhere", "for a person", "for a bin", "for a place"};
-typedef struct { const char *name; int arg; const char *help, *syn; } CmdDef;
+// a command's ARGUMENT (NavKit's console: "spawn <n>") is data too: an int range or a list of choices.
+// The palette draws the control from it (a slider, a < chooser >), so a new command costs no UI work.
+enum { VA_NONE, VA_INT, VA_CHOICE };
+static const char *const SEASONS[] = {"spring", "summer", "autumn", "winter"};
+typedef struct { const char *name; int arg; const char *help, *syn; int vtype, vlo, vhi, vdef; const char *unit; const char *const *choice; } CmdDef;
 static const CmdDef CMD[] = {
     {"rain",            TG_NONE,   "start or stop the rain", "weather storm wet"},
     {"weather storm",   TG_NONE,   "rain and strong wind", "rain wind"},
-    {"season winter",   TG_NONE,   "ambient -8", "cold snow"},
-    {"season summer",   TG_NONE,   "ambient 30, dry", "warm hot"},
+    {"season",          TG_NONE,   "spring, summer, autumn or winter", "winter summer cold warm snow", VA_CHOICE, 0, 3, 1, "", SEASONS},
     {"clear fire",      TG_NONE,   "put out every fire", "extinguish"},
     {"reset world",     TG_NONE,   "start over", "restart"},
     {"heal",            TG_PERSON, "all needs back to full", "fix"},
     {"send home",       TG_PERSON, "walk to the house", "go"},
     {"drop everything", TG_PERSON, "everything carried falls to the ground", "empty clear"},
     {"empty bin",       TG_BIN,    "the bin men take everything", "clear rubbish trash"},
-    {"spawn trash",     TG_BIN,    "a few things thrown in", "rubbish litter"},
-    {"light fire",      TG_CELL,   "set this spot alight", "burn"},
-    {"spawn mover",     TG_CELL,   "a new person here", "person people add"},
+    {"spawn trash",     TG_BIN,    "things thrown in", "rubbish litter", VA_INT, 1, 10, 3, "things"},
+    {"light fire",      TG_CELL,   "set this spot alight", "burn", VA_INT, 0, 4, 0, "radius"},
+    {"spawn movers",    TG_CELL,   "new people here", "person people add mover", VA_INT, 1, 10, 3, "people"},
 };
 #define NCMD ((int)(sizeof CMD / sizeof CMD[0]))
-enum { CMD_RAIN, CMD_STORM, CMD_WINTER, CMD_SUMMER, CMD_CLEARFIRE, CMD_RESET, CMD_HEAL, CMD_HOME, CMD_DROP, CMD_EMPTY, CMD_TRASH, CMD_LIGHT, CMD_SPAWN };
+enum { CMD_RAIN, CMD_STORM, CMD_SEASON, CMD_CLEARFIRE, CMD_RESET, CMD_HEAL, CMD_HOME, CMD_DROP, CMD_EMPTY, CMD_TRASH, CMD_LIGHT, CMD_SPAWN };
+static int cmdv[16];   // each command's argument: the last value used (remembered)
+static const char *cmd_val(int c, int v, char *b, int n) {
+    if (CMD[c].vtype == VA_CHOICE) return CMD[c].choice[v];
+    snprintf(b, n, "%d", v); return b;
+}
 
 typedef struct { const char *name, *desc; } ScenDef;
 static const ScenDef SCEN[] = {
@@ -275,8 +283,7 @@ static void run_cmd(int c, int target, int tx, int ty, int how) {
     switch (c) {
     case CMD_RAIN: raining = !raining; SAY(raining ? "it rains" : "the rain stops"); if (raining) task_done(3, how); break;
     case CMD_STORM: raining = true; setv[13] = 1.6f; SAY("a storm"); task_done(3, how); break;
-    case CMD_WINTER: setv[15] = -8; SAY("winter"); break;
-    case CMD_SUMMER: setv[15] = 30; raining = false; SAY("summer"); break;
+    case CMD_SEASON: { static const float amb[4] = {12, 30, 10, -8}; setv[15] = amb[cmdv[c]]; if (cmdv[c] == 1) raining = false; SAY("%s", SEASONS[cmdv[c]]); } break;
     case CMD_CLEARFIRE: memset(fire, 0, sizeof fire); SAY("every fire out"); break;
     case CMD_RESET: world_reset(); SAY("world reset"); break;
     case CMD_HEAL: for (int n = 0; n < NKN_COUNT; n++) nk_people[target].need[n] = 1; SAY("%s healed", nk_people[target].name); break;
@@ -287,30 +294,39 @@ static void run_cmd(int c, int target, int tx, int ty, int how) {
         SAY("bin %s emptied (%d things)", bins[target].name, n);
         if (binSeen[target]) task_done(2, how); else SAY("bin emptied (you never looked inside)");
     } break;
-    case CMD_TRASH: bin_trash(target, 3); SAY("trash in the bin %s", bins[target].name); break;
-    case CMD_LIGHT: fire[ty][tx] = 1; SAY("fire lit"); break;
-    case CMD_SPAWN: if (nk_np < NK_MAXP && nk_walkable(tx, ty)) {
-        NkPerson *p = &nk_people[nk_np]; *p = (NkPerson){0};
-        p->name = NK_NAMES[nk_np]; p->shirt = NK_SHIRTS[nk_np % 8]; p->hair = NK_HAIRS[(nk_np * 3) % 4];
-        p->x = tx + 0.5f; p->y = ty + 0.5f; p->goal_need = -1; p->t = 1;
-        for (int k = 0; k < NKN_COUNT; k++) { p->need[k] = 0.8f; p->rate[k] = 0.01f; }
-        SAY("%s arrives", p->name); nk_np++; } break;
+    case CMD_TRASH: bin_trash(target, cmdv[c]); SAY("%d things in the bin %s", cmdv[c], bins[target].name); break;
+    case CMD_LIGHT: { int r = cmdv[c], n = 0;
+        for (int y = ty - r; y <= ty + r; y++) for (int x = tx - r; x <= tx + r; x++)
+            if (nk_in(x, y) && (x - tx) * (x - tx) + (y - ty) * (y - ty) <= r * r) { fire[y][x] = 1; n++; }
+        SAY("fire lit (%d tiles)", n); } break;
+    case CMD_SPAWN: { int want = cmdv[c], got = 0;   // around the spot, nearest first
+        for (int r = 0; r <= 4 && got < want; r++) for (int y = ty - r; y <= ty + r && got < want; y++) for (int x = tx - r; x <= tx + r && got < want; x++) {
+            if (max(abs(x - tx), abs(y - ty)) != r || !nk_walkable(x, y) || nk_np >= NK_MAXP) continue;
+            bool taken = false; for (int i = 0; i < nk_np; i++) taken |= (int)nk_people[i].x == x && (int)nk_people[i].y == y; if (taken) continue;
+            NkPerson *p = &nk_people[nk_np]; *p = (NkPerson){0};
+            p->name = NK_NAMES[nk_np]; p->shirt = NK_SHIRTS[nk_np % 8]; p->hair = NK_HAIRS[(nk_np * 3) % 4];
+            p->x = x + 0.5f; p->y = y + 0.5f; p->goal_need = -1; p->t = 1;
+            for (int k = 0; k < NKN_COUNT; k++) { p->need[k] = 0.8f; p->rate[k] = 0.01f; }
+            nk_np++; got++;
+        }
+        if (got < want) SAY("%d arrive (room for %d people in all)", got, NK_MAXP); else SAY("%d arrive", got); } break;
     }
 }
 
 // ================================================================= the palette ====================
 // every row of every table as one ENTRY with a path; the views (search, tree, context) all read it
 enum { K_HEAD, K_ITEM, K_SET, K_CMD, K_SCEN, K_HELD, K_BINIT, K_MEAN, K_NOTE };
-typedef struct { char path[64]; int kind, idx; } Ent;
+typedef struct { char path[64]; int kind, idx, val; } Ent;
 static Ent ents[MAXI + 128]; static int nents;
-typedef struct { int kind, idx, depth; char label[44]; char path[64]; int count, open; } Row;
+typedef struct { int kind, idx, val, depth; char label[44]; char path[64]; int count, open; } Row;
 static Row rows[600]; static int nrows;
 
 static bool pal_open; static char query[32]; static int qlen, psel, pscroll;
 static int ctx = TG_NONE, ctxi, ctxx, ctxy;   // the palette's context (C): a person, a bin, a cell
 static char toggled[96][64]; static int ntog;
-static int recent[6][2], nrecent;
-static int pins[5], npins;
+typedef struct { int kind, idx, val; } Ref;   // a row remembered (Recent) or pinned: a setting, or a command with its argument
+static Ref recent[6]; static int nrecent;
+static Ref pins[6]; static int npins;
 static int lmx, lmy;
 static char mean[24];                         // did-you-mean suggestion
 
@@ -322,7 +338,8 @@ static void toggle(const char *p) {
 static bool def_open(const char *p) { return (p[0] == '@' && strncmp(p, "@Give", 5) && strncmp(p, "@Put", 4)) || !strcmp(p, "Recent") || !strcmp(p, "Pinned"); }
 static bool is_open(const char *p) { return def_open(p) != is_toggled(p); }
 
-static void ent(const char *path, int kind, int idx) { if (nents < (int)(sizeof ents / sizeof ents[0])) { snprintf(ents[nents].path, 64, "%s", path); ents[nents].kind = kind; ents[nents++].idx = idx; } }
+static void entv(const char *path, int kind, int idx, int val) { if (nents < (int)(sizeof ents / sizeof ents[0])) { snprintf(ents[nents].path, 64, "%s", path); ents[nents].kind = kind; ents[nents].idx = idx; ents[nents++].val = val; } }
+static void ent(const char *path, int kind, int idx) { entv(path, kind, idx, -1); }
 static void add_items(const char *base) { char p[64]; for (int i = 0; i < NITEM; i++) { snprintf(p, 64, "%s/%s", base, CAT_NAME[ITEM[i].cat]); ent(p, K_ITEM, i); } }
 static void add_held(const char *base, int person) {
     for (int i = 0; i < MAXI; i++) if (inst[i].loc != L_NONE && holder(i) == person) ent(base, K_HELD, i);
@@ -355,8 +372,8 @@ static void build_ents(void) {
         return;
     }
     if (variant != V_A) {
-        for (int r = 0; r < nrecent; r++) ent("Recent", recent[r][0], recent[r][1]);
-        for (int k = 0; k < npins; k++) ent("Pinned", K_SET, pins[k]);
+        for (int r = 0; r < nrecent; r++) entv("Recent", recent[r].kind, recent[r].idx, recent[r].val);
+        for (int k = 0; k < npins; k++) entv("Pinned", pins[k].kind, pins[k].idx, pins[k].val);
     }
     add_items("Items");
     for (int s = 0; s < NSET; s++) { snprintf(p, 64, "Settings/%s", SET[s].group); ent(p, K_SET, s); }
@@ -365,7 +382,8 @@ static void build_ents(void) {
     for (int b = 0; b < NBIN; b++) { snprintf(p, 64, "World/Bins/%s", bins[b].name); add_bin(p, b); }
     for (int i = 0; i < nk_np; i++) { snprintf(p, 64, "World/People/%s", nk_people[i].name); add_held(p, i); }
 }
-static const char *ent_label(int kind, int idx, char *buf, int n) {
+static const char *ent_label(int kind, int idx, int val, char *buf, int n) {
+    if (kind == K_CMD && val >= 0) { char v[12]; snprintf(buf, n, "%s %s", CMD[idx].name, cmd_val(idx, val, v, sizeof v)); return buf; }
     switch (kind) {
     case K_ITEM: return ITEM[idx].name;
     case K_SET: return SET[idx].name;
@@ -382,7 +400,7 @@ static const char *ent_label(int kind, int idx, char *buf, int n) {
 }
 // the text a search looks in: the path's words + the label (+ synonyms and help in B and C)
 static void ent_text(const Ent *e, char *t, int n) {
-    char lb[48]; int k = snprintf(t, n, "%s %s", e->path, ent_label(e->kind, e->idx, lb, sizeof lb));
+    char lb[48]; int k = snprintf(t, n, "%s %s", e->path, ent_label(e->kind, e->idx, e->val, lb, sizeof lb));
     if (variant == V_A) return;
     const char *syn = e->kind == K_ITEM ? ITEM[e->idx].syn : e->kind == K_SET ? SET[e->idx].syn : e->kind == K_CMD ? CMD[e->idx].syn : e->kind == K_SCEN ? SCEN[e->idx].desc : "";
     const char *help = e->kind == K_SET ? SET[e->idx].help : e->kind == K_CMD ? CMD[e->idx].help : "";
@@ -417,7 +435,7 @@ static int edist(const char *a, int na, const char *b, int nb) {   // Levenshtei
 static void did_you_mean(void) {     // the nearest word of any label to the typed word
     mean[0] = 0; int best = 3;
     for (int e = 0; e < nents; e++) {
-        char lb[48]; const char *l = ent_label(ents[e].kind, ents[e].idx, lb, sizeof lb);
+        char lb[48]; const char *l = ent_label(ents[e].kind, ents[e].idx, ents[e].val, lb, sizeof lb);
         for (int i = 0; l[i]; ) {
             while (l[i] == ' ' || l[i] == '(') i++;
             int j = i; while (l[j] && l[j] != ' ' && l[j] != '(' && l[j] != ')') j++;
@@ -428,7 +446,7 @@ static void did_you_mean(void) {     // the nearest word of any label to the typ
 }
 static void add_row(int kind, int idx, int depth, const char *label, const char *path, int count, int open) {
     if (nrows >= 600) return;
-    Row *r = &rows[nrows++]; r->kind = kind; r->idx = idx; r->depth = depth; r->count = count; r->open = open;
+    Row *r = &rows[nrows++]; r->kind = kind; r->idx = idx; r->val = -1; r->depth = depth; r->count = count; r->open = open;
     snprintf(r->label, sizeof r->label, "%s", label); snprintf(r->path, sizeof r->path, "%s", path ? path : "");
 }
 static int nseg(const char *p) { int n = 1; for (int i = 0; p[i]; i++) n += p[i] == '/'; return n; }
@@ -438,7 +456,7 @@ static void build_rows(void) {
     build_ents(); nrows = 0;
     if (qlen || variant == V_A) {            // search (A always: a flat list, as nk-dev)
         for (int e = 0; e < nents; e++) if ((!qlen || matches(&ents[e])) && strcmp(ents[e].path, "Recent") && strcmp(ents[e].path, "Pinned")) {
-            char lb[48]; add_row(ents[e].kind, ents[e].idx, 0, ent_label(ents[e].kind, ents[e].idx, lb, sizeof lb), ents[e].path, 0, 0); }
+            char lb[48]; add_row(ents[e].kind, ents[e].idx, 0, ent_label(ents[e].kind, ents[e].idx, ents[e].val, lb, sizeof lb), ents[e].path, 0, 0); rows[nrows - 1].val = ents[e].val; }
         if (variant != V_A && qlen) {   // forgiving search ranks: the name IS the query, starts with it, has it, then the rest
             int score[600]; for (int k = 0; k < nrows; k++) { const char *l = rows[k].label; int n = (int)strlen(l);
                 score[k] = (n == qlen && contains(l, query, qlen)) ? 0 : contains(l, query, qlen) ? (lower(l[0]) == lower(query[0]) ? 1 : 2) : 3; }
@@ -464,7 +482,7 @@ static void build_rows(void) {
             const char *lab = strrchr(q, '/'); lab = lab ? lab + 1 : q; if (*lab == '@') lab++;
             add_row(K_HEAD, 0, d - 1, lab, q, cnt, is_open(q));
         }
-        if (visible(p)) { char lb[48]; add_row(ents[e].kind, ents[e].idx, n, ent_label(ents[e].kind, ents[e].idx, lb, sizeof lb), p, 0, 0); }
+        if (visible(p)) { char lb[48]; add_row(ents[e].kind, ents[e].idx, n, ent_label(ents[e].kind, ents[e].idx, ents[e].val, lb, sizeof lb), p, 0, 0); rows[nrows - 1].val = ents[e].val; }
     }
 }
 
@@ -478,16 +496,20 @@ static void open_palette(int c, int i, int x, int y) {
     if (c == TG_BIN) binSeen[i] = true;
 }
 static int route(void) { return ctx != TG_NONE ? RT_CONTEXT : qlen ? RT_TYPED : RT_BROWSED; }
-static void remember(int kind, int idx) {
+static void remember(int kind, int idx, int val) {
     if (variant == V_A) return;
-    for (int r = 0; r < nrecent; r++) if (recent[r][0] == kind && recent[r][1] == idx) { memmove(recent[r], recent[r + 1], sizeof recent[0] * (size_t)(nrecent - r - 1)); nrecent--; break; }
-    memmove(recent[1], recent[0], sizeof recent[0] * 5); recent[0][0] = kind; recent[0][1] = idx; if (nrecent < 6) nrecent++;
+    for (int r = 0; r < nrecent; r++) if (recent[r].kind == kind && recent[r].idx == idx) { memmove(&recent[r], &recent[r + 1], sizeof recent[0] * (size_t)(nrecent - r - 1)); nrecent--; break; }
+    memmove(&recent[1], &recent[0], sizeof recent[0] * 5); recent[0] = (Ref){kind, idx, val}; if (nrecent < 6) nrecent++;
 }
-static bool is_pinned(int s) { for (int k = 0; k < npins; k++) if (pins[k] == s) return true; return false; }
-static void toggle_pin(int s) {
-    for (int k = 0; k < npins; k++) if (pins[k] == s) { memmove(&pins[k], &pins[k + 1], sizeof pins[0] * (size_t)(npins - k - 1)); npins--; return; }
-    if (npins < 5) pins[npins++] = s;
+static int find_pin(int kind, int idx, int val) { for (int k = 0; k < npins; k++) if (pins[k].kind == kind && pins[k].idx == idx && pins[k].val == val) return k; return -1; }
+static bool is_pinned(int s) { return find_pin(K_SET, s, -1) >= 0; }
+static void toggle_pinv(int kind, int idx, int val) {   // a setting pins as a slider, a command (with its argument) as a button
+    int k = find_pin(kind, idx, val);
+    if (k >= 0) { memmove(&pins[k], &pins[k + 1], sizeof pins[0] * (size_t)(npins - k - 1)); npins--; return; }
+    if (npins < 6) pins[npins++] = (Ref){kind, idx, val}; else SAY("six pins at most");
 }
+static void toggle_pin(int s) { toggle_pinv(K_SET, s, -1); }
+static int cmd_pinval(int c) { return CMD[c].vtype ? cmdv[c] : -1; }
 static void set_value(int s, float v, int how) {
     setv[s] = clamp(v, SET[s].lo, SET[s].hi);
     if (s == SET_SPREAD && setv[s] > SET[s].def + 0.01f) task_done(1, how);
@@ -499,16 +521,17 @@ static void activate(const Row *r) {
     case K_MEAN: snprintf(query, sizeof query, "%s", mean); qlen = (int)strlen(query); return;
     case K_NOTE: return;
     case K_ITEM:
-        remember(K_ITEM, r->idx);
+        remember(K_ITEM, r->idx, -1);
         if (ctx == TG_PERSON) { give(ctxi, r->idx); check_backpack(how); pal_open = false; return; }
         if (ctx == TG_CELL) { inst_new(r->idx, L_GROUND, ctxx, ctxy); SAY("%s put down", ITEM[r->idx].name); pal_open = false; return; }
         brush = BR_ITEM; brushi = r->idx; brushHow = how; pal_open = false; return;
     case K_SET:
-        remember(K_SET, r->idx);
+        remember(K_SET, r->idx, -1);
         if (SET[r->idx].type == ST_B) set_value(r->idx, setv[r->idx] > 0.5f ? 0 : 1, how); else toggle_pin(r->idx);
         return;
     case K_CMD:
-        remember(K_CMD, r->idx);
+        if (r->val >= 0) cmdv[r->idx] = r->val;   // a remembered or pinned argument
+        remember(K_CMD, r->idx, cmd_pinval(r->idx));
         if (CMD[r->idx].arg == TG_NONE) { run_cmd(r->idx, 0, 0, 0, how); pal_open = false; return; }
         if (ctx == CMD[r->idx].arg) { run_cmd(r->idx, ctxi, ctxx, ctxy, how); pal_open = false; return; }
         brush = BR_CMD; brushi = r->idx; brushHow = how; pal_open = false; return;
@@ -561,6 +584,7 @@ static const char *tip; static char tipbuf[120];
 static bool tasks_open;
 static void set_variant(int v) {
     variant = v; world_reset(); vclock = 0; nrecent = 0; npins = 0; ntog = 0;
+    for (int c = 0; c < NCMD; c++) cmdv[c] = CMD[c].vdef;
     for (int t = 0; t < NTASK; t++) { res[v][t] = 0; rest[v][t] = 0; }
     brush = BR_NONE; selp = -1; pal_open = false; SAY("%s (the world starts over)", V_NAME[v]);
 }
@@ -625,13 +649,19 @@ void update(void) {
             else if (r->kind == K_HEAD && (keyp(KEY_LEFT) && r->open)) toggle(r->path);
             else if (r->kind == K_SET && SET[r->idx].type == ST_F && (keyp(KEY_LEFT) || keyp(KEY_RIGHT)))
                 set_value(r->idx, setv[r->idx] + (keyp(KEY_RIGHT) ? 1 : -1) * (SET[r->idx].hi - SET[r->idx].lo) / 30, route());
+            else if (r->kind == K_CMD && CMD[r->idx].vtype && r->val < 0 && (keyp(KEY_LEFT) || keyp(KEY_RIGHT))) {
+                const CmdDef *C = &CMD[r->idx]; int v = cmdv[r->idx] + (keyp(KEY_RIGHT) ? 1 : -1);
+                cmdv[r->idx] = C->vtype == VA_CHOICE ? (v + C->vhi + 1) % (C->vhi + 1) : mid(C->vlo, v, C->vhi);
+            }
             if (keyp(KEY_ENTER)) { Row cp = *r; activate(&cp); }
             if (r->kind == K_SET && (keyp('=') || keyp('+'))) toggle_pin(r->idx);
+            if (r->kind == K_CMD && (keyp('=') || keyp('+'))) toggle_pinv(K_CMD, r->idx, r->val >= 0 ? r->val : cmd_pinval(r->idx));
         }
         if (keyp(KEY_ESCAPE)) pal_open = false;
         bool moved = mx != lmx || my != lmy; lmx = mx; lmy = my;
-        static int vdrag = -1, vx0; static float vv0;
+        static int vdrag = -1, vx0, cdrag = -1, cv0; static float vv0;
         if (vdrag >= 0) { set_value(vdrag, vv0 + (mx - vx0) * (SET[vdrag].hi - SET[vdrag].lo) / 100, route()); if (!mouse_down(MOUSE_LEFT)) vdrag = -1; return; }
+        if (cdrag >= 0) { const CmdDef *C = &CMD[cdrag]; cmdv[cdrag] = mid(C->vlo, cv0 + (mx - vx0) * (C->vhi - C->vlo + 1) / 40, C->vhi); if (!mouse_down(MOUSE_LEFT)) cdrag = -1; return; }
         for (int k = 0; k < PROWS && pscroll + k < nrows; k++) {
             int y = prow_y(k);
             if (!point_in_box(mx, my, PALX, y, PALW, RH)) continue;
@@ -639,6 +669,12 @@ void update(void) {
             if (click) {
                 Row cp = rows[pscroll + k];
                 if (cp.kind == K_SET && point_in_box(mx, my, PALX + PALW - 12, y, 12, RH)) toggle_pin(cp.idx);
+                else if (cp.kind == K_CMD && point_in_box(mx, my, PALX + PALW - 12, y, 12, RH)) toggle_pinv(K_CMD, cp.idx, cp.val >= 0 ? cp.val : cmd_pinval(cp.idx));
+                else if (cp.kind == K_CMD && CMD[cp.idx].vtype && cp.val < 0 && mx >= PALX + 148 && mx < PALX + PALW - 38) {   // the argument's control
+                    const CmdDef *C = &CMD[cp.idx];
+                    if (C->vtype == VA_CHOICE) cmdv[cp.idx] = (cmdv[cp.idx] + 1) % (C->vhi + 1);
+                    else { cdrag = cp.idx; vx0 = mx; cv0 = mid(C->vlo, C->vlo + (mx - (PALX + 148)) * (C->vhi - C->vlo + 1) / 40, C->vhi); cmdv[cp.idx] = cv0; }
+                }
                 else if (cp.kind == K_SET && SET[cp.idx].type == ST_F && mx >= PALX + 170) { vdrag = cp.idx; vx0 = mx; vv0 = setv[cp.idx]; }
                 else activate(&cp);
                 return;
@@ -662,8 +698,18 @@ void update(void) {
     if (point_in_box(mx, my, FINDX, 1, 48, 10)) { TIP("find anything: items, settings, commands, scenarios"); if (click) { open_palette(TG_NONE, 0, 0, 0); return; } }
     if (point_in_box(mx, my, TASKX, 1, 34, 10)) { TIP("the four test tasks"); if (click) { tasks_open = !tasks_open; return; } }
     for (int k = 0; k < npins; k++) {
-        int y = TOPH + 2 + k * 9, s = pins[k];
+        int y = TOPH + 2 + k * 9; Ref pk = pins[k];
         if (!point_in_box(mx, my, SCREEN_W - 96, y, 96, 9)) continue;
+        if (pk.kind == K_CMD) {
+            const CmdDef *C = &CMD[pk.idx];
+            TIP("%s%s | x: unpin", C->help, C->arg != TG_NONE ? (C->arg == TG_PERSON ? ", then click a person" : C->arg == TG_BIN ? ", then click a bin" : ", then click a place") : "");
+            if (click) { if (mx >= SCREEN_W - 8) { toggle_pinv(pk.kind, pk.idx, pk.val); return; }
+                if (pk.val >= 0) cmdv[pk.idx] = pk.val;
+                if (C->arg == TG_NONE) run_cmd(pk.idx, 0, 0, 0, RT_DIRECT); else { brush = BR_CMD; brushi = pk.idx; brushHow = RT_DIRECT; }
+                return; }
+            continue;
+        }
+        int s = pk.idx;
         TIP("%s: %s", SET[s].group, SET[s].help);
         if (click) { if (mx >= SCREEN_W - 8) toggle_pin(s); else if (SET[s].type == ST_B) set_value(s, setv[s] > 0.5f ? 0 : 1, RT_DIRECT);
                      else set_value(s, SET[s].lo + (mx - (SCREEN_W - 56)) / 44.0f * (SET[s].hi - SET[s].lo), RT_DIRECT); return; }
@@ -696,8 +742,9 @@ void update(void) {
         return;
     }
     if (brush == BR_CMD) {
-        int a = CMD[brushi].arg;
+        int a = CMD[brushi].arg; const CmdDef *C = &CMD[brushi];
         if (rclick) { brush = BR_NONE; return; }
+        if (C->vtype == VA_INT && mouse_wheel() != 0) cmdv[brushi] = mid(C->vlo, cmdv[brushi] + (mouse_wheel() > 0 ? 1 : -1), C->vhi);
         if (click) {
             if (a == TG_PERSON && p >= 0) { run_cmd(brushi, p, 0, 0, brushHow); brush = BR_NONE; }
             else if (a == TG_BIN && b >= 0) { run_cmd(brushi, b, 0, 0, brushHow); brush = BR_NONE; }
@@ -813,7 +860,7 @@ static void draw_palette(void) {
             print(r->label, ix, y + 2, on ? CLR_WHITE : CLR_LIGHT_GREY);
             if (qlen || variant == V_A) {   // where it lives, faint, on the right (search shows no tree)
                 const char *p = r->path; if (*p == '@') p++;
-                font(FONT_TINY); int w = text_width(p); if (r->kind != K_SET && w < 120) print(p, PALX + PALW - 6 - w, y + 3, CLR_DARK_GREY);
+                font(FONT_TINY); int w = text_width(p); if (r->kind != K_SET && !(r->kind == K_CMD && CMD[r->idx].vtype && r->val < 0) && w < 120) print(p, PALX + PALW - (r->kind == K_CMD ? 40 : 6) - w, y + 3, CLR_DARK_GREY);
             }
             if (r->kind == K_SET) {
                 int bx = PALX + 170; const SetDef *S = &SET[r->idx];
@@ -823,6 +870,21 @@ static void draw_palette(void) {
                     font(FONT_TINY); print(fabs(setv[r->idx]) >= 10 ? str("%.0f", setv[r->idx]) : str("%.2f", setv[r->idx]), bx + 53, y + 3, CLR_WHITE);
                 } else { rectfill(bx, y + 2, 16, 7, setv[r->idx] > 0.5f ? CLR_MEDIUM_GREEN : CLR_DARKER_GREY); font(FONT_TINY); print(setv[r->idx] > 0.5f ? "on" : "off", bx + 2, y + 3, CLR_WHITE); }
                 font(FONT_SMALL); print(is_pinned(r->idx) ? "x" : "+", PALX + PALW - 9, y + 2, is_pinned(r->idx) ? CLR_ORANGE : CLR_DARK_GREY);
+            }
+            if (r->kind == K_CMD) {   // the argument's control (generated from its spec), a run box, the pin
+                const CmdDef *C = &CMD[r->idx]; int bx = PALX + 148;
+                if (C->vtype == VA_INT && r->val < 0) {
+                    float f = (cmdv[r->idx] - C->vlo) / (float)(C->vhi - C->vlo);
+                    rectfill(bx, y + 3, 40, 4, CLR_BROWNISH_BLACK); rectfill(bx, y + 3, (int)(40 * f) + 1, 4, on ? CLR_ORANGE : CLR_DARK_ORANGE);
+                    font(FONT_TINY); print(str("%d %s", cmdv[r->idx], C->unit), bx + 43, y + 3, CLR_WHITE);
+                } else if (C->vtype == VA_CHOICE && r->val < 0) {
+                    font(FONT_TINY); print(str("< %s >", C->choice[cmdv[r->idx]]), bx, y + 3, CLR_WHITE);
+                }
+                int rx = PALX + PALW - 36;
+                rectfill(rx, y + 1, 22, 8, on ? CLR_DARK_ORANGE : CLR_BROWNISH_BLACK);
+                font(FONT_TINY); print(C->arg == TG_NONE || ctx == C->arg ? "run" : "pick", rx + 3, y + 3, on ? CLR_WHITE : CLR_ORANGE);
+                bool pinned = find_pin(K_CMD, r->idx, r->val >= 0 ? r->val : cmd_pinval(r->idx)) >= 0;
+                font(FONT_SMALL); print(pinned ? "x" : "+", PALX + PALW - 9, y + 2, pinned ? CLR_ORANGE : CLR_DARK_GREY);
             }
         } }
     }
@@ -835,11 +897,13 @@ static void draw_palette(void) {
         char b[96];
         if (r->kind == K_ITEM) { snprintf(b, sizeof b, "%s, %s, %.2f L, %.2f kg%s", CAT_NAME[ITEM[r->idx].cat], AT_NAME[ITEM[r->idx].attach], ITEM[r->idx].litres, ITEM[r->idx].kg, ctx == TG_PERSON ? " | Enter: give" : ctx == TG_CELL ? " | Enter: put here" : " | Enter: pick it up as a brush"); h = b; }
         if (r->kind == K_HELD || r->kind == K_BINIT) h = r->kind == K_HELD ? "Enter: take it off" : "Enter: take it out";
-        if (r->kind == K_CMD && CMD[r->idx].arg != TG_NONE && ctx == TG_NONE) { snprintf(b, sizeof b, "%s | then click %s", CMD[r->idx].help, CMD[r->idx].arg == TG_PERSON ? "a person" : CMD[r->idx].arg == TG_BIN ? "a bin" : "a place"); h = b; }
+        if (r->kind == K_CMD) { const CmdDef *C = &CMD[r->idx];
+            snprintf(b, sizeof b, "%s%s", C->help, C->arg != TG_NONE && ctx == TG_NONE ? (C->arg == TG_PERSON ? " | then click a person" : C->arg == TG_BIN ? " | then click a bin" : " | then click a place") : ""); h = b; }
         if (r->kind == K_HEAD) h = r->open ? "Enter / Left: fold" : "Enter / Right: open";
         if (h) print(h, PALX + 4, hy, CLR_LIGHT_YELLOW);
     } else print(qlen ? "nothing matches" : "", PALX + 4, hy, CLR_DARK_GREY);
-    print(str("%d items | %d settings | %d commands | %d scenarios, every row generated", NITEM, NSET, NCMD, NSCEN), PALX + 4, hy + 8, CLR_DARK_GREY);
+    if (nrows && rows[psel].kind == K_CMD) print(CMD[rows[psel].idx].vtype && rows[psel].val < 0 ? "Left/Right or drag: how much | Enter: run | +: pin it as your own button" : "Enter: run | +: pin it as your own button", PALX + 4, hy + 8, CLR_LIGHT_GREY);
+    else print(str("%d items | %d settings | %d commands | %d scenarios, every row generated", NITEM, NSET, NCMD, NSCEN), PALX + 4, hy + 8, CLR_DARK_GREY);
     font(FONT_NORMAL);
 }
 static void draw_tasks(void) {
@@ -880,7 +944,15 @@ static void draw_bars(void) {
     print("/ find", FINDX + 14, 3, CLR_LIGHT_YELLOW);
     // pins (B, C keep them; A pins too, as nk-dev)
     for (int k = 0; k < npins; k++) {
-        int y = TOPH + 2 + k * 9, s = pins[k];
+        int y = TOPH + 2 + k * 9, s = pins[k].idx;
+        if (pins[k].kind == K_CMD) {   // a command pinned with its argument: your own button
+            bool h = point_in_box(mx, my, SCREEN_W - 96, y, 88, 9);
+            rectfill(SCREEN_W - 96, y, 96, 9, CLR_DARKER_BLUE);
+            rectfill(SCREEN_W - 95, y + 1, 86, 7, h ? CLR_DARK_ORANGE : CLR_BROWNISH_BLACK); rect(SCREEN_W - 95, y + 1, 86, 7, CLR_DARK_ORANGE);
+            char lb[48]; font(FONT_TINY); print(ent_label(K_CMD, s, pins[k].val, lb, sizeof lb), SCREEN_W - 92, y + 2, h ? CLR_WHITE : CLR_ORANGE);
+            print("x", SCREEN_W - 6, y + 2, CLR_DARK_GREY);
+            continue;
+        }
         rectfill(SCREEN_W - 96, y, 96, 9, CLR_DARKER_BLUE);
         font(FONT_TINY); print(SET[s].name, SCREEN_W - 94, y + 2, CLR_LIGHT_GREY);
         if (SET[s].type == ST_F) { float f = (setv[s] - SET[s].lo) / (SET[s].hi - SET[s].lo); rectfill(SCREEN_W - 56, y + 3, 44, 3, CLR_BROWNISH_BLACK); rectfill(SCREEN_W - 56, y + 3, (int)(44 * f), 3, CLR_TRUE_BLUE); }
@@ -893,7 +965,8 @@ static void draw_bars(void) {
     if (msgt > 0) print(msg, 3, SCREEN_H - 6, CLR_GREEN);
     else if (tip) print(tip, 3, SCREEN_H - 6, CLR_LIGHT_YELLOW);
     else if (brush == BR_ITEM) print(str("brush: %s | click the ground or a person | right-click: put it away", ITEM[brushi].name), 3, SCREEN_H - 6, CLR_ORANGE);
-    else if (brush == BR_CMD) print(str("%s: click %s | right-click: cancel", CMD[brushi].name, CMD[brushi].arg == TG_PERSON ? "a person" : CMD[brushi].arg == TG_BIN ? "a bin" : "a place"), 3, SCREEN_H - 6, CLR_ORANGE);
+    else if (brush == BR_CMD) { char v[12], lb[48]; const char *nm = CMD[brushi].vtype ? ent_label(K_CMD, brushi, cmdv[brushi], lb, sizeof lb) : CMD[brushi].name; (void)v;
+        print(str("%s: click %s%s | right-click: cancel", nm, CMD[brushi].arg == TG_PERSON ? "a person" : CMD[brushi].arg == TG_BIN ? "a bin" : "a place", CMD[brushi].vtype == VA_INT ? " | wheel: how much" : ""), 3, SCREEN_H - 6, CLR_ORANGE); }
     font(FONT_NORMAL);
 }
 
@@ -906,6 +979,9 @@ void draw(void) {
     draw_tasks();
     draw_palette();
     if (!pal_open && brush == BR_ITEM && on_map()) { item_glyph(brushi, mouse_x() + 4, mouse_y() + 4, 7); cursor_draw(CUR_ARROW); }
-    else if (!pal_open && brush == BR_CMD && on_map()) cursor_draw_tint(CUR_CROSS, CLR_ORANGE);
+    else if (!pal_open && brush == BR_CMD && on_map()) {   // the argument rides on the cursor
+        if (CMD[brushi].vtype == VA_INT) { font(FONT_SMALL); print_outline(str("%s%d", brushi == CMD_LIGHT ? "r" : "x", cmdv[brushi]), mouse_x() + 5, mouse_y() + 4, CLR_ORANGE, CLR_BROWNISH_BLACK); font(FONT_NORMAL); }
+        cursor_draw_tint(CUR_CROSS, CLR_ORANGE);
+    }
     else cursor_draw(CUR_ARROW);
 }

@@ -242,6 +242,10 @@ Briefed by navkit-3a (2026-11-24). Not played yet; these are what building it sh
 - Bare search in table order (A, like nk-dev) puts the Rain Coat above the rain command when you type
   "rain". B and C rank an exact name first, then names that start with the word; with synonyms
   ("faster" finds spread chance, "bag" finds the backpack) and did-you-mean ("rian").
+- NavKit's slider-plus-button controls (spawn N movers) are commands with an argument. The argument's spec
+  (an int range, a list of choices) generates the control on the row, the last value is remembered (Recent
+  shows "spawn movers 5"), and pinning keeps the value: a pinned setting is a slider, a pinned command a
+  button you made yourself. A command brush carries its number on the cursor ("x5"); the wheel changes it.
 - Context alone can't reach everything: "rain" belongs to no object, so in C it still needs `/`.
 - The person card opens on the side away from its person (it first swallowed the click meant for her).
 - Typed text doesn't reach headless script runs (`text_input` reads real key characters), so under

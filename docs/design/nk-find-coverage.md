@@ -70,6 +70,11 @@ the action registry, but its opening code is switched off (`input.c:2336-2378`).
    tooltip says), and derived stats ("fire spread %", balance rates) as read-only rows beside the settings
    they come from.
 
+8. **Draw and Work as one tool** (tried in nk-find, 2026-11-24). NavKit's Draw/Build and Work/Build are two
+   copies of the same ~28 build actions; one registry row per tool with a "how" (now / order) removes the
+   copy, and a game preset decides the player's default (always order). Dig and harvest designations get a
+   "now" for free, the developer's cheat.
+
 ## What stays outside the palette
 
 - Doing the work on the map: area drags, painting, placing. The palette arms a tool; the map does the rest.

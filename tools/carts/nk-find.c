@@ -10,10 +10,10 @@
   "lineage": "NavKit UI sketch 10 (docs/design/navkit-ui-sketches.md), briefed by navkit-3a; grows nk-dev's / palette. Tables shaped like NavKit's items (city-1999 inventory: hands, back, pockets, litres, kg), settings (src/core/settings.c), console commands (src/ui/console.c) and scenarios; shared fake world in runtime/nkdesign/world.h",
   "description": {
     "summary": "NavKit keeps growing tables (items, ~170 settings, commands, scenarios) and none of them should need hand-made UI. nk-dev's / palette reaches every row, but only if you know a name. Can one GENERATED palette stay discoverable for someone who was never told about / ? Three ways in, switchable: A bare search, B search + a browse tree, C right-click context.",
-    "detail": "Every row of every table is one entry with a path (Items/Containers/Backpack, Settings/Simulation/Fire/spread chance, Commands/for a bin/empty bin, World/Bins/by the house/Empty Can), and each variant is just a different view of that one list. A: / or the find button, type to filter (nk-dev). B: opened empty, the same list is a tree with Recent and Pinned on top; typing turns it into search, with synonyms and did-you-mean. C: B plus right-click on a person, bin or place opens the palette filtered to what applies there; hover hints say so. Picking an item makes it a brush: click the ground to drop it, click a person and it goes where it fits (a backpack on the back, a jacket on the body, a can into the backpack, a pocket or a hand). A command that needs a target (empty a bin, heal a person) becomes a brush too. Commands with an ARGUMENT (NavKit's slider-plus-button UI, like spawn N movers) get their control from the argument's spec: a slider for a number, a < chooser > for a list. The value is remembered (Recent says 'spawn movers 5'), + pins it as your own button on screen, and a command brush carries its value on the cursor (x5) with the wheel changing it. The four test tasks are tracked per variant: found or not, how (typed / browsed / right-clicked) and in how many seconds. BUILD NOTES (before play): (1) context costs no UI: a row's context comes from data it already has (a setting's group path, a command's argument type), so a new table row shows up in all three variants untouched. (2) World objects are rows too (a bin's contents, what a person carries), so 'what's in the bin' is a search. (3) A command with an argument is a brush, the same gesture as an item. (5) Tools as rows (NavKit's action registry shape: a path, a hotkey, a gesture, options as arguments): a row ARMS any tool, the option rides on the cursor, left-drag builds, right-drag erases, and the row shows the key so the palette teaches it; a tool pinned with its option is a toolbar button you made. Work tools (chop, mine) mark designations a fake crew works off. (6) Options of any length: a short list is a < chooser > on the row; a long one (the wall's 10 recipes, the workshop's 19 kinds) is a branch of child rows, and every option is findable by search ('kiln', 'plank', 'cob'). While a tool is armed, Tab opens the palette narrowed to its options. So options and NavKit's child actions (its 19 workshop actions under one parent) are the same thing. (4) The slider-plus-button is a command with an argument: generated from the spec, remembered, and pinned with its value it becomes a button you made yourself, next to the pinned settings' sliders. Not played yet.",
-    "controls": "1 / 2 / 3 or the A B C chips: variant (resets the world) · / or the find button: the palette (type, Up/Down, Enter, Left/Right on a header or a value, + pins, Esc) · click an item row: it becomes a brush, click the ground or a person · right-click: put the brush away (A, B: take the last thing off a person; C: what applies here) · click a person: their card (click a thing on it to take it off) · a tool row (or its key: W wall, F floor, O door, U furniture, K workshop, G ground, E plants, X erase, C chop, M mine) arms it: left-drag builds, right-drag erases, 1-9 / R / wheel change its option, Tab lists them all, right-click or its key again puts it away · a command's slider or < chooser >: Left/Right or drag, then run; + pins it (with its value) as a button · a command brush: the wheel changes its number · TASKS chip: the four test tasks and what each variant found"
+    "detail": "Every row of every table is one entry with a path (Items/Containers/Backpack, Settings/Simulation/Fire/spread chance, Commands/for a bin/empty bin, World/Bins/by the house/Empty Can), and each variant is just a different view of that one list. A: / or the find button, type to filter (nk-dev). B: opened empty, the same list is a tree with Recent and Pinned on top; typing turns it into search, with synonyms and did-you-mean. C: B plus right-click on a person, bin or place opens the palette filtered to what applies there; hover hints say so. Picking an item makes it a brush: click the ground to drop it, click a person and it goes where it fits (a backpack on the back, a jacket on the body, a can into the backpack, a pocket or a hand). A command that needs a target (empty a bin, heal a person) becomes a brush too. Commands with an ARGUMENT (NavKit's slider-plus-button UI, like spawn N movers) get their control from the argument's spec: a slider for a number, a < chooser > for a list. The value is remembered (Recent says 'spawn movers 5'), + pins it as your own button on screen, and a command brush carries its value on the cursor (x5) with the wheel changing it. The four test tasks are tracked per variant: found or not, how (typed / browsed / right-clicked) and in how many seconds. BUILD NOTES (before play): (1) context costs no UI: a row's context comes from data it already has (a setting's group path, a command's argument type), so a new table row shows up in all three variants untouched. (2) World objects are rows too (a bin's contents, what a person carries), so 'what's in the bin' is a search. (3) A command with an argument is a brush, the same gesture as an item. (5) Tools as rows (NavKit's action registry shape: a path, a hotkey, a gesture, options as arguments): a row ARMS any tool, the option rides on the cursor, left-drag builds, right-drag erases, and the row shows the key so the palette teaches it; a tool pinned with its option is a toolbar button you made. Work tools (chop, mine) mark designations a fake crew works off. (6) Options of any length: a short list is a < chooser > on the row; a long one (the wall's 10 recipes, the workshop's 19 kinds) is a branch of child rows, and every option is findable by search ('kiln', 'plank', 'cob'). While a tool is armed, Tab opens the palette narrowed to its options. So options and NavKit's child actions (its 19 workshop actions under one parent) are the same thing. (7) One tool, two ways: every tool works NOW (the developer's cheat, NavKit's Draw mode) or as an ORDER (a designation the crew works off, NavKit's Work mode); Q flips it. NavKit keeps two copies of every build tool (Draw/Build and Work/Build), here 'wall' is one row. Ordered builds are ghost blueprints the crew builds tile by tile; dig and harvest (mine, chop, berries, grass, roots, sapling) become marks; ordered remove is deconstruct; and dig and harvest get a NOW too. A 'jobs' count sits in the top bar, and in C right-click on an order gives cancel / do it now / do this first. (4) The slider-plus-button is a command with an argument: generated from the spec, remembered, and pinned with its value it becomes a button you made yourself, next to the pinned settings' sliders. Not played yet.",
+    "controls": "1 / 2 / 3 or the A B C chips: variant (resets the world) · / or the find button: the palette (type, Up/Down, Enter, Left/Right on a header or a value, + pins, Esc) · click an item row: it becomes a brush, click the ground or a person · right-click: put the brush away (A, B: take the last thing off a person; C: what applies here) · click a person: their card (click a thing on it to take it off) · a tool row (or its key: W wall, F floor, O door, U furniture, K workshop, X remove, G ground, E plants, M mine, C chop, B berries, H grass, J roots, P sapling) arms it: left-drag builds, right-drag undoes, Q flips now / order, 1-9 / R / wheel change its option, Tab lists them all, right-click or its key again puts it away · a command's slider or < chooser >: Left/Right or drag, then run; + pins it (with its value) as a button · a command brush: the wheel changes its number · TASKS chip: the four test tasks and what each variant found"
   },
-  "todo": ["the maker prefers B and C over A; scope: find replaces the dev / cheat layer, players get a per-game toolbar", "done: tools as rows with options and hotkeys", "done: long option lists as child rows + Tab on an armed tool", "next: a person's verbs as context rows; the player toolbar per game mode is its own sketch"]
+  "todo": ["the maker prefers B and C over A; scope: find replaces the dev / cheat layer, players get a per-game toolbar", "done: tools as rows with options and hotkeys", "done: long option lists as child rows + Tab on an armed tool", "done: one tool, two ways (now / order), job commands on orders", "next: a person's verbs as context rows; the player toolbar per game mode (always order) is its own sketch"]
 }
 de:meta */
 #include <stdio.h>
@@ -149,9 +149,13 @@ static const CmdDef CMD[] = {
     {"spawn trash",     TG_BIN,    "things thrown in", "rubbish litter", VA_INT, 1, 10, 3, "things"},
     {"light fire",      TG_CELL,   "set this spot alight", "burn", VA_INT, 0, 4, 0, "radius"},
     {"spawn movers",    TG_CELL,   "new people here", "person people add mover", VA_INT, 1, 10, 3, "people"},
+    {"cancel order",    TG_CELL,   "take the order off this tile", "designation remove undo"},
+    {"do it now",       TG_CELL,   "the ordered work happens at once", "instant finish cheat"},
+    {"do this first",   TG_CELL,   "the crew takes it before the rest", "priority urgent first"},
 };
 #define NCMD ((int)(sizeof CMD / sizeof CMD[0]))
-enum { CMD_RAIN, CMD_STORM, CMD_SEASON, CMD_CLEARFIRE, CMD_RESET, CMD_HEAL, CMD_HOME, CMD_DROP, CMD_EMPTY, CMD_TRASH, CMD_LIGHT, CMD_SPAWN };
+enum { CMD_RAIN, CMD_STORM, CMD_SEASON, CMD_CLEARFIRE, CMD_RESET, CMD_HEAL, CMD_HOME, CMD_DROP, CMD_EMPTY, CMD_TRASH, CMD_LIGHT, CMD_SPAWN, CMD_CANCEL, CMD_NOW, CMD_FIRST };
+static bool job_cmd(int c) { return c == CMD_CANCEL || c == CMD_NOW || c == CMD_FIRST; }
 static int cmdv[16];   // each command's argument: the last value used (remembered)
 static const char *cmd_val(int c, int v, char *b, int n) {
     if (CMD[c].vtype == VA_CHOICE) return CMD[c].choice[v];
@@ -268,11 +272,11 @@ static void check_backpack(int how) {
 
 // ================================================================= commands =======================
 static void bin_trash(int b, int n) { for (int k = 0; k < n; k++) inst_new(17 + rnd(5), L_BIN, b, 0); }
-static unsigned char mark[NK_H][NK_W];
+static unsigned char mark[NK_H][NK_W], bopt[NK_H][NK_W], prio[NK_H][NK_W];   // orders: the tool + 1, its option, 'do this first'
 typedef struct { int x, y, kind; } Shop;   // a placed workshop (2x2)
 static Shop shops[48]; static int nshops;
 static void world_reset(void) {
-    nk_world_default(5); memset(mark, 0, sizeof mark); nshops = 0;
+    nk_world_default(5); memset(mark, 0, sizeof mark); memset(prio, 0, sizeof prio); nshops = 0;
     memset(inst, 0, sizeof inst); memset(fire, 0, sizeof fire);
     for (int s = 0; s < NSET; s++) setv[s] = SET[s].def;
     raining = false; seqn = 0;
@@ -282,6 +286,7 @@ static void world_reset(void) {
     lit:;
     memset(binSeen, 0, sizeof binSeen);
 }
+static void tool_do(int t, int x, int y, int o); static bool tool_ok(int t, int x, int y, int o);
 static void run_cmd(int c, int target, int tx, int ty, int how) {
     switch (c) {
     case CMD_RAIN: raining = !raining; SAY(raining ? "it rains" : "the rain stops"); if (raining) task_done(3, how); break;
@@ -297,6 +302,9 @@ static void run_cmd(int c, int target, int tx, int ty, int how) {
         SAY("bin %s emptied (%d things)", bins[target].name, n);
         if (binSeen[target]) task_done(2, how); else SAY("bin emptied (you never looked inside)");
     } break;
+    case CMD_CANCEL: if (mark[ty][tx]) { mark[ty][tx] = 0; prio[ty][tx] = 0; SAY("order cancelled"); } else SAY("no order there"); break;
+    case CMD_NOW: if (mark[ty][tx]) { int t = mark[ty][tx] - 1; mark[ty][tx] = 0; prio[ty][tx] = 0; if (tool_ok(t, tx, ty, bopt[ty][tx])) tool_do(t, tx, ty, bopt[ty][tx]); SAY("done at once"); } else SAY("no order there"); break;
+    case CMD_FIRST: if (mark[ty][tx]) { prio[ty][tx] = 1; SAY("the crew takes it first"); } else SAY("no order there"); break;
     case CMD_TRASH: bin_trash(target, cmdv[c]); SAY("%d things in the bin %s", cmdv[c], bins[target].name); break;
     case CMD_LIGHT: { int r = cmdv[c], n = 0;
         for (int y = ty - r; y <= ty + r; y++) for (int x = tx - r; x <= tx + r; x++)
@@ -317,9 +325,12 @@ static void run_cmd(int c, int target, int tx, int ty, int how) {
 }
 
 // ================================================================= tools ===========================
-// NavKit's action registry shape: a tool has a path (mode / submode), a hotkey (barKey), a gesture, and
-// OPTIONS that are its arguments (material 1-9, recipe R, terrain...). A developer arms ANY tool from the
-// palette; a player's toolbar (per game mode) would be a curated subset of the same table.
+// NavKit's action registry shape: a tool has a path, a hotkey (barKey), a gesture, and OPTIONS that are its
+// arguments (material, recipe, terrain...). A developer arms ANY tool from the palette; a player's toolbar
+// (per game mode) would be a curated subset of the same table.
+// ONE TOOL, TWO WAYS: a tool happens NOW (the developer's cheat: NavKit's Draw mode) or as an ORDER (a
+// designation the crew works off: NavKit's Work mode). NavKit keeps two copies of every build tool
+// (Draw/Build and Work/Build); here it is one row with a "how" that Q flips. Dig and harvest get a NOW too.
 enum { TK_AREA, TK_FILL, TK_CLICK, TK_PAINT };   // drag an outline / drag a filled area / click / paint while held
 // options are a tool's ARGUMENT: any length. Short lists (<= LONGOPT) are a < chooser > on the row; long
 // ones are child rows (browse and search them: "workshop kiln", "brick") and Tab opens them while armed.
@@ -333,51 +344,89 @@ static const int P_GROUND[] = {NKP_GRASS, NKP_DIRT, NKP_SAND, NKP_CLAY, NKP_ROCK
 static const char *const O_PLANT[] = {"tree", "bush"};            static const int P_PLANT[] = {NKP_TREE, NKP_BUSH};
 static const char *const O_WS[] = {"stonecutter", "sawmill", "kiln", "charcoal pit", "hearth", "drying rack", "rope maker", "carpenter", "campfire",
     "ground fire", "butcher", "compost", "quern", "loom", "tanning rack", "tailor", "mud mixer", "stove", "counter"};   // NavKit's WorkshopType
-typedef struct { const char *name, *path; char key; int kind; const char *help, *syn, *optname; int nopt; const char *const *opt; const int *optp; } ToolDef;
+enum { HW_BOTH, HW_NOW };   // which ways a tool works: now or as an order / only now (painting the world is no job)
+typedef struct { const char *name, *path; char key; int kind; const char *help, *syn, *optname; int nopt; const char *const *opt; const int *optp; int hows; } ToolDef;
 static const ToolDef TOOL[] = {
-    {"wall",       "Draw/Build", 'W', TK_AREA,  "drag a room's outline", "build house room", "recipe", 10, O_WALL, P_WALL},
-    {"floor",      "Draw/Build", 'F', TK_FILL,  "drag to floor an area", "build", "material", 2, O_FLOOR, P_FLOOR},
-    {"door",       "Draw/Build", 'O', TK_CLICK, "click a wall to put a door in it", "build entrance", "", 0, 0, 0},
-    {"furniture",  "Draw/Build", 'U', TK_CLICK, "click to place", "stove bed chair cook sleep sit", "recipe", 3, O_FURN, P_FURN},
-    {"workshop",   "Draw/Build", 'K', TK_CLICK, "click to place a 2x2 workshop", "craft station make", "kind", 19, O_WS, 0},
-    {"ground",     "Draw/Paint", 'G', TK_FILL,  "drag to repaint the ground", "terrain soil water pond", "terrain", 6, O_GROUND, P_GROUND},
-    {"plants",     "Draw/Paint", 'E', TK_PAINT, "paint while you hold the button", "tree bush forest grow", "plant", 2, O_PLANT, P_PLANT},
-    {"erase",      "Draw",       'X', TK_FILL,  "drag to clear what's built or growing", "delete remove clear", "", 0, 0, 0},
-    {"chop trees", "Work",       'C', TK_FILL,  "mark trees: the crew chops them, logs drop", "cut wood axe designate", "", 0, 0, 0},
-    {"mine rock",  "Work",       'M', TK_FILL,  "mark rock: the crew digs it out, stones drop", "dig designate stone", "", 0, 0, 0},
+    {"wall",            "Build",   'W', TK_AREA,  "a room's outline", "build house room", "recipe", 10, O_WALL, P_WALL, HW_BOTH},
+    {"floor",           "Build",   'F', TK_FILL,  "floor an area", "build", "material", 2, O_FLOOR, P_FLOOR, HW_BOTH},
+    {"door",            "Build",   'O', TK_CLICK, "put a door in a wall", "build entrance", "", 0, 0, 0, HW_BOTH},
+    {"furniture",       "Build",   'U', TK_CLICK, "a stove, bed or chair", "stove bed chair cook sleep sit", "recipe", 3, O_FURN, P_FURN, HW_BOTH},
+    {"workshop",        "Build",   'K', TK_CLICK, "a 2x2 workshop", "craft station make", "kind", 19, O_WS, 0, HW_BOTH},
+    {"remove",          "Build",   'X', TK_FILL,  "clear what's built or growing (ordered: deconstruct)", "erase delete deconstruct clear demolish", "", 0, 0, 0, HW_BOTH},
+    {"ground",          "Paint",   'G', TK_FILL,  "repaint the ground", "terrain soil water pond", "terrain", 6, O_GROUND, P_GROUND, HW_NOW},
+    {"plants",          "Paint",   'E', TK_PAINT, "trees or bushes while you hold", "tree bush forest grow", "plant", 2, O_PLANT, P_PLANT, HW_NOW},
+    {"mine",            "Dig",     'M', TK_FILL,  "dig out rock, a stone drops", "dig stone quarry rock", "", 0, 0, 0, HW_BOTH},
+    {"chop trees",      "Harvest", 'C', TK_FILL,  "fell trees, a log drops", "cut wood axe lumber", "", 0, 0, 0, HW_BOTH},
+    {"harvest berries", "Harvest", 'B', TK_FILL,  "pick bushes, berries drop", "food pick gather", "", 0, 0, 0, HW_BOTH},
+    {"gather grass",    "Harvest", 'H', TK_FILL,  "cut grass, dirt is left", "hay cut", "", 0, 0, 0, HW_BOTH},
+    {"dig roots",       "Harvest", 'J', TK_FILL,  "dig roots out of the soil", "food forage", "", 0, 0, 0, HW_BOTH},
+    {"plant sapling",   "Harvest", 'P', TK_FILL,  "a tree grows here", "tree grow forest", "", 0, 0, 0, HW_BOTH},
 };
 #define NTOOL ((int)(sizeof TOOL / sizeof TOOL[0]))
-enum { TL_WALL, TL_FLOOR, TL_DOOR, TL_FURN, TL_WS, TL_GROUND, TL_PLANTS, TL_ERASE, TL_CHOP, TL_MINE };
+enum { TL_WALL, TL_FLOOR, TL_DOOR, TL_FURN, TL_WS, TL_REMOVE, TL_GROUND, TL_PLANTS, TL_MINE, TL_CHOP, TL_BERRY, TL_GRASS, TL_ROOTS, TL_PLANT };
+static int toolv[NTOOL], toolhow[NTOOL];   // its option, and how: 0 now, 1 as an order
+static const char *HOWN[2] = {"now", "order"};
+// (mark[y][x] = 1 + the tool ordered there, bopt = its option, prio = "do this first"; declared before world_reset)
 static int shop_at(int x, int y) { for (int i = 0; i < nshops; i++) if (x >= shops[i].x && x <= shops[i].x + 1 && y >= shops[i].y && y <= shops[i].y + 1) return i; return -1; }
-static int toolv[NTOOL];
-// (mark[][]: the designations, 1 chop, 2 mine; declared before world_reset)
 static bool is_wall(int x, int y) { int b = nk_get(0, x, y, NKL_BUILD); return b == NKP_STONEWALL || b == NKP_WOODWALL || b == NKP_BRICKWALL; }
-static void tool_apply(int t, int x, int y, bool erase) {
-    if (!nk_in(x, y)) return;
-    if (erase) { int w = shop_at(x, y); if (w >= 0) { shops[w] = shops[--nshops]; return; }
-                 if (t >= TL_CHOP) mark[y][x] = 0; else { nk_erase(0, x, y); mark[y][x] = 0; } return; }
+static bool is_floor(int b) { return b == NKP_PLANKFLOOR || b == NKP_STONEFLOOR; }
+static bool tool_ok(int t, int x, int y, int o) {   // can tool t do its thing here?
+    (void)o; int b = nk_get(0, x, y, NKL_BUILD), pl = nk_get(0, x, y, NKL_PLANT), g = nk_get(0, x, y, NKL_GROUND);
     switch (t) {
-    case TL_DOOR:  if (is_wall(x, y)) nk_put(0, x, y, NKP_DOOR); break;
-    case TL_FLOOR: { int b = nk_get(0, x, y, NKL_BUILD); if (!b || b == NKP_PLANKFLOOR || b == NKP_STONEFLOOR) nk_put(0, x, y, TOOL[t].optp[toolv[t]]); } break;   // floors don't replace walls
-    case TL_ERASE: { int w = shop_at(x, y); if (w >= 0) shops[w] = shops[--nshops]; else nk_erase(0, x, y); mark[y][x] = 0; } break;
-    case TL_WS: {
-        for (int j = 0; j < 2; j++) for (int i = 0; i < 2; i++) if (!nk_walkable(x + i, y + j) || shop_at(x + i, y + j) >= 0) { SAY("a %s needs 2x2 free ground", O_WS[toolv[t]]); return; }
-        if (nshops < 48) { shops[nshops++] = (Shop){x, y, toolv[t]}; SAY("a %s", O_WS[toolv[t]]); }
-    } break;
-    case TL_CHOP:  if (nk_get(0, x, y, NKL_PLANT)) mark[y][x] = 1; break;
-    case TL_MINE:  if (nk_get(0, x, y, NKL_GROUND) == NKP_ROCK && !nk_get(0, x, y, NKL_BUILD)) mark[y][x] = 2; break;
-    case TL_PLANTS: if (!nk_get(0, x, y, NKL_BUILD) && nk_get(0, x, y, NKL_GROUND) != NKP_WATER) nk_put(0, x, y, TOOL[t].optp[toolv[t]]); break;
-    default: nk_put(0, x, y, TOOL[t].optp[toolv[t]]);
+    case TL_WALL:   return (!b || is_floor(b)) && !pl && g != NKP_WATER;
+    case TL_FLOOR:  return (!b || is_floor(b)) && g != NKP_WATER;
+    case TL_DOOR:   return is_wall(x, y);
+    case TL_FURN:   return (!b || is_floor(b)) && !pl && g != NKP_WATER;
+    case TL_WS:     for (int j = 0; j < 2; j++) for (int i = 0; i < 2; i++) if (!nk_walkable(x + i, y + j) || shop_at(x + i, y + j) >= 0 || (nk_in(x + i, y + j) && mark[y + j][x + i])) return false; return true;
+    case TL_REMOVE: return b || pl || shop_at(x, y) >= 0;
+    case TL_MINE:   return g == NKP_ROCK && !b;
+    case TL_CHOP:   return pl == NKP_TREE;
+    case TL_BERRY:  return pl == NKP_BUSH;
+    case TL_GRASS:  return g == NKP_GRASS && !b && !pl;
+    case TL_ROOTS:  return (g == NKP_GRASS || g == NKP_DIRT) && !b && !pl;
+    case TL_PLANT:  return (g == NKP_GRASS || g == NKP_DIRT) && !b && !pl && nk_walkable(x, y);
+    case TL_PLANTS: return !b && g != NKP_WATER;
+    }
+    return true;
+}
+static void tool_do(int t, int x, int y, int o) {   // the tool's result: now, or when the crew works the order
+    switch (t) {
+    case TL_DOOR:   nk_put(0, x, y, NKP_DOOR); break;
+    case TL_WS:     if (nshops < 48) shops[nshops++] = (Shop){x, y, o}; break;
+    case TL_REMOVE: { int w = shop_at(x, y); if (w >= 0) shops[w] = shops[--nshops]; else nk_erase(0, x, y); } break;
+    case TL_MINE:   nk_set(0, x, y, NKL_GROUND, NKP_DIRT); inst_new(29, L_GROUND, x, y); break;   // a Stone
+    case TL_CHOP:   nk_set(0, x, y, NKL_PLANT, NKP_NONE); inst_new(27, L_GROUND, x, y); break;    // a Log
+    case TL_BERRY:  inst_new(2, L_GROUND, x, y); break;                                           // Berries; the bush stays
+    case TL_GRASS:  case TL_ROOTS: nk_set(0, x, y, NKL_GROUND, NKP_DIRT); break;
+    case TL_PLANT:  nk_put(0, x, y, NKP_TREE); break;
+    default:        nk_put(0, x, y, TOOL[t].optp[o]);
     }
 }
-static void crew(float d) {   // the fake work crew: one marked tile done every half second, nearest the house first
+static bool ordering(int t) { return TOOL[t].hows == HW_BOTH && toolhow[t] == 1; }
+static void tool_apply(int t, int x, int y, bool erase) {
+    if (!nk_in(x, y)) return;
+    if (erase) {   // right-drag: an order here is cancelled; a tool working NOW also clears what's built there
+        if (mark[y][x]) { mark[y][x] = 0; prio[y][x] = 0; return; }
+        if (!ordering(t)) { int w = shop_at(x, y); if (w >= 0) shops[w] = shops[--nshops]; else nk_erase(0, x, y); }
+        return;
+    }
+    int o = toolv[t];
+    if (mark[y][x] || !tool_ok(t, x, y, o)) { if (t == TL_WS) SAY("a %s needs 2x2 free ground", O_WS[o]); return; }
+    if (ordering(t)) { mark[y][x] = (unsigned char)(t + 1); bopt[y][x] = (unsigned char)o; return; }
+    tool_do(t, x, y, o);
+    if (t == TL_WS) SAY("a %s", O_WS[o]);
+}
+static int jobs(void) { int n = 0; for (int y = 0; y < NK_H; y++) for (int x = 0; x < NK_W; x++) n += mark[y][x] != 0; return n; }
+static void crew(float d) {   // the fake crew: one order every half second, "do this first" ones first, then nearest the house
     static float acc; acc += d; if (acc < 0.5f) return; acc = 0;
-    int bx = -1, by = -1, bd = 1 << 30;
-    for (int y = 0; y < NK_H; y++) for (int x = 0; x < NK_W; x++) if (mark[y][x]) { int dd = (x - 13) * (x - 13) + (y - 15) * (y - 15); if (dd < bd) { bd = dd; bx = x; by = y; } }
+    int bx = -1, by = -1; long bd = 1L << 40;
+    for (int y = 0; y < NK_H; y++) for (int x = 0; x < NK_W; x++) if (mark[y][x]) {
+        long dd = (prio[y][x] ? 0 : 100000) + (x - 13) * (x - 13) + (y - 15) * (y - 15);
+        if (dd < bd) { bd = dd; bx = x; by = y; } }
     if (bx < 0) return;
-    if (mark[by][bx] == 1) { nk_set(0, bx, by, NKL_PLANT, NKP_NONE); inst_new(27, L_GROUND, bx, by); }      // a Log
-    else { nk_set(0, bx, by, NKL_GROUND, NKP_DIRT); inst_new(29, L_GROUND, bx, by); }                      // a Stone
-    mark[by][bx] = 0;
+    int t = mark[by][bx] - 1, o = bopt[by][bx];
+    mark[by][bx] = 0; prio[by][bx] = 0;
+    if (tool_ok(t, bx, by, o)) tool_do(t, bx, by, o);   // (the world may have changed meanwhile)
 }
 
 // ================================================================= the palette ====================
@@ -437,7 +486,8 @@ static void build_ents(void) {
         return;
     }
     if (ctx == TG_CELL) {
-        for (int c = 0; c < NCMD; c++) if (CMD[c].arg == TG_CELL) ent("@Do here", K_CMD, c);
+        if (mark[ctxy][ctxx]) { snprintf(p, 64, "@This order: %s", TOOL[mark[ctxy][ctxx] - 1].name); for (int c = 0; c < NCMD; c++) if (job_cmd(c)) ent(p, K_CMD, c); }
+        for (int c = 0; c < NCMD; c++) if (CMD[c].arg == TG_CELL && !job_cmd(c)) ent("@Do here", K_CMD, c);
         for (int s = 0; s < NSET; s++) if (set_target(s) == TG_CELL) ent("@Settings for places", K_SET, s);
         add_items("@Put here");
         return;
@@ -672,7 +722,7 @@ static bool tasks_open;
 static void set_variant(int v) {
     variant = v; world_reset(); vclock = 0; nrecent = 0; npins = 0; ntog = 0;
     for (int c = 0; c < NCMD; c++) cmdv[c] = CMD[c].vdef;
-    memset(toolv, 0, sizeof toolv);
+    memset(toolv, 0, sizeof toolv); memset(toolhow, 0, sizeof toolhow);
     for (int t = 0; t < NTASK; t++) { res[v][t] = 0; rest[v][t] = 0; }
     brush = BR_NONE; selp = -1; pal_open = false; SAY("%s (the world starts over)", V_NAME[v]);
 }
@@ -710,7 +760,7 @@ void update(void) {
 #ifdef DE_TRACE
     watch("pal", "open%d ctx%d q[%s] rows%d sel%d", pal_open, ctx, query, nrows, psel);
     watch("brush", "%d %d", brush, brushi);
-    { int w = 0, m = 0; for (int y = 0; y < NK_H; y++) for (int x = 0; x < NK_W; x++) { w += is_wall(x, y); m += mark[y][x] != 0; } watch("tools", "walls %d marks %d opt %d", w, m, brush == BR_TOOL ? toolv[brushi] : -1); }
+    { int w = 0, tr = 0; for (int y = 0; y < NK_H; y++) for (int x = 0; x < NK_W; x++) { w += is_wall(x, y); tr += nk_get(0, x, y, NKL_PLANT) == NKP_TREE; } watch("tools", "walls %d jobs %d trees %d opt %d how %d", w, jobs(), tr, brush == BR_TOOL ? toolv[brushi] : -1, brush == BR_TOOL ? toolhow[brushi] : -1); }
     watch("top", "%s | %s | %s", nrows > 0 ? rows[0].label : "", nrows > 1 ? rows[1].label : "", nrows > 2 ? rows[2].label : "");
     watch("tasks", "A %d%d%d%d B %d%d%d%d C %d%d%d%d", res[0][0], res[0][1], res[0][2], res[0][3], res[1][0], res[1][1], res[1][2], res[1][3], res[2][0], res[2][1], res[2][2], res[2][3]);
     watch("kira", "back %d load %.2f", slot_of(0, L_BACK, 0), load_kg(0));
@@ -765,7 +815,8 @@ void update(void) {
                 if (cp.kind == K_SET && point_in_box(mx, my, PALX + PALW - 12, y, 12, RH)) toggle_pin(cp.idx);
                 else if (cp.kind == K_CMD && point_in_box(mx, my, PALX + PALW - 12, y, 12, RH)) toggle_pinv(K_CMD, cp.idx, cp.val >= 0 ? cp.val : cmd_pinval(cp.idx));
                 else if (cp.kind == K_TOOL && point_in_box(mx, my, PALX + PALW - 12, y, 12, RH)) toggle_pinv(K_TOOL, cp.idx, cp.val >= 0 ? cp.val : TOOL[cp.idx].nopt ? toolv[cp.idx] : -1);
-                else if (cp.kind == K_TOOL && TOOL[cp.idx].nopt && cp.val < 0 && mx >= PALX + 148 && mx < PALX + PALW - 52) toolv[cp.idx] = (toolv[cp.idx] + 1) % TOOL[cp.idx].nopt;
+                else if (cp.kind == K_TOOL && TOOL[cp.idx].hows == HW_BOTH && mx >= PALX + PALW - 76 && mx < PALX + PALW - 48) toolhow[cp.idx] ^= 1;   // the now / order badge
+                else if (cp.kind == K_TOOL && TOOL[cp.idx].nopt && cp.val < 0 && mx >= PALX + 148 && mx < PALX + PALW - 76) toolv[cp.idx] = (toolv[cp.idx] + 1) % TOOL[cp.idx].nopt;
                 else if (cp.kind == K_CMD && CMD[cp.idx].vtype && cp.val < 0 && mx >= PALX + 148 && mx < PALX + PALW - 38) {   // the argument's control
                     const CmdDef *C = &CMD[cp.idx];
                     if (C->vtype == VA_CHOICE) cmdv[cp.idx] = (cmdv[cp.idx] + 1) % (C->vhi + 1);
@@ -793,6 +844,10 @@ void update(void) {
         if (keyp('3')) set_variant(V_C);
     }
     if (brush == BR_TOOL && TOOL[brushi].nopt && keyp(KEY_TAB)) { open_palette(TG_TOOL, brushi, 0, 0); return; }
+    if (brush == BR_TOOL && keyp('Q')) {   // one tool, two ways
+        if (TOOL[brushi].hows == HW_BOTH) { toolhow[brushi] ^= 1; SAY("%s: %s", TOOL[brushi].name, toolhow[brushi] ? "as an order (the crew does it)" : "now (at once)"); }
+        else SAY("%s only works now (painting the world is no job)", TOOL[brushi].name);
+    }
     for (int t = 0; t < NTOOL; t++) if (keyp(TOOL[t].key)) {   // the tool's own key (NavKit's barKey): arm it, again to put it away
         if (brush == BR_TOOL && brushi == t) brush = BR_NONE; else { brush = BR_TOOL; brushi = t; brushHow = RT_DIRECT; }
     }
@@ -852,7 +907,7 @@ void update(void) {
                 int x0 = min(tx0, cx), x1 = max(tx0, cx), y0 = min(ty0, cy), y1 = max(ty0, cy), n = 0;
                 for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++)
                     if (tbtn || T->kind != TK_AREA || x == x0 || x == x1 || y == y0 || y == y1) { tool_apply(brushi, x, y, tbtn); n++; }
-                if (brushi >= TL_CHOP && !tbtn) { int m = 0; for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) m += mark[y][x] != 0; SAY("%d marked for the crew", m); }
+                if (ordering(brushi) && !tbtn) SAY("%d jobs waiting for the crew", jobs());
             }
         }
         return;
@@ -910,9 +965,16 @@ static void draw_world(void) {
         int sx = MAPX + x * TS, sy = MAPY + y * TS, f = ((int)(now() * 10) + x * 3 + y) & 1;
         circfill(sx + 3, sy + 3, 2 + f, CLR_DARK_ORANGE); pset(sx + 3, sy + 2 - f, CLR_YELLOW);
     }
-    for (int y = 0; y < NK_H; y++) for (int x = 0; x < NK_W; x++) if (mark[y][x]) {   // designations: chop orange, mine grey
-        int sx = MAPX + x * TS, sy = MAPY + y * TS, c = mark[y][x] == 1 ? CLR_ORANGE : CLR_LIGHT_GREY;
-        line(sx + 1, sy + 1, sx + TS - 2, sy + TS - 2, c); line(sx + TS - 2, sy + 1, sx + 1, sy + TS - 2, c);
+    for (int y = 0; y < NK_H; y++) for (int x = 0; x < NK_W; x++) if (mark[y][x]) {   // orders: a blueprint is a ghost, work is a mark
+        int t = mark[y][x] - 1, sx = MAPX + x * TS, sy = MAPY + y * TS;
+        if (t <= TL_FURN) { fillp(FILL_CHECKER, -1); rectfill(sx, sy, TS, TS, t == TL_WALL ? CLR_LIGHT_GREY : t == TL_FLOOR ? CLR_PEACH : t == TL_DOOR ? CLR_ORANGE : CLR_BROWN); fillp_reset(); rect(sx, sy, TS, TS, CLR_TRUE_BLUE); }
+        else if (t == TL_WS) { fillp(FILL_CHECKER, -1); rectfill(sx, sy, 2 * TS, 2 * TS, CLR_BROWN); fillp_reset(); rect(sx, sy, 2 * TS, 2 * TS, CLR_TRUE_BLUE); }
+        else {
+            int c = t == TL_REMOVE ? CLR_RED : t == TL_MINE ? CLR_LIGHT_GREY : t == TL_CHOP ? CLR_ORANGE : t == TL_BERRY ? CLR_PINK : t == TL_GRASS ? CLR_LIME_GREEN : t == TL_ROOTS ? CLR_BROWN : CLR_GREEN;
+            if (t == TL_PLANT) { line(sx + 3, sy + 1, sx + 3, sy + 5, c); line(sx + 1, sy + 3, sx + 5, sy + 3, c); }
+            else { line(sx + 1, sy + 1, sx + TS - 2, sy + TS - 2, c); line(sx + TS - 2, sy + 1, sx + 1, sy + TS - 2, c); }
+        }
+        if (prio[y][x]) pset(sx, sy, CLR_YELLOW);
     }
     for (int i = 0; i < MAXI; i++) if (inst[i].loc == L_GROUND) item_glyph(inst[i].def, MAPX + inst[i].a * TS + 1, MAPY + inst[i].b * TS + 1, 4);
     for (int i = 0; i < nshops; i++) {   // workshops: 2x2, brown, their initial
@@ -942,8 +1004,9 @@ static void draw_world(void) {
         int cx = mid(0, wcx(), NK_W - 1), cy = mid(0, wcy(), NK_H - 1);
         if (tdrag && TOOL[brushi].kind != TK_CLICK && !(TOOL[brushi].kind == TK_PAINT && !tbtn)) {
             int x0 = min(tx0, cx), x1 = max(tx0, cx), y0 = min(ty0, cy), y1 = max(ty0, cy);
-            fillp(FILL_CHECKER, -1); rectfill(MAPX + x0 * TS, MAPY + y0 * TS, (x1 - x0 + 1) * TS, (y1 - y0 + 1) * TS, tbtn ? CLR_RED : CLR_WHITE); fillp_reset();
-            rect(MAPX + x0 * TS, MAPY + y0 * TS, (x1 - x0 + 1) * TS, (y1 - y0 + 1) * TS, tbtn ? CLR_RED : CLR_WHITE);
+            int pc = tbtn ? CLR_RED : ordering(brushi) ? CLR_YELLOW : CLR_WHITE;   // white: now, yellow: as an order, red: erase
+            fillp(FILL_CHECKER, -1); rectfill(MAPX + x0 * TS, MAPY + y0 * TS, (x1 - x0 + 1) * TS, (y1 - y0 + 1) * TS, pc); fillp_reset();
+            rect(MAPX + x0 * TS, MAPY + y0 * TS, (x1 - x0 + 1) * TS, (y1 - y0 + 1) * TS, pc);
         } else if (on_map()) rect(MAPX + cx * TS, MAPY + cy * TS, TS, TS, CLR_WHITE);
     }
     if (setv[SET_GRID] > 0.5f) { fillp(FILL_CHECKER, -1); for (int x = 0; x <= NK_W; x++) line(MAPX + x * TS, MAPY, MAPX + x * TS, MAPY + NK_H * TS, CLR_DARKER_GREY); fillp_reset(); }
@@ -1026,7 +1089,8 @@ static void draw_palette(void) {
             if (r->kind == K_TOOL) {   // its option (chooser), its hotkey (the palette teaches it), an arm box, the pin
                 const ToolDef *T = &TOOL[r->idx]; int bx = PALX + 148;
                 if (T->nopt && r->val < 0) { font(FONT_TINY); print(str("< %s >", T->opt[toolv[r->idx]]), bx, y + 3, CLR_WHITE); }
-                font(FONT_TINY); print(str("key %c", T->key), PALX + PALW - 60, y + 3, CLR_DARK_GREY);
+                font(FONT_TINY); print(str("%c", T->key), PALX + PALW - 46, y + 3, CLR_DARK_GREY);
+                if (T->hows == HW_BOTH) print(HOWN[toolhow[r->idx]], PALX + PALW - 74, y + 3, toolhow[r->idx] ? CLR_YELLOW : CLR_LIGHT_GREY);
                 int rx = PALX + PALW - 36;
                 rectfill(rx, y + 1, 22, 8, on ? CLR_DARK_GREEN : CLR_BROWNISH_BLACK);
                 print("arm", rx + 4, y + 3, on ? CLR_WHITE : CLR_GREEN);
@@ -1101,6 +1165,7 @@ static void draw_bars(void) {
     }
     print(V_NAME[variant] + 2, 48, 3, CLR_LIGHT_GREY);
     int nd = 0; for (int t = 0; t < NTASK; t++) nd += res[variant][t] != 0;
+    { int nj = jobs(); if (nj) { font(FONT_TINY); print(str("%d jobs", nj), TASKX - 30, 4, CLR_YELLOW); font(FONT_SMALL); } }
     rectfill(TASKX, 1, 34, 10, point_in_box(mx, my, TASKX, 1, 34, 10) || tasks_open ? CLR_DARK_BLUE : CLR_BROWNISH_BLACK);
     print(str("tasks %d", nd), TASKX + 3, 3, nd == NTASK ? CLR_GREEN : CLR_LIGHT_GREY);
     bool fh = point_in_box(mx, my, FINDX, 1, 48, 10);
@@ -1139,9 +1204,10 @@ static void draw_bars(void) {
     else if (tip) print(tip, 3, SCREEN_H - 6, CLR_LIGHT_YELLOW);
     else if (brush == BR_ITEM) print(str("brush: %s | click the ground or a person | right-click: put it away", ITEM[brushi].name), 3, SCREEN_H - 6, CLR_ORANGE);
     else if (brush == BR_TOOL) { const ToolDef *T = &TOOL[brushi];
-        const char *how = T->kind == TK_AREA ? "drag: build its outline" : T->kind == TK_FILL ? (brushi >= TL_CHOP ? "drag: mark an area" : "drag: fill an area") : T->kind == TK_PAINT ? "hold: paint" : "click: place";
-        print(T->nopt ? str("%s %s (%c) | %s | right-drag: erase | wheel or Tab: %s (%d) | right-click: put away", T->name, T->opt[toolv[brushi]], T->key, how, T->optname, T->nopt)
-                      : str("%s (%c) | %s | right-drag: erase | right-click or %c: put away", T->name, T->key, how, T->key), 3, SCREEN_H - 6, CLR_GREEN); }
+        const char *how = T->kind == TK_AREA ? "drag an outline" : T->kind == TK_FILL ? "drag an area" : T->kind == TK_PAINT ? "hold to paint" : "click";
+        const char *way = T->hows == HW_BOTH ? (ordering(brushi) ? "ORDER (Q: now)" : "NOW (Q: order)") : "now";
+        print(T->nopt ? str("%s %s | %s | %s | wheel or Tab: %s | right-drag: undo", T->name, T->opt[toolv[brushi]], way, how, T->optname)
+                      : str("%s | %s | %s | right-drag: undo | right-click: put away", T->name, way, how), 3, SCREEN_H - 6, ordering(brushi) ? CLR_YELLOW : CLR_GREEN); }
     else if (brush == BR_CMD) { char v[12], lb[48]; const char *nm = CMD[brushi].vtype ? ent_label(K_CMD, brushi, cmdv[brushi], lb, sizeof lb) : CMD[brushi].name; (void)v;
         print(str("%s: click %s%s | right-click: cancel", nm, CMD[brushi].arg == TG_PERSON ? "a person" : CMD[brushi].arg == TG_BIN ? "a bin" : "a place", CMD[brushi].vtype == VA_INT ? " | wheel: how much" : ""), 3, SCREEN_H - 6, CLR_ORANGE); }
     font(FONT_NORMAL);
@@ -1158,7 +1224,7 @@ void draw(void) {
     if (!pal_open && brush == BR_ITEM && on_map()) { item_glyph(brushi, mouse_x() + 4, mouse_y() + 4, 7); cursor_draw(CUR_ARROW); }
     else if (!pal_open && brush == BR_TOOL && on_map()) {   // the tool and its option ride on the cursor
         const ToolDef *T = &TOOL[brushi]; font(FONT_SMALL);
-        print_outline(T->nopt ? T->opt[toolv[brushi]] : T->name, mouse_x() + 6, mouse_y() + 4, tdrag && tbtn ? CLR_RED : CLR_GREEN, CLR_BROWNISH_BLACK);
+        print_outline(str("%s%s", T->nopt ? T->opt[toolv[brushi]] : T->name, ordering(brushi) ? " (order)" : ""), mouse_x() + 6, mouse_y() + 4, tdrag && tbtn ? CLR_RED : ordering(brushi) ? CLR_YELLOW : CLR_GREEN, CLR_BROWNISH_BLACK);
         font(FONT_NORMAL); cursor_draw_tint(CUR_CROSS, CLR_WHITE);
     }
     else if (!pal_open && brush == BR_CMD && on_map()) {   // the argument rides on the cursor

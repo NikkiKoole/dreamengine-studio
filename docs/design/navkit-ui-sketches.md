@@ -269,6 +269,15 @@ Briefed by navkit-3a (2026-11-24). Not played yet; these are what building it sh
   the palette narrowed to its options, the same move as C's right-click narrowing to a person. This makes a
   tool's options and NavKit's child actions (its 19 workshop actions under one parent) the same thing: "this
   tool, with this choice".
+- One tool, two ways (2026-11-24): NavKit has Draw/Build (instant) and Work/Build (blueprints people build)
+  as two copies of every build tool, which its redesign doc names as confusing; dig and harvest exist only
+  as Work. In nk-find every tool is ONE row with a "how": now (the developer's cheat) or order (a
+  designation), flipped with Q while armed and on the row. Ordered builds are ghost blueprints the crew
+  builds; ordered remove is deconstruct; dig and harvest get a now (the tree is just gone). Painting the
+  ground stays now-only: it isn't a job. The cursor and the bottom bar say which way, the drag preview turns
+  yellow for an order, a "jobs" count sits in the top bar, and in C a right-click on an order offers cancel,
+  do it now, do this first. A player's toolbar would simply be "order" always: whether things are instant is
+  a preset of the game, not a second set of tools.
 - Context alone can't reach everything: "rain" belongs to no object, so in C it still needs `/`.
 - The person card opens on the side away from its person (it first swallowed the click meant for her).
 - Typed text doesn't reach headless script runs (`text_input` reads real key characters), so under

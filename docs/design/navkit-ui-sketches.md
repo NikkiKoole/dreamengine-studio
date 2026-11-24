@@ -226,7 +226,12 @@ change of form as it happens.
 
 ## nk-find: notes from building it
 
-What it would take to replace NavKit's whole UI with it: [nk-find-coverage.md](nk-find-coverage.md).
+What it would take to replace NavKit's dev UI with it: [nk-find-coverage.md](nk-find-coverage.md).
+
+**The maker on it (2026-11-24):** B and C over A. And the scope: find replaces the dev and cheat side (the
+sidebar, the console, the debug keys). Players get a real toolbar with the limited buttons their game mode or
+scenario gives. So the brief's "someone never told about /" matters less than speed and completeness for
+the developer, who knows it's there.
 
 Briefed by navkit-3a (2026-11-24). Not played yet; these are what building it showed.
 

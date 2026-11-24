@@ -2,7 +2,14 @@
 
 STATUS: EXPLORATION (2026-11-24). A survey of every UI surface in NavKit (read-only, `~/Projects/navkit`),
 sorted by the SHAPE of its controls, against what the `nk-find` sketch ([navkit-ui-sketches.md](navkit-ui-sketches.md))
-already does. Goal: find first, a few buttons later. Counts are approximate; file:line references are NavKit's.
+already does. Counts are approximate; file:line references are NavKit's.
+
+**Scope (the maker, 2026-11-24): find replaces the DEV and CHEAT side** (the TAB sidebar, the console, the
+debug keys), not the player's UI. A player gets a real toolbar with the limited set of buttons a game mode or
+scenario gives (NavKit's `GameDef.tools`, games.c:606-626, with `available()` unlock predicates, is its seed).
+Both read the same action registry: the toolbar is a small curated subset per game, find is everything. So
+the palette's user is the developer, who knows `/`: what counts is speed, completeness and zero UI work per
+new row, not discoverability for a stranger. The maker prefers B (browse) and C (context) over A (bare).
 
 ## The inventory, by shape
 
@@ -51,11 +58,11 @@ the action registry, but its opening code is switched off (`input.c:2336-2378`).
 4. **Selection verbs from a table.** Follow, draft, move-to, the workshop and stockpile verbs live in
    `selection.c` code. As a verb table (verb, target kind, key, argument), they become context rows in C and
    pie slices, from the same data.
-5. **The two list editors as context rows.** A workshop's bills: each bill a row with its own controls
-   (mode chooser, target slider, pause switch), plus "add bill: <recipe>" rows from the recipe table. A
-   stockpile's 92 filters: searchable toggles ("filter wood planks"). This is likely BETTER than today's
-   letter keys, where 'X' is both the Textile category and "toggle all" (`input.c:2390+`), so toggle-all
-   looks unreachable.
+5. **The two list editors: player UI, not find.** Workshop bills and stockpile filters are gameplay, so
+   they belong in the player's inspector. Find could still offer them as dev shortcuts (each bill a row with
+   its controls, a stockpile's 92 filters as searchable toggles), which might be a better editor than today's
+   letter keys, where 'X' is both the Textile category and "toggle all" (`input.c:2390+`). That's a question
+   for the player UI.
 6. **Hotkeys shown on rows.** Every row with a key (the registry's `barKey`, F5, Space) shows it, so the
    palette teaches the shortcut. Keys as data also make collisions checkable: D is draw mode, draft (on a
    hovered mover) and deconstruct (on a hovered workshop).
@@ -67,8 +74,9 @@ the action registry, but its opening code is switched off (`input.c:2336-2378`).
 
 - Doing the work on the map: area drags, painting, placing. The palette arms a tool; the map does the rest.
 - Hover tooltips (quick look) and the inspector as a panel (its verbs come from the verb table).
-- The few buttons the maker wants: time controls, the HUD tabs, probably the most-used tools (a pinned
-  palette row IS such a button, so the button bar can be "pins that ship pinned").
+- The player's whole UI: the toolbar per game mode or scenario, time controls, the HUD tabs, the
+  inspector with its bills and filters. Find is the developer's layer on top. (A developer's pinned rows
+  are their own toolbar; the player's toolbar is curated per game, from the same action registry.)
 - The profiler and the message log (readouts that live on screen).
 
 ## What NavKit would add to make it all generated
@@ -88,5 +96,6 @@ biggest group), then 3, 4 and 5.
 
 ## Next for the sketch
 
-`nk-find` could try, in this order: tools as rows that arm a drag tool with options on the cursor; long
-choice lists as child rows; a person's verbs and a workshop's bills as context rows; hotkeys on every row.
+`nk-find` could try, in this order: tools as rows that arm a drag tool with options on the cursor (a
+developer arms ANY tool, not just the game's); long choice lists as child rows; a person's verbs as context
+rows; hotkeys on every row. The player's toolbar per game mode is a separate sketch.

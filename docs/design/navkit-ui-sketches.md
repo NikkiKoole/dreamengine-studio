@@ -1,6 +1,6 @@
 # NavKit UI sketches: playable design studies
 
-STATUS: BUILDING (2026-11-24). Nine sketches played and committed, a tenth (`nk-find`, 2026-11-24) built and waiting to be played: `nk-sandbox`, `nk-sims`, `nk-colony`, `nk-survival`, `nk-pie`, `nk-dev`, `nk-steer`, the insights cart `nk-dials`, and the scale cart `nk-tribe` (which didn't land; see its notes). Each cart's de:meta carries its FINDINGS.
+STATUS: BUILDING (2026-11-25). Nine sketches played and committed, a tenth (`nk-find`, 2026-11-24) and an eleventh (`nk-toolbar`, 2026-11-25) built and waiting to be played: `nk-sandbox`, `nk-sims`, `nk-colony`, `nk-survival`, `nk-pie`, `nk-dev`, `nk-steer`, the insights cart `nk-dials`, and the scale cart `nk-tribe` (which didn't land; see its notes). Each cart's de:meta carries its FINDINGS.
 
 NavKit (`~/Projects/navkit`, C + raylib) is a 3D-grid colony sim hosting three games: Survival
 (colony), Dollhouse (two people, needs and mood) and Sandbox (free draw). Its UI was just
@@ -100,6 +100,7 @@ well when played; the lesson is to grow into scale one concept at a time (see th
 | `nk-tribe` | What changes at hundreds of people in your tribe: crews as the unit, orders through crews, rules over commands, drill-down over a face strip? |
 | `nk-pie` | Does the pie menu still "feel too big" once you can use it (mark-ahead, sub-rings, timed vs a list)? |
 | `nk-find` | NavKit's tables keep growing and nothing should need hand-made UI. Can one GENERATED palette stay discoverable for someone never told about `/`: bare search, search + a browse tree, or right-click context? |
+| `nk-toolbar` | The player's side of find: can one table row per button (tab, tool, a fixed option or a limited chooser, an unlock) give every game mode and scenario its toolbar, and should a button you can't use yet be hidden (NavKit today) or shown with what it needs? |
 
 ## nk-sandbox: notes from building it
 
@@ -283,4 +284,22 @@ Briefed by navkit-3a (2026-11-24). Not played yet; these are what building it sh
 - Typed text doesn't reach headless script runs (`text_input` reads real key characters), so under
   `DE_TRACE` the palette also takes letter key presses; scripted runs of all four tasks in A, the tree walk
   in B and the right-click give in C are how it was tested.
+
+## nk-toolbar: notes from building it (2026-11-25)
+
+- **A toolbar is a table.** NavKit's `GameDef.tools` row (tab, label, action, recipe, `available()`)
+  plus one field: a chooser limited to the options this game allows (Survival's wall: log or wattle,
+  Dollhouse's: all ten). A fixed option (Campfire = the workshop tool with "campfire") and a limited
+  chooser are the same row. Four games (Survival, Dollhouse, Sandbox, the Hut scenario) are 33 rows.
+- **Unlocking and affording are two questions.** NavKit's `available()` is live ("do you have sticks
+  now"), so a button VANISHES when you spend below it: in a scripted Survival run Wall and Door went
+  as soon as walls used the logs, and Campfire blinked in and out every couple of seconds as the crew
+  chopped and built, with the armed tool left armed and no button under it. Variant B makes the unlock
+  sticky (shown greyed with what it needs and a progress line until the first time; then a "new" flash
+  and a dot on its tab) and puts the cost on the ORDER: a job without its materials waits (outlined
+  red) and the crew moves on. Suggestion for NavKit: `available()` decides discovery once; costs stay
+  with the job.
+- **The game decides how tools work**, not the tool: orders for a crew with costs (Survival,
+  Dollhouse, Hut) or now and free (Sandbox). That is the per-game default "how" from nk-find.
+- **The dev tab is the same table unfiltered** (every tool, now, free; D). Find is a search over it.
 

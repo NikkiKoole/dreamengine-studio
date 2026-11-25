@@ -103,4 +103,6 @@ biggest group), then 3, 4 and 5.
 
 `nk-find` could try, in this order: tools as rows that arm a drag tool with options on the cursor (a
 developer arms ANY tool, not just the game's); long choice lists as child rows; a person's verbs as context
-rows; hotkeys on every row. The player's toolbar per game mode is a separate sketch.
+rows; hotkeys on every row. The player's toolbar per game mode is a separate sketch. Built as `nk-toolbar` (2026-11-25): one
+row per button over the same tool table, and its finding that NavKit's live `available()` makes buttons
+vanish when you spend (see navkit-ui-sketches.md).

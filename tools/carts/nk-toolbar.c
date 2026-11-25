@@ -558,6 +558,7 @@ static void draw_top(void) {
     font(FONT_SMALL); print(variant ? "B: shown" : "A: hidden", VCHIPX + 3, 3, CLR_WHITE); font(FONT_NORMAL);
 }
 void draw(void) {
+    build_bar(); build_opts();   // update() may have armed another tool after building them: never draw last tool's options
     cls(CLR_BLACK);
     draw_world();
     draw_side();

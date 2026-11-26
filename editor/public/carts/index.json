@@ -3243,6 +3243,20 @@
     "teaches": []
   },
   {
+    "title": "gabberkick",
+    "description": "A hardcore kick designer: a synthesized 909 (or a kick you made earlier, resampled) driven through extreme EQ, distortion, more EQ and more distortion, a punch for the attack, glued in a clipper, split into a clean sub and the distorted top, clipped again and shaped by an envelope. Throw the dice for a new kick that is never too quiet. The trick is EQ in front of distortion. A boost or a deep, narrow cut before a clipper decides what the clipper does, the clipper makes overtones, and the next EQ finds the sweet spots among them before the next clipper presses them together. EQs in a row are only one EQ; the distortions between them make the variety. Pages run in the order of the sound: SRC (the 909, or a saved preset's whole kick played as a sample, so the chain goes over a finished kick again), 909 (a sine diving from a sweep to the root, a noise click, hold then decay), EQ, D1, EQ2, D2, POST, PNCH (the first milliseconds of this kick, or of a saved preset, gated, EQ'd and pushed loud), P.EQ, GROUP A (the body and the punch pressed into one kick by a clipper), SUB (a Linkwitz-Riley split that keeps the lows clean), TOTAL (the last EQ and clipper), ENV (a four-point level line over the whole kick) and PERF (three swept peaks, a drive and a length, to play while the beat runs). Each EQ page draws the curve over the spectrum after the next distortion, so you see what the cut steers. Every kick is rendered whole and played as a sample, re-rendered at each key's pitch, so a higher key is a higher kick, not a shorter one. Tabs, 1-9, 0 or TAB: pages. Knobs: drag up/down or scroll. On EQ pages BAND picks the band, or click a numbered dot. SPACE: kick on every beat. R: dice. BACKSPACE: undo the dice, or a SOURCE choice. UP/DOWN or the header's BPM -/+: tempo. LEFT/RIGHT or the header's TR -/+: transpose. Keys (mouse, A-L row, MIDI): a kick at that pitch, G4 is the root. Preset cells: click loads, SAVE then a cell stores. SRC page: SOURCE picks a saved preset to resample (the chain starts blank so you hear it as it was). MASTER volume is on the TOTAL page.",
+    "file": "gabberkick.cart.png",
+    "created": "2026-11-26",
+    "kind": [
+      "instrument"
+    ],
+    "teaches": [
+      "drum-synthesis"
+    ],
+    "lineage": "A from-scratch rebuild of GABBERKIX's published signal chain (its README is a complete design document), measured sample for sample against its own engine: tools/ref-render/run.sh gabberkix + tools/oneshot-specs/gabberkick.json. Not a code port: GABBERKIX is GPL-3.0, this cart is written in our own words. What is not built yet: docs/design/gabberkick.md.",
+    "homage": "GABBERKIX by Presethead (2026), a hardcore kick designer firmware for the M-VAVE FM-1"
+  },
+  {
     "title": "galaga",
     "description": "The formation shooter. Bees, butterflies and bosses fly in and lock into a swaying grid, then peel off to dive and shoot at you. The green Boss can drop a tractor beam — if it catches your ship you lose it, but shoot that boss while it tows your ship and you get it back as a DUAL FIGHTER with double fire. Every 4th wave from stage 3 is a CHALLENGING STAGE: enemies fly through in patterns and can not hurt you — hit as many as you can for a bonus (PERFECT = all 40). Extra ship at score milestones. A/D or arrows move, Z fire.",
     "file": "galaga.cart.png",

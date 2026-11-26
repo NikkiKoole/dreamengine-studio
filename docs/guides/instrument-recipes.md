@@ -1178,6 +1178,20 @@ toms must sit above the closed hat in BOTH kits, and the two tables must differ.
 render (`play.js --solo-slot <base+role>`) is what shows a single buried lane, which the master-bus
 level checks cannot see.
 
+### gabberkick (hardcore kick designer, a CART-RENDERED voice, from gabberkick.c)
+
+Not an `INSTR_*` recipe: the cart renders the whole kick in its own C (a 909 sine diving from SWEEP octaves
+to the root, a 1.2 ms noise click, hold then decay → 4-peak EQ → TANH/HARD/GABBER distortion → 4-peak EQ →
+distortion → 2-peak POST, + a PUNCH (a second midbody gated to its first ms) → GROUP A's EQ and clipper → a
+Linkwitz-Riley split into a clean SUB and the top → PERF's peaks → TOTAL's EQ and clipper → a four-point
+ENV → a −0.3 dBFS peak limiter; the 909 can be swapped for a saved preset's whole kick, RESAMPLEd),
+`sample_load()`s it and plays it on `INSTR_SAMPLE` at its own speed, one render per pitch. The pattern to
+copy when a sound is easier to write as a one-shot DSP chain than to voice from engine parts: pad 64
+silent samples in front (the sample voice's ~1 ms declick would eat the attack) and ring a few slots so
+a playing kick is never replaced. The default kick = DIST1 TANH +12 dB, DIST2 GABBER +6 dB out −9 dB,
+its own first 8 ms +6 dB on top, group A +6 dB into a hard clip out −6, split at 120 Hz, TOTAL +3 dB into a
+hard clip out −3. Measured identical to GABBERKIX's own renderer: [`design/gabberkick.md`](../design/gabberkick.md).
+
 ## By cart
 
 The alternate view — each cart and the recipe names it stocks. Carts with no fixed recipes

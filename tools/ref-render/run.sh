@@ -178,6 +178,36 @@ mutable)
     rm -f "$OUT/raw.f32"; echo "wrote $OUT/mutable_$1.wav"
   else echo "built $OUT/mdrender"; fi
   ;;
+gabberkix)
+  # GABBERKIX 1.x (Presethead, GPL-3.0), the M-VAVE FM-1 kick firmware the `gabberkick` cart rebuilds.
+  # Builds tools/ref-render/gkrender.c (ours) against the device's own engine (app/kick/kick.c) and renders
+  # the cart's REFSET lines, with its REFPRESETS as preset slots 1.. (both read from tools/carts/gabberkick.c,
+  # so the two never drift), to build/ref-render/gabberkix/refNN.wav. Each line starts from a new kick's
+  # defaults (the whole chain). ⚠ GPL-3.0: measure against it, never copy a line into the repo.
+  # Ours, then the comparison:
+  #   node tools/oneshot-compare.js --render gabberkick --spec tools/oneshot-specs/gabberkick.json --define GK_REFSET
+  R="$OUT/gabberkix-src"; G="$OUT/gabberkix"; CART=tools/carts/gabberkick.c
+  if [ ! -d "$R" ]; then
+    git clone -q --depth 1 https://github.com/ejtb76/gabberkix.git "$R"
+    git -C "$R" submodule update -q --init --depth 1 base
+  fi
+  if [ ! -x "$OUT/gkrender" ] || [ tools/ref-render/gkrender.c -nt "$OUT/gkrender" ]; then
+    clang -O2 -ffp-contract=off -std=c99 -w -I "$R/app/kick" -I "$R/base/include" \
+        -o "$OUT/gkrender" tools/ref-render/gkrender.c "$R/app/kick/kick.c" -lm
+  fi
+  mkdir -p "$G"
+  lines() { sed -n "/$1\[\] = {/,/^};/p" "$CART" | grep -o '^ *"[^"]*"' | sed 's/^ *"//; s/"$//'; }
+  presets=(); while IFS= read -r l; do presets+=("$l"); done < <(lines REFPRESETS)
+  i=0
+  while IFS= read -r line; do
+    semis=0
+    for w in $line; do case "$w" in @*) semis="${w#@}" ;; esac; done   # bash word-splits; zsh would not
+    f="$G/ref$(printf %02d $i).wav"
+    "$OUT/gkrender" "$f" "$semis" ${presets[@]+"${presets[@]}"} -- "$line" > /dev/null
+    echo "wrote $f  ($line)"
+    i=$((i + 1))
+  done < <(lines REFSET)
+  ;;
 clean)
   rm -rf "$OUT"; echo "removed $OUT"
   ;;

@@ -1,0 +1,20 @@
+[
+ { "label": "default", "at": 0.45, "len": 1.9, "ref": "../../build/ref-render/gabberkix/ref00.wav" },
+ { "label": "bare 909", "at": 2.45, "len": 1.9, "ref": "../../build/ref-render/gabberkix/ref01.wav" },
+ { "label": "D1 hard", "at": 4.45, "len": 1.9, "ref": "../../build/ref-render/gabberkix/ref02.wav" },
+ { "label": "D1 gabber biased", "at": 6.45, "len": 1.9, "ref": "../../build/ref-render/gabberkix/ref03.wav" },
+ { "label": "README EQ example", "at": 8.45, "len": 1.9, "ref": "../../build/ref-render/gabberkix/ref04.wav" },
+ { "label": "sub shaped", "at": 10.45, "len": 1.9, "ref": "../../build/ref-render/gabberkix/ref05.wav" },
+ { "label": "fifth up long", "at": 12.45, "len": 1.9, "ref": "../../build/ref-render/gabberkix/ref06.wav" },
+ { "label": "noise click dive", "at": 14.45, "len": 1.9, "ref": "../../build/ref-render/gabberkix/ref07.wav" },
+ { "label": "deep cut + gabber", "at": 16.45, "len": 1.9, "ref": "../../build/ref-render/gabberkix/ref08.wav" },
+ { "label": "v1 leftovers", "at": 18.45, "len": 1.9, "ref": "../../build/ref-render/gabberkix/ref09.wav" },
+ { "label": "punch", "at": 20.45, "len": 1.9, "ref": "../../build/ref-render/gabberkix/ref10.wav" },
+ { "label": "group A soft", "at": 22.45, "len": 1.9, "ref": "../../build/ref-render/gabberkix/ref11.wav" },
+ { "label": "TOTAL soft", "at": 24.45, "len": 1.9, "ref": "../../build/ref-render/gabberkix/ref12.wav" },
+ { "label": "ENV", "at": 26.45, "len": 1.9, "ref": "../../build/ref-render/gabberkix/ref13.wav" },
+ { "label": "PERF", "at": 28.45, "len": 1.9, "ref": "../../build/ref-render/gabberkix/ref14.wav" },
+ { "label": "punch from preset", "at": 30.45, "len": 1.9, "ref": "../../build/ref-render/gabberkix/ref15.wav" },
+ { "label": "resample, fresh chain", "at": 32.45, "len": 1.9, "ref": "../../build/ref-render/gabberkix/ref16.wav" },
+ { "label": "resample, whole chain", "at": 34.45, "len": 1.9, "ref": "../../build/ref-render/gabberkix/ref17.wav" }
+]

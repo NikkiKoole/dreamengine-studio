@@ -362,6 +362,7 @@ function macCompileArgs(dims, optFlags, out = CART_BIN, extraDefs = []) {
     `"${RAYLIB}/lib/libraylib.a"`,
     '-framework OpenGL',
     '-framework Cocoa',
+    '-framework QuartzCore',
     '-framework IOKit',
     '-framework CoreVideo',
     '-framework CoreFoundation',
@@ -429,7 +430,7 @@ function macTccHostArgs(dims) {
     `"${path.join(LIBTCC_ARCH_DIR, 'libtcc.dylib')}"`,
     `-Wl,-rpath,"${LIBTCC_ARCH_DIR}"`,
     `"${RAYLIB}/lib/libraylib.a"`,
-    '-framework OpenGL', '-framework Cocoa', '-framework IOKit',
+    '-framework OpenGL', '-framework Cocoa', '-framework QuartzCore', '-framework IOKit',
     '-framework CoreVideo', '-framework CoreFoundation', '-framework CoreMIDI',
     '-framework AudioToolbox',   // mic_desktop.h AudioQueue capture (Tier-1 mic input)
     '-lm', '-ldl', '-lpthread',

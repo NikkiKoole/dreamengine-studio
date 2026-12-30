@@ -172,7 +172,7 @@ const clangArgs = [
   ...(wantResizable && !alreadyDef ? ['-DDE_RESIZABLE'] : []),   // resizable cart / --resize sweep → live-reflow build
   ...mk.box2dArgs(fs.readFileSync(path.join(mk.BUILD_DIR, 'cart.c'), 'utf8')),   // opt-in: cart #includes box2d/box2d.h
   `"${mk.RAYLIB}/lib/libraylib.a"`,
-  '-framework OpenGL', '-framework Cocoa', '-framework IOKit',
+  '-framework OpenGL', '-framework Cocoa', '-framework QuartzCore', '-framework IOKit',
   '-framework CoreVideo', '-framework CoreFoundation', '-framework CoreMIDI',
   '-framework AudioToolbox',   // mic_desktop.h AudioQueue capture (Tier-1 mic input)
   '-Wl,-dead_strip', `-o "${BIN}"`,

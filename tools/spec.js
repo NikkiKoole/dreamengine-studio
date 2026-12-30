@@ -55,7 +55,7 @@ function build(name, work) {
     `-DMAP_W=${MW}`, `-DMAP_H=${MH}`, `-DCELL_W=${CW}`, `-DCELL_H=${CH}`,
     '-DTOUCH_CONTROLS_DEFAULT=0', '-DDE_SPEC', '-DDE_TRACE', '-Os', '-fno-delete-null-pointer-checks',
     `"${mk.RAYLIB}/lib/libraylib.a"`,
-    '-framework OpenGL', '-framework Cocoa', '-framework IOKit',
+    '-framework OpenGL', '-framework Cocoa', '-framework QuartzCore', '-framework IOKit',
     '-framework CoreVideo', '-framework CoreFoundation', '-framework CoreMIDI',
     '-framework AudioToolbox',   // mic_desktop.h AudioQueue capture (Tier-1 mic input)
     '-Wl,-dead_strip', `-o "${BIN}"`,

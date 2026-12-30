@@ -929,8 +929,10 @@ ipcMain.on('cart:set-name', (_event, name) => {
   buildAppMenu(typeof name === 'string' ? name : '')
 })
 
+// Closing the editor's window quits, on macOS too: there is one window and no 'activate' handler to
+// bring it back, so staying alive would leave a Dock icon with nothing behind it.
 app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') app.quit()
+  app.quit()
 })
 
 

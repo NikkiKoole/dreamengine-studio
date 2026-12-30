@@ -62,9 +62,10 @@ DEVICE="iPad Pro 13-inch (M5)" ./build.sh       # or an iPad — eyeball the dev
 xcrun simctl list devices available              # see all installed simulators
 ```
 
-**See the simulator window** (it opens in the background):
+**See the simulator window** (`build.sh` boots the sim headless, so nothing shows until you open one):
 ```bash
-open -a Simulator                                # bring it to the front (also ⌘-Tab → "Simulator")
+open -a /Applications/Xcode.app/Contents/Applications/DeviceHub.app   # Xcode 27+: Simulator is gone, DeviceHub shows the sims
+open -a Simulator                                # Xcode 26 and older (also ⌘-Tab → "Simulator")
 ```
 
 **Stop the sound / app** (the arpeggio loops forever by design):
@@ -174,7 +175,9 @@ under `DE_NO_RAYLIB` (portable host-feed, like the web bridge). Next: MIDI CC �
 **`open -a Simulator` can launch the WRONG Xcode's Simulator and dyld-crash.** It picks up the stale
 Xcode 15.1 copy left in `~/Downloads`; open the current Xcode's `Simulator.app` by full path instead
 (`/Applications/Xcode26_6.app/Contents/Developer/Applications/Simulator.app`). Found 2026-07-06 alongside
-the `SKTestSession` change above.
+the `SKTestSession` change above. **Xcode 27 has no `Simulator.app` at all** (not in
+`Contents/Developer/Applications/`, which no longer exists): the sims are shown by
+`Xcode.app/Contents/Applications/DeviceHub.app` (bundle id `com.apple.dt.Devices`). Found 2026-12-30.
 
 - **A Swift collection shared between the main thread and a background `Task` = heap corruption, not
   a "tolerable race."** `Store.unlockedIDs` was a plain `static var Set<String>` read by the C
